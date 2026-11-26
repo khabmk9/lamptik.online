@@ -267,7 +267,7 @@ function handOffToCdn(upstreamUrl: string): Response {
  * proxies the platform itself), so the visitor's own connection is both the
  * fastest and the only reliable transport here.
  */
-function isBridgeStreamUrl(candidate: string): boolean {
+async function isBridgeStreamUrl(candidate: string): Promise<boolean> {
   // Every configured host counts, not just the primary: a video resolved by the
   // cloud backup must hand off the same way the local bridge does.
   return isBridgeHost(candidate);
@@ -445,6 +445,7 @@ async function verifiedBinaryHandoff(
       const { response, url: finalUrl } = await fetchAllowedMedia(upstreamUrl, headers, abort.signal);
       const contentType = response.headers.get("content-type") ?? "";
       await response.body?.cancel().catch(() => undefined);
+      const bridgeHop = await isBridgeStreamUrl(finalUrl);
       const acceptable =
         (response.status === 200 || response.status === 206) &&
         isAcceptableType(contentType, kind);
@@ -455,14 +456,14 @@ async function verifiedBinaryHandoff(
         // A bridge fallback still names the file: without it the browser saves
         // "stream" (or `lamptik-audio.m4a`) instead of the platform filename.
         countTransferStarted({
-          delivery: isBridgeStreamUrl(finalUrl) ? "bridge" : "direct",
+          delivery: bridgeHop ? "bridge" : "direct",
           platform,
           kind,
           status: 302,
           bytes: null,
         });
         return handOffToCdn(
-          isBridgeStreamUrl(finalUrl)
+          bridgeHop
             ? withDownloadName(finalUrl, filenameFor(request, kind, contentType))
             : finalUrl,
         );
@@ -756,12 +757,13 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   // IP-bound googlevideo requests always arrive as 206 (`Range: bytes=0-`) and
   // are excluded by `!isPartial`.
   const cdnAttachment = /^attachment\b/i.test((upstream.headers.get("content-disposition") ?? "").trim());
+  const bridgeHop = await isBridgeStreamUrl(upstreamUrl);
   if (
     !isPartial &&
     cdnAttachment &&
     contentLength !== null &&
     contentLength >= MIN_MEDIA_BYTES &&
-    !isBridgeStreamUrl(upstreamUrl)
+    !bridgeHop
   ) {
     await upstream.body.cancel().catch(() => undefined);
     countTransferStarted({ delivery: "direct", platform, kind, status: 302, bytes: contentLength });
@@ -771,7 +773,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   // A bridge hop always hands off: the response just validated is the signed
   // attachment URL itself, so no extra probe is needed and the Edge function
   // stops being the bottleneck for a large video.
-  if (!isPartial && isBridgeStreamUrl(upstreamUrl)) {
+  if (!isPartial && bridgeHop) {
     await upstream.body.cancel().catch(() => undefined);
     // A hand-off is a started transfer too, just on the visitor's connection
     // rather than ours; labelled separately so the two are never confused.

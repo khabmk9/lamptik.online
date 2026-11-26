@@ -1642,7 +1642,7 @@ async function withBridgeAudio(
   remainingMs: number,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   if (hit.streams.audio) return hit;
-  if (bridgeEndpoints().length === 0) return hit;
+  if ((await bridgeEndpoints()).length === 0) return hit;
   const budget = Math.min(remainingMs, AUDIO_ENRICH_MAX_MS);
   if (budget < AUDIO_ENRICH_MIN_BUDGET_MS) return hit;
   // A sleeping bridge cannot fill this window, so ask the cached health probe
@@ -1707,10 +1707,7 @@ const BRIDGE_HEAD_START_MS = 600;
  * streams, ANDROID_VR/IOS currently answer LOGIN_REQUIRED for music videos,
  * and the TV/embedded clients are refused outright.
  */
-async function resolveYouTubeStreams(
-  id: string,
-  canonicalUrl: string,
-): Promise<TierHit & { streams: YouTubeStreams }> {
+async function resolveYouTubeStreams(id: string, canonicalUrl: string): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   const [android, ...defined] = INNERTUBE_CLIENTS;
   // Failover order is explicit, not array order: the Apple and TV clients are
@@ -1769,9 +1766,15 @@ async function resolveYouTubeStreams(
     withDeadline(innertubePlayer(id, android), PRIMARY_BUDGET_MS, android.name),
   );
 
+  // The chain may have to be read from the runtime store; keep Tier 1's
+  // rejection handled while that read is in flight, because the race below
+  // only attaches its own handler once the list is known.
+  void primaryTask.catch(() => undefined);
+  const bridges = await bridgeEndpoints();
+
   let bridgeTimer: ReturnType<typeof setTimeout> | null = null;
   const earlyBridge =
-    bridgeEndpoints().length > 0
+    bridges.length > 0
       ? new Promise<TierHit>((resolve, reject) => {
           bridgeTimer = setTimeout(() => {
             bridgeOnce().then(resolve, reject);

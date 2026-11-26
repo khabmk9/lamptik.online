@@ -242,6 +242,29 @@ writes it to Netlify as `YTDLP_BRIDGE_URL`, and triggers the build Netlify
 requires before an environment change takes effect. When the hostname has not
 changed, it triggers nothing.
 
+### Repoint without a deploy (runtime list)
+
+The resolver prefers an endpoint list stored at runtime and falls back to
+`YTDLP_BRIDGE_URL` only when that list is absent. The list lives in the same
+Redis REST store the log drain uses, so a rotated tunnel is repointed by
+writing one key — no Netlify variable edit and no rebuild:
+
+```bash
+npm run bridge:publish -- https://<new-tunnel>.trycloudflare.com
+npm run bridge:publish -- https://<primary> https://<backup>   # ordered failover
+npm run bridge:publish -- --show      # what production uses right now
+npm run bridge:publish -- --clear     # back to the env value
+```
+
+The first URL is the primary and the rest are tried in order, exactly like the
+env list. The read is cached for 30 seconds per instance, so a change lands
+within half a minute. One-time setup: the site must have `KV_REST_API_URL` and
+`KV_REST_API_TOKEN` (Vercel Marketplace Redis or Upstash) in its environment,
+and `npm run bridge:publish` needs the same pair locally. Without a store,
+behaviour is unchanged — production keeps using `YTDLP_BRIDGE_URL`, and
+`/api/health` reports `bridgeSource: "env"` with
+`bridgeRuntimeConfigured: false`.
+
 A named tunnel avoids the rotating hostname entirely. `lamptik-bridge`
 (`1914e86b-…`) already exists, its credentials are in `~/.cloudflared/`, and
 Cloudflare already routes `bridge.lamptik.online` to it: run
@@ -261,6 +284,13 @@ zone, and `lamptik.online` is on Netlify nameservers today. Reviving it means
 moving the zone back to Cloudflare — see [DNS-MIGRATION.md](DNS-MIGRATION.md).
 Delegating just the subdomain is not a shortcut: Cloudflare offers subdomain
 zones on Enterprise only.
+
+`npm run bridge:check` answers the question the build cannot: it reads
+`YTDLP_BRIDGE_URL` from Netlify, requests `<value>/health`, and exits 1 —
+printing the configured URL beside the tunnel running on this PC — when
+production is pointing at a hostname that no longer answers. It needs the same
+`NETLIFY_AUTH_TOKEN` / `NETLIFY_SITE_ID` pair as the autostart script; pass
+`BRIDGE_CHECK_CONFIGURED=https://…` to check a URL without them.
 
 For a host outside this PC, a small VPS with the same Dockerfile works too.
 

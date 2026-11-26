@@ -280,7 +280,7 @@ export async function universalYtdlpHit(
     };
   }
 
-  const bridge = ytdlpBridgeUrl();
+  const bridge = await ytdlpBridgeUrl();
   if (bridge) {
     try {
       return await bridgeExtract(bridge, canonicalUrl, platform);

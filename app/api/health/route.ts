@@ -21,6 +21,10 @@ export const dynamic = "force-dynamic";
  *   - `bridges[]` → the whole failover chain, primary first. A primary that is
  *     asleep reads `reachable: false` while a cloud backup reads `true`, which
  *     is the expected, working state — not an outage.
+ *   - `bridgeSource` / `bridgeRuntimeConfigured` → whether that chain came from
+ *     the runtime store (`npm run bridge:publish`) or the deployment env, and
+ *     whether the store is wired up at all. A rotated tunnel repointed without
+ *     a deploy shows `bridgeSource: "runtime"` here.
  *   - `binaryAvailable: null` → the probe hasn't run on this isolate (Vercel
  *     short-circuits it); `false` after a resolve means it is absent.
  *   - `bridgeSecretConfigured` → whether this runtime received
@@ -48,6 +52,8 @@ export async function GET() {
         ytdlp: {
           bridgeConfigured: ytdlp?.bridge.configured ?? false,
           bridgeReachable: ytdlp?.bridge.reachable ?? null,
+          bridgeSource: ytdlp?.bridge.source ?? null,
+          bridgeRuntimeConfigured: ytdlp?.bridge.runtimeConfigured ?? false,
           bridges: ytdlp?.bridges ?? [],
           binaryAvailable: ytdlp?.binaryAvailable ?? null,
           // Whether this runtime received the bridge's shared secret. A

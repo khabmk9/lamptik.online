@@ -29,7 +29,12 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
-import { bridgeEndpoints, primaryBridgeUrl } from "@/lib/bridge-urls";
+import {
+  bridgeEndpointSource,
+  bridgeEndpoints,
+  bridgeRuntimeConfigured,
+  primaryBridgeUrl,
+} from "@/lib/bridge-urls";
 import { AppError } from "@/lib/errors";
 import { isPublicMediaUrl } from "@/lib/security";
 
@@ -80,13 +85,14 @@ function httpsUrl(value: unknown): string | null {
 /**
  * Bridge runs anywhere a container can; off unless configured.
  *
- * `lib/bridge-urls.ts` owns the env parsing: three aliases plus an optional
- * `YTDLP_BRIDGE_BACKUP_URL`, each of which may itself be a comma-separated
- * list. The first entry is the primary (normally the home PC behind a tunnel),
- * the rest are failover — so a sleeping PC costs one fast probe, not a lost
- * resolve.
+ * `lib/bridge-urls.ts` owns the list: a runtime value in the shared Redis
+ * store (republishable without a deploy) with the env aliases —
+ * `YTDLP_BRIDGE_URL`, `YTDLP_BRIDGE_BACKUP_URL`, `BRIDGE_URL` and the rest —
+ * as the fallback. The first entry is the primary (normally the home PC behind
+ * a tunnel), the rest are failover — so a sleeping PC costs one fast probe,
+ * not a lost resolve.
  */
-export function ytdlpBridgeUrl(): string | null {
+export async function ytdlpBridgeUrl(): Promise<string | null> {
   return primaryBridgeUrl();
 }
 
@@ -144,7 +150,7 @@ async function probeBridge(base: string): Promise<boolean> {
  * on it.
  */
 export async function bridgeHealthy(): Promise<boolean> {
-  const base = primaryBridgeUrl();
+  const base = await primaryBridgeUrl();
   if (!base) return false;
   const now = Date.now();
   if (bridgeHealth && bridgeHealth.base === base && bridgeHealth.expiresAt > now) {
@@ -387,7 +393,7 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
  * mirrors / ytdl-core / converter engines in play.
  */
 export async function ytdlpExtract(canonicalUrl: string): Promise<YtdlpHit> {
-  if (bridgeEndpoints().length > 0) {
+  if ((await bridgeEndpoints()).length > 0) {
     try {
       return await bridgeExtractWithFailover(canonicalUrl);
     } catch {
@@ -416,6 +422,10 @@ export interface YtdlpEngineHealth {
     /** Primary bridge answered its last ping (any status, even 4xx = something
      *  is listening). null = no configured bridge, ping skipped. */
     reachable: boolean | null;
+    /** Where this chain came from: the runtime store or the deployment env. */
+    source: "runtime" | "env";
+    /** A store is wired up, so the list can be repointed without a deploy. */
+    runtimeConfigured: boolean;
   };
   /** Every configured bridge, primary first — the failover chain. */
   bridges: Array<{ url: string; reachable: boolean }>;
@@ -462,7 +472,7 @@ async function bridgeReachable(base: string, timeoutMs: number, useCache: boolea
  * is offline, so the cloud backup gets the rest of the extraction window.
  */
 async function bridgeExtractWithFailover(canonicalUrl: string): Promise<YtdlpHit> {
-  const bridges = bridgeEndpoints();
+  const bridges = await bridgeEndpoints();
   if (bridges.length === 1) return bridgeExtract(bridges[0], canonicalUrl);
 
   let lastError: unknown = null;
@@ -491,9 +501,16 @@ async function bridgeExtractWithFailover(canonicalUrl: string): Promise<YtdlpHit
  * instead of a single ambiguous boolean.
  */
 export async function ytdlpEngineHealth(): Promise<YtdlpEngineHealth> {
-  const bridges = bridgeEndpoints();
+  const bridges = await bridgeEndpoints();
+  // Both come from the same cached read, so this costs no extra request.
+  const source = await bridgeEndpointSource();
+  const runtimeConfigured = bridgeRuntimeConfigured();
   if (bridges.length === 0) {
-    return { bridge: { configured: false, reachable: null }, bridges: [], binaryAvailable: null };
+    return {
+      bridge: { configured: false, reachable: null, source, runtimeConfigured },
+      bridges: [],
+      binaryAvailable: null,
+    };
   }
 
   const statuses = await Promise.all(
@@ -504,7 +521,7 @@ export async function ytdlpEngineHealth(): Promise<YtdlpEngineHealth> {
   );
 
   return {
-    bridge: { configured: true, reachable: statuses[0]?.reachable ?? null },
+    bridge: { configured: true, reachable: statuses[0]?.reachable ?? null, source, runtimeConfigured },
     bridges: statuses,
     binaryAvailable: binaryProbe ? binaryProbe.available : null,
   };
