@@ -66,3 +66,8 @@ i18n-failures.md
 .unindexed-watch-state.json
 # written by scripts/watch-unindexed.mjs for the workflow to turn into an issue
 unindexed-watch-report.md
+
+# downloaded ad player scripts (regenerable junk, not source)
+*-player-script.js
+# generated health-alert reports (written by scripts, not source)
+twitter-health-alerts.md

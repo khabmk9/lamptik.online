@@ -36,6 +36,7 @@ import {
   primaryBridgeUrl,
 } from "@/lib/bridge-urls";
 import { AppError } from "@/lib/errors";
+import { noteResolve, type ResolveEngine } from "@/lib/resolve-telemetry";
 import { isPublicMediaUrl } from "@/lib/security";
 
 const execFileAsync = promisify(execFile);
@@ -387,28 +388,75 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
 /* Public entry                                                        */
 /* ------------------------------------------------------------------ */
 
+/** Options for the public extractor. */
+export interface YtdlpExtractOptions {
+  /** The paste was a `/shorts/` link; recorded, never used to resolve. */
+  short?: boolean;
+  /**
+   * Emit one `[resolve]` line per engine attempt.
+   *
+   * Opt-in on purpose: only the YouTube resolve path asks for it, so the other
+   * caller (`lib/universal-ytdlp.ts`, non-YouTube platforms) cannot inflate
+   * the YouTube engine mix, and the audio-enrichment re-extraction in
+   * `lib/youtube.ts` does not count one video twice.
+   */
+  telemetry?: boolean;
+}
+
 /**
  * Bridge (if configured) → local binary (if on PATH) → clean failure that
  * the callers' waterfall treats as "engine not available here", keeping the
  * mirrors / ytdl-core / converter engines in play.
  */
-export async function ytdlpExtract(canonicalUrl: string): Promise<YtdlpHit> {
+export async function ytdlpExtract(
+  canonicalUrl: string,
+  options: YtdlpExtractOptions = {},
+): Promise<YtdlpHit> {
+  const startedAt = Date.now();
+  const report = (engine: ResolveEngine, outcome: "ok" | "fail", error?: unknown): void => {
+    if (options.telemetry !== true) return;
+    noteResolve({
+      stage: "extract",
+      engine,
+      outcome,
+      durationMs: Date.now() - startedAt,
+      short: options.short === true,
+      code: error instanceof AppError ? error.code : undefined,
+    });
+  };
+
+  let attempted = false;
   if ((await bridgeEndpoints()).length > 0) {
+    attempted = true;
     try {
-      return await bridgeExtractWithFailover(canonicalUrl);
-    } catch {
+      const hit = await bridgeExtractWithFailover(canonicalUrl);
+      report("bridge", "ok");
+      return hit;
+    } catch (error) {
       // Every bridge down / rate-limited — fall through to the binary while
       // the waterfall's other engines race in parallel anyway.
+      report("bridge", "fail", error);
     }
   }
   if (await binaryAvailable()) {
-    return binaryExtract(canonicalUrl);
+    try {
+      const hit = await binaryExtract(canonicalUrl);
+      report("binary", "ok");
+      return hit;
+    } catch (error) {
+      report("binary", "fail", error);
+      throw error;
+    }
   }
-  throw new AppError(
+  const unavailable = new AppError(
     "PROVIDER_UNAVAILABLE",
     "yt-dlp is not available on this runtime.",
     "Set YTDLP_BRIDGE_URL or install the yt-dlp binary for the Android-client extractor to join the waterfall.",
   );
+  // Only when nothing was even tried: after a bridge attempt the line above is
+  // the record, and a second one would count the same call twice.
+  if (!attempted) report("none", "fail", unavailable);
+  throw unavailable;
 }
 
 /* ------------------------------------------------------------------ */

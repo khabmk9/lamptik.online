@@ -4,6 +4,7 @@ import { bridgeEndpoints } from "@/lib/bridge-urls";
 import { AppError } from "@/lib/errors";
 import { asRecord, asString, cleanCaption, DESKTOP_UA, toDuration } from "@/lib/http";
 import { runWaterfall, WATERFALL_TIMEOUT_MS } from "@/lib/load-balancer";
+import { isShortYouTubeLink, noteResolve } from "@/lib/resolve-telemetry";
 import {
   isTruncatedYouTubeId,
   readYouTubeId,
@@ -87,6 +88,10 @@ interface TierHit {
   duration: number;
   thumbnail: string;
   streams: YouTubeStreams | null;
+  /** Which yt-dlp engine produced these streams, when one did. */
+  engine?: "bridge" | "binary";
+  /** Label of the racer that won (`traced()`'s name), for telemetry. */
+  via?: string;
 }
 
 function httpsUrl(value: unknown): string | null {
@@ -1065,14 +1070,19 @@ const INVIDIOUS_APIS = mirrorList("YT_INVIDIOUS_APIS", [
  * the binary or a configured bridge exists; anywhere else it fails fast to
  * a clean AppError and the rest of the waterfall keeps racing.
  */
-async function ytdlpAndroidResolve(videoId: string, canonicalUrl: string): Promise<TierHit> {
-  const hit = await ytdlpExtract(canonicalUrl);
+async function ytdlpAndroidResolve(
+  videoId: string,
+  canonicalUrl: string,
+  short: boolean,
+): Promise<TierHit> {
+  const hit = await ytdlpExtract(canonicalUrl, { short, telemetry: true });
   return {
     id: videoId,
     title: hit.title || `YouTube video ${videoId}`,
     author: hit.author || "YouTube",
     duration: hit.duration,
     thumbnail: hit.thumbnail ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    engine: hit.engine,
     // The bridge hands back a lazily-resolved audio URL, so a music video it
     // rescued still gets an audio button instead of "Audio unavailable".
     // That ladder is AAC, which is the M4A the download route names it.
@@ -1094,11 +1104,15 @@ async function ytdlpAndroidResolve(videoId: string, canonicalUrl: string): Promi
  * behind their 8 s timeouts); when it is down it fails before spending a byte
  * of extraction budget.
  */
-async function bridgeAndroidResolve(videoId: string, canonicalUrl: string): Promise<TierHit> {
+async function bridgeAndroidResolve(
+  videoId: string,
+  canonicalUrl: string,
+  short: boolean,
+): Promise<TierHit> {
   if (!(await bridgeHealthy())) {
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp bridge is not reachable.");
   }
-  return ytdlpAndroidResolve(videoId, canonicalUrl);
+  return ytdlpAndroidResolve(videoId, canonicalUrl, short);
 }
 
 interface PipedStream {
@@ -1438,11 +1452,18 @@ function logEngineFailure(engine: string, error: unknown, status?: number): void
   console.error(line);
 }
 
-function traced<T>(engine: string, task: Promise<T>): Promise<T> {
-  return task.catch((error) => {
-    logEngineFailure(engine, error);
-    throw error;
-  });
+function traced<T extends TierHit>(engine: string, task: Promise<T>): Promise<T> {
+  return task
+    .then((hit) => {
+      // Stamp the winner so the resolve telemetry can name the engine without
+      // every racer having to report for itself.
+      hit.via = engine;
+      return hit;
+    })
+    .catch((error) => {
+      logEngineFailure(engine, error);
+      throw error;
+    });
 }
 
 /** Hard wall-clock bound around a provider that manages its own polling. */
@@ -1707,7 +1728,11 @@ const BRIDGE_HEAD_START_MS = 600;
  * streams, ANDROID_VR/IOS currently answer LOGIN_REQUIRED for music videos,
  * and the TV/embedded clients are refused outright.
  */
-async function resolveYouTubeStreams(id: string, canonicalUrl: string): Promise<TierHit & { streams: YouTubeStreams }> {
+async function resolveYouTubeStreams(
+  id: string,
+  canonicalUrl: string,
+  short: boolean,
+): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   const [android, ...defined] = INNERTUBE_CLIENTS;
   // Failover order is explicit, not array order: the Apple and TV clients are
@@ -1755,7 +1780,11 @@ async function resolveYouTubeStreams(id: string, canonicalUrl: string): Promise<
     if (!bridgeTask) {
       bridgeTask = traced(
         "youtube:ytdlp-android",
-        withDeadline(bridgeAndroidResolve(id, canonicalUrl), failoverBudget, "youtube:ytdlp-android"),
+        withDeadline(
+          bridgeAndroidResolve(id, canonicalUrl, short),
+          failoverBudget,
+          "youtube:ytdlp-android",
+        ),
       );
     }
     return bridgeTask;
@@ -1902,6 +1931,45 @@ async function resolveYouTubeStreams(id: string, canonicalUrl: string): Promise<
   return withBridgeAudio(resolved, canonicalUrl, RESOLVE_BUDGET_MS - (Date.now() - startedAt));
 }
 
+/**
+ * `resolveYouTubeStreams` plus exactly one `[resolve]` telemetry line.
+ *
+ * `engine` names the winner — a yt-dlp engine, or `"other"` for the
+ * JavaScript racers with `via` naming which one; a failure is recorded as
+ * engine `"none"` with the AppError code, because no engine won. Wrapping
+ * rather than instrumenting inside keeps every budget above untouched: the
+ * race, its deadline and the audio enrichment see the same promises as before.
+ */
+async function resolveYouTubeForRequest(
+  id: string,
+  canonicalUrl: string,
+  short: boolean,
+): Promise<TierHit & { streams: YouTubeStreams }> {
+  const startedAt = Date.now();
+  try {
+    const hit = await resolveYouTubeStreams(id, canonicalUrl, short);
+    noteResolve({
+      stage: "resolve",
+      engine: hit.engine ?? "other",
+      outcome: "ok",
+      durationMs: Date.now() - startedAt,
+      short,
+      via: hit.via,
+    });
+    return hit;
+  } catch (error) {
+    noteResolve({
+      stage: "resolve",
+      engine: "none",
+      outcome: "fail",
+      durationMs: Date.now() - startedAt,
+      short,
+      code: error instanceof AppError ? error.code : undefined,
+    });
+    throw error;
+  }
+}
+
 export async function startYouTubeResolution(
   rawUrl: string,
   options: { fresh?: boolean } = {},
@@ -1916,6 +1984,7 @@ export async function startYouTubeResolution(
     );
   }
   const { id, canonicalUrl } = parsed;
+  const short = isShortYouTubeLink(rawUrl);
 
   // Only converter/mirror CDN links are shareable across IPs; googlevideo
   // URLs are bound to the resolving IP, so `rememberYouTubeStreams` declines
@@ -1937,7 +2006,7 @@ export async function startYouTubeResolution(
   }
 
   try {
-    const hit = await resolveYouTubeStreams(id, canonicalUrl);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short);
     const meta = {
       id: hit.id || id,
       title: hit.title || `YouTube video ${id}`,
@@ -1975,9 +2044,10 @@ export async function extractYouTube(rawUrl: string): Promise<ResolvedYouTube> {
     );
   }
   const { id, canonicalUrl } = parsed;
+  const short = isShortYouTubeLink(rawUrl);
 
   try {
-    const hit = await resolveYouTubeStreams(id, canonicalUrl);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short);
     const duration = hit.duration > 0 ? hit.duration : await innertubeDuration(id).catch(() => 0);
     return {
       id: hit.id || id,

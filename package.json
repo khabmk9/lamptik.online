@@ -32,6 +32,7 @@
     "bridge:publish": "node scripts/bridge-publish.mjs",
     "bridge:autostart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-bridge-autostart.ps1",
     "downloads:totals": "node scripts/download-totals.mjs",
+    "resolve:totals": "node scripts/resolve-totals.mjs",
     "seo:radar": "node scripts/seo-intelligence.mjs",
     "seo:radar:diff": "node scripts/seo-radar-diff.mjs",
     "seo:outreach": "node scripts/tier1-outreach-radar.mjs",
