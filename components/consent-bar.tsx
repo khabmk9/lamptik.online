@@ -62,7 +62,7 @@ export function ConsentBar() {
           {/* Phones get one line so the bar stays short enough to clear the
               Download CTA on a 600px-tall viewport. */}
           <p className="text-xs leading-relaxed text-[var(--text-2)] sm:hidden">
-            Ads: Monetag.{" "}
+            Ads: Monetag links.{" "}
             <Link
               href="/privacy"
               className="text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-2"
@@ -72,9 +72,9 @@ export function ConsentBar() {
           </p>
           <p className="hidden text-sm leading-relaxed text-[var(--text-2)] sm:block">
             <span className="micro mr-1.5 text-xs text-[var(--text-3)]">Privacy</span>
-            Ads here are served by Monetag. Accept to allow
-            cookie-based personalisation; decline for contextual only. Stored on
-            this device.{" "}
+            Ads here are labelled Monetag sponsor links; no ad script runs.
+            Accept to allow Google&apos;s analytics storage; decline keeps it
+            cookieless. Stored on this device.{" "}
             <Link
               href="/privacy"
               className="text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-2"

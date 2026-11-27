@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         "@type": "WebPage",
         name: "Privacy Policy — LAMP TIK",
         url: `${siteUrl}/privacy`,
-        dateModified: "2026-11-02",
+        dateModified: "2026-11-27",
       },
       // Legal pages are long-form documents; Ahrefs' article classifier can
       // treat them as articles, so they carry a complete Article node too.
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         headline: "LAMP TIK privacy policy",
         description:
           "What LAMP TIK processes, why it stores almost nothing, how analytics and advertising consent work, and the rights EEA and UK visitors have.",
-        updatedAt: "2026-11-02",
+        updatedAt: "2026-11-27",
       }),
     ],
   };
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
               Privacy policy
             </h1>
             <p className="mt-3 text-sm text-[var(--text-3)]">
-              Last updated: November 8, 2026
+              Last updated: November 27, 2026
             </p>
 
             <div className="mt-10 space-y-9 text-base leading-relaxed text-[var(--text-2)]">
@@ -107,10 +107,16 @@ export default function PrivacyPage() {
                   per download is an anonymous counter — which platform, and
                   whether the transfer started — never the link, the file name
                   or your IP. The only data stored about you lives in your own
-                  browser (theme and privacy choices). Advertising, if enabled, uses cookies
-                  governed by your consent choice, and Google Analytics 4 counts
-                  page views under that same choice — cookieless until you
-                  accept, and never told which links you download.
+                  browser (theme and privacy choices). Our own advertising is a
+                  set of clearly labelled Monetag links: no Monetag script, ad
+                  slot or ad frame is loaded, and no advertising cookie is set
+                  by us; a partner page you choose to open follows its own
+                  policy. Measurement tags do load on every visit — Google
+                  Analytics 4, a Google Tag Manager container that can also run
+                  advertising tags, Ahrefs, and Clarity — and are listed below.
+                  Google Analytics 4 counts page views under your consent
+                  choice, cookieless until you accept, and is never told which
+                  links you download.
                 </p>
               </section>
 
@@ -152,9 +158,12 @@ export default function PrivacyPage() {
                       which pages are visited, the referring site, approximate
                       location and device type. Ahrefs Web Analytics counts
                       page views alongside it, without cookies and without
-                      storing personal data. If heatmaps are enabled, Microsoft
+                      storing personal data. Microsoft Clarity reaches the page
+                      through a Google Tag Manager container (GTM-PF5KDMW4).
+                      If heatmaps are enabled, Microsoft
                       Clarity records which parts of a page get clicked and
-                      scrolled, only after you press Accept. None of these
+                      scrolled, on every session rather than only after an
+                      Accept. None of these
                       services receives the video links you paste, and none
                       receives a file you download.
                     </span>
@@ -167,40 +176,61 @@ export default function PrivacyPage() {
                   Advertising and cookies
                 </h2>
                 <p className="mt-2">
-                  This site may display advertising served by Google AdSense.
-                  When ads are enabled:
+                  Advertising on this site comes from Monetag, a third-party
+                  advertising network, as clearly labelled surfaces: sponsor
+                  cards inside the page (&ldquo;Sponsored · Ad&rdquo;) and a
+                  rate-limited partner offer that opens on the download click.
                 </p>
                 <ul className="mt-3 space-y-2.5">
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      Google and its partners may use cookies or similar
-                      technologies to serve ads based on your prior visits to
-                      this or other websites.
+                      <strong className="text-[var(--text)]">No ad script, and no advertising cookie.</strong>{" "}
+                      The sponsor cards are ordinary links, not ad tags: this
+                      site loads no Monetag loader, no ad slot code and no ad
+                      frame, and writes no advertising cookie of its own. The
+                      Monetag Web Push worker is served at <code className="text-[var(--text)]">/sw.js</code>{" "}
+                      but no page registers it, so it never runs. Your Accept
+                      choice does not change any of that: it sets Google Consent
+                      Mode to granted for analytics and advertising storage on
+                      the Google tags, and Decline keeps it denied, so Google
+                      Analytics 4 runs cookieless. It also does not gate the
+                      Clarity tag, which the Google Tag Manager container loads
+                      on every session.
                     </span>
                   </li>
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      Google&apos;s use of advertising cookies enables it and
-                      its partners to serve ads to you based on your visit to
-                      this site and/or other sites on the internet.
+                      <strong className="text-[var(--text)]">What does load, on every visit.</strong>{" "}
+                      A Google Tag Manager container (GTM-PF5KDMW4) starts
+                      after the page finishes loading, the GA4 tag loads two
+                      measurement IDs, Ahrefs counts page views, and Clarity
+                      comes in through that container. GTM is a tag manager: the
+                      tags it fires are configured in Google&apos;s dashboard,
+                      not in this codebase, and it can carry advertising or
+                      remarketing tags. So an ad host can be contacted by that
+                      container without you clicking anything.
                     </span>
                   </li>
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      You may opt out of personalized advertising by visiting{" "}
-                      <a
-                        href="https://www.google.com/settings/ads"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--accent-text)] underline underline-offset-4"
-                      >
-                        Google Ads Settings
-                      </a>
-                      , or opt out of a third-party vendor&apos;s use of
-                      cookies for personalized advertising at{" "}
+                      <strong className="text-[var(--text)]">A sponsor click opens a partner page.</strong>{" "}
+                      It loads in a new tab on Monetag&apos;s own domain, which
+                      is a different site: it may set its own cookies or
+                      identifiers, under its own privacy policy. We neither see
+                      nor receive that data, and no file exists behind it.
+                    </span>
+                  </li>
+                  <li className="flex gap-3">
+                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
+                    <span>
+                      <strong className="text-[var(--text)]">You can decline it entirely.</strong>{" "}
+                      The downloader is fully functional whether or not you
+                      open a sponsor card, and blocking third-party cookies in
+                      your browser does not affect a download. You can opt out
+                      of interest-based advertising at{" "}
                       <a
                         href="https://www.aboutads.info/choices/"
                         target="_blank"
@@ -211,17 +241,7 @@ export default function PrivacyPage() {
                       </a>
                       .
                     </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span>
-                      We ask for consent before any advertising storage is
-                      granted, and your choice is stored locally on your
-                      device. You can change it at any time by clearing this
-                      site&apos;s data in your browser.
-                    </span>
-                  </li>
-                </ul>
+                  </li>                </ul>
               </section>
 
               <section>
@@ -241,37 +261,41 @@ export default function PrivacyPage() {
                     <span>
                       <strong className="text-[var(--text)]">Strictly necessary.</strong>{" "}
                       The theme and consent values in your browser&apos;s
-                      local storage. No advertising cookie is set before you
-                      consent.
+                      local storage, and nothing else.
                     </span>
                   </li>
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">Advertising cookies (only after consent).</strong>{" "}
-                      When ads are enabled and you accept, Google AdSense may
-                      set cookies to select, deliver, and measure ads —
-                      including the DoubleClick cookie, which helps Google
-                      show ads based on your visits to this and other sites.
-                      Declining keeps the site fully functional with
-                      non-personalized ads or no ads at all.
+                      <strong className="text-[var(--text)]">Advertising cookies: none set by this site.</strong>{" "}
+                      No Monetag script, ad slot or ad frame runs here, so no
+                      advertising cookie is written by us. The sponsor cards
+                      are links: cookies only enter the picture if you follow
+                      one to Monetag&apos;s page, and that page&apos;s own
+                      policy governs them from then on. The Google Tag Manager
+                      container can also run advertising or remarketing tags,
+                      configured in Google&apos;s dashboard; those would write
+                      their own cookies under Google&apos;s policies.
                     </span>
                   </li>
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">Analytics cookies (only after consent).</strong>{" "}
+                      <strong className="text-[var(--text)]">Analytics cookies.</strong>{" "}
                       Google Analytics 4 may set the <code className="text-[var(--text)]">_ga</code>{" "}
                       cookie once you press Accept, so a returning visit is not
                       counted as a new person. Until then it runs in Google
                       Consent Mode with storage denied: no cookie is set and the
                       hit carries no identifier that could tie it to a returning
                       device. Declining keeps that cookieless mode permanently.
-                      Microsoft Clarity, when enabled, sets the{" "}
+                      Microsoft Clarity arrives through our Google Tag Manager
+                      container and sets the{" "}
                       <code className="text-[var(--text)]">_clck</code> and{" "}
                       <code className="text-[var(--text)]">_clsk</code> cookies
-                      under that same Accept, and is not loaded at all before it. There is no fingerprinting and no tracking
-                      pixel beyond these tags and the optional ad units.
+                      on every session, whether or not you press Accept. There
+                      is no fingerprinting and no tracking
+                      pixel beyond these tags; the sponsor cards are links, not
+                      pixels.
                     </span>
                   </li>
                 </ul>
@@ -295,8 +319,9 @@ export default function PrivacyPage() {
                 <p className="mt-3">
                   The legal basis for processing the TikTok links you submit is
                   our legitimate interest in operating the tool you asked to
-                  use; advertising cookies rely on your consent, which you can
-                  withdraw by clearing this site&apos;s data in your browser.
+                  use; Google&apos;s analytics cookies rely on your consent,
+                  which you can withdraw by clearing this site&apos;s data in
+                  your browser. Withdrawing it never affects a download.
                   Because we store essentially nothing about you, most requests
                   can be answered by simply confirming the absence of records.
                   Contact us through the project repository to exercise any of

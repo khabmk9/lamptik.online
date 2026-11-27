@@ -30,7 +30,7 @@ export default function AboutPage() {
         "@type": "AboutPage",
         name: "About LAMP TIK",
         url: `${siteUrl}/about`,
-        dateModified: "2026-10-19",
+        dateModified: "2026-11-27",
         about: { "@id": `${siteUrl}/#organization` },
       },
       // The page is also a long-form story, which Ahrefs' classifier reads as
@@ -40,7 +40,7 @@ export default function AboutPage() {
         headline: "About LAMP TIK — a free downloader, not a store",
         description:
           "What LampTik is, what it explicitly is not, how the resolver works, and why the site stores nothing about your downloads.",
-        updatedAt: "2026-10-19",
+        updatedAt: "2026-11-27",
       }),
     ],
   };
@@ -74,7 +74,7 @@ export default function AboutPage() {
               About LAMP TIK
             </h1>
             <p className="mt-3 text-sm text-[var(--text-3)]">
-              Last updated: October 19, 2026
+              Last updated: November 27, 2026
             </p>
 
             <div className="mt-10 space-y-9 text-base leading-relaxed text-[var(--text-2)]">
@@ -229,18 +229,18 @@ export default function AboutPage() {
                   How we&apos;re funded
                 </h2>
                 <p className="mt-2">
-                  LAMP TIK is free and stays free. When advertising is enabled,
-                  it is served by Monetag through one clearly labeled sponsor
-                  card, plus a rate-limited offer on the download click — never
-                  fake download buttons, forced redirects, or Google AdSense
-                  cookies — and our{" "}
+                  LAMP TIK is free and stays free. Advertising comes from
+                  Monetag through clearly labelled sponsor cards inside the
+                  page, plus a rate-limited offer on the download click — never
+                  a fake download button, never a forced redirect, and no
+                  Monetag script or ad frame on the page — and our{" "}
                   <Link
                     href="/privacy"
                     className="text-[var(--accent-text)] underline underline-offset-4"
                   >
                     cookie policy
                   </Link>{" "}
-                  explains consent before any advertising cookie is set. Direct
+                  explains exactly what does and does not run here. Direct
                   sponsor placements, when sold, carry a{" "}
                   <code className="font-mono text-sm">rel=&quot;sponsored&quot;</code>{" "}
                   link and a visible “Sponsor” label.
