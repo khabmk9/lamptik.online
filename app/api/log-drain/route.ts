@@ -42,6 +42,7 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /** Vercel Marketplace Redis (Upstash-compatible REST). Trailing slash trimmed. */
 const STORE_URL = (

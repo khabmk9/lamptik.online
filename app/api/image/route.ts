@@ -5,6 +5,7 @@ import { isBlockedHost } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 /**
  * Only TikTok's own image CDNs (and TikWM's proxy of them) may be streamed

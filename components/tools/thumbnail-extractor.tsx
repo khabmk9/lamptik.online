@@ -139,7 +139,7 @@ export function ThumbnailExtractor() {
                 ) : null}
               </div>
 
-              <p className="mt-2 text-[11px] leading-relaxed text-[var(--text-3)]">
+              <p className="mt-2 text-xs leading-relaxed text-[var(--text-3)]">
                 Saved at the largest size the platform serves — never upscaled.
               </p>
             </div>

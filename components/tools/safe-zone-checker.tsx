@@ -180,7 +180,7 @@ export function SafeZoneChecker() {
                     className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-1.5 text-left"
                   >
                     <span className="text-xs font-medium text-[var(--text)]">{zone.label}</span>
-                    <span className="font-mono text-[11px] text-[var(--text-3)]">{zone.px}</span>
+                    <span className="font-mono text-xs text-[var(--text-3)]">{zone.px}</span>
                   </button>
                 </li>
               );
@@ -225,13 +225,13 @@ export function SafeZoneChecker() {
                   className="pointer-events-none absolute flex items-start justify-center border border-red-400/70 bg-red-500/25 p-1"
                   style={{ left: zone.left, top: zone.top, width: zone.width, height: zone.height }}
                 >
-                  <span className="rounded bg-black/60 px-1 py-0.5 text-[9px] font-semibold leading-none text-red-100">
+                  <span className="rounded bg-black/60 px-1 py-0.5 text-xs font-semibold leading-none text-red-100">
                     {zone.label}
                   </span>
                 </div>
               ))}
           </div>
-          <p className="mt-2 text-center font-mono text-[11px] text-[var(--text-3)]">
+          <p className="mt-2 text-center font-mono text-xs text-[var(--text-3)]">
             1080 × 1920 · {preset.label}
           </p>
         </div>
