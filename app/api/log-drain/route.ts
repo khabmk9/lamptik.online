@@ -58,6 +58,8 @@ const DRAIN_SECRET = process.env.LOG_DRAIN_SECRET ?? "";
 const BATCH_TTL_SECONDS = 3 * 86_400;
 /** Per-event claims outlive the retry window with room to spare. */
 const EVENT_TTL_SECONDS = 7 * 86_400;
+/** A stalled store must fail fast: two pipelines per delivery, never the handler. */
+const STORE_TIMEOUT_MS = 5_000;
 
 /** The exact prefix `app/api/download/route.ts` emits. */
 const COUNTER_PREFIX = "[download] stream-start ";
@@ -346,6 +348,7 @@ async function pipeline(commands: Command[]): Promise<{ result?: unknown; error?
       },
       body: JSON.stringify(commands),
       cache: "no-store",
+      signal: AbortSignal.timeout(STORE_TIMEOUT_MS),
     });
     if (!response.ok) {
       console.error(`[log-drain] store rejected ${commands.length} commands: ${response.status}`);
