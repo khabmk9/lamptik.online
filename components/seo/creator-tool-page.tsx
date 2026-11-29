@@ -4,7 +4,6 @@ import { Glyph } from "@/components/glyph";
 import type { ReactNode } from "react";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import {
   breadcrumbNode,
@@ -78,7 +77,6 @@ export function CreatorToolPage({
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />

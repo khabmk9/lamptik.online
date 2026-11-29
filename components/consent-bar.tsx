@@ -24,6 +24,11 @@ import {
  * Returning visitors must not see it flash before hydration, so a tiny inline
  * script (below, parsed before this markup) flags the document and CSS hides
  * the bar. It also keeps working when storage is blocked: nothing is hidden.
+ *
+ * Rendered once per document from `RootDocument`, not per page: it used to be
+ * mounted by individual tool pages, so /privacy, /about, /terms, /contact, the
+ * guides and the 404 offered no Accept control at all — and the GTM container
+ * (with the Clarity tag inside it) only starts after an Accept.
  */
 export function ConsentBar() {
   const [hidden, setHidden] = useState(false);
@@ -73,7 +78,7 @@ export function ConsentBar() {
           <p className="hidden text-sm leading-relaxed text-[var(--text-2)] sm:block">
             <span className="micro mr-1.5 text-xs text-[var(--text-3)]">Privacy</span>
             Ads here are labelled Monetag sponsor links; no ad script runs.
-            Accept to allow Google&apos;s analytics storage; decline keeps it
+            Accept to allow analytics cookies; decline keeps the site
             cookieless. Stored on this device.{" "}
             <Link
               href="/privacy"

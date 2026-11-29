@@ -4,11 +4,15 @@ import { gtmContainerId } from "@/lib/analytics";
 /**
  * Google Tag Manager container — `GTM-PF5KDMW4`.
  *
- * Two pieces, both required by Google:
+ * One piece, rendered once from the root layout: `GoogleTagManagerLoader`
+ * injects the bootstrap after `window.load`, and only after the visitor
+ * accepts. The container is where the Microsoft Clarity tag lives, so leaving
+ * `gtm.js` unrequested until then is what stops a declined visit from being
+ * recorded.
  *
- * 1. The bootstrap snippet, rendered once from the root layout.
- * 2. A `<noscript>` iframe as the first element in `<body>`, for visitors
- *    with JavaScript disabled.
+ * There is no `<noscript>` half. That iframe requested `ns.html` from Google on
+ * every JS-less visit — before anyone could consent — and the site's own GA4
+ * tag is JavaScript-only, so it counted nobody either way.
  *
  * When it loads, and why: a throttled 390px trace put `gtm.js` and the tags it
  * fires inside the window a visitor is trying to use the tool in (239ms here,
@@ -20,10 +24,8 @@ import { gtmContainerId } from "@/lib/analytics";
  * `afterInteractive` was early by a second; `lazyOnload` was no better, because
  * an inline bootstrap is part of the payload and executes at parse time
  * whatever the strategy says (measured: `gtm.js` at 792ms, `load` still
- * pending). `GoogleTagManagerLoader` therefore injects the container from a
- * client effect after `window.load`, with a 6s cap. The ordering that matters
- * is unchanged — the Consent Mode v2 defaults in `components/consent-mode.tsx`
- * are a plain inline head script, so they always run before any tag.
+ * pending). The Consent Mode v2 defaults in `components/consent-mode.tsx` are a
+ * plain inline head script, so they always run before any tag.
  *
  * One Google property per job: the direct GA4 tags (`G-TLNZNDJD4J` and
  * `G-8YQHV877RV`) in `components/google-analytics.tsx` remain the measurement
@@ -39,27 +41,4 @@ import { gtmContainerId } from "@/lib/analytics";
 export function GoogleTagManager() {
   if (!gtmContainerId) return null;
   return <GoogleTagManagerLoader containerId={gtmContainerId} />;
-}
-
-/**
- * The `<noscript>` half of the GTM install. Rendered immediately after the
- * opening `<body>` tag, exactly as Google specifies: without it, a visitor
- * who blocks JavaScript is never counted by the container at all.
- */
-export function GoogleTagManagerNoScript() {
-  if (!gtmContainerId) return null;
-
-  return (
-    <noscript>
-      <iframe
-        src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(
-          gtmContainerId,
-        )}`}
-        height="0"
-        width="0"
-        title="Google Tag Manager"
-        style={{ display: "none", visibility: "hidden" }}
-      />
-    </noscript>
-  );
 }

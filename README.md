@@ -79,9 +79,12 @@ declares the others as translations of the same topic:
 One network: Monetag. Visual partner cards sit under the tool, between content sections,
 in the result panel and in a dismissible bottom bar; each is labelled *Sponsored · Ad*
 and opens a Smartlink in a new tab. No ad script loads on page load: the MultiTag
-(`quge5.com`, zone `312113`) was removed, so a cold visit makes zero requests to any
-ad network and nothing third-party can block parsing, first paint or typing. The Web
-Push worker (zone `12293328`) is still served from `/sw.js`.
+(`quge5.com`, zone `312113`) was removed, so a cold visit requests nothing an ad
+network serves and nothing third-party can block parsing, first paint or typing. The
+one path an ad tag can still take is the GTM container (`GTM-PF5KDMW4`), which starts
+after `load` and only once the visitor accepts, and can carry advertising or
+remarketing tags — `/privacy` says so. The Web
+Push worker (zone `12293328`) is still served from `/sw.js`, but no page registers it.
 
 The Smartlink rotation starts with the high-CPM primary (zone `12078941`), then the two
 secondary zones. The trigger on a download click is capped in `localStorage` at one open

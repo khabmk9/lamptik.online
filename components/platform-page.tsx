@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Downloader } from "@/components/downloader";
 import { PlatformBento } from "@/components/platform-bento";
@@ -170,7 +169,6 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col" data-platform-theme={platform}>
         <SiteHeader />

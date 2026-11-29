@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { PhotoDownloader } from "@/components/photo-downloader";
@@ -108,7 +107,6 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col" data-platform-theme={tool.platform}>
         <SiteHeader />

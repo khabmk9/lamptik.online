@@ -1,11 +1,9 @@
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
+import { ConsentBar } from "@/components/consent-bar";
 import { ConsentModeScript } from "@/components/consent-mode";
 import { GoogleAnalytics } from "@/components/google-analytics";
-import {
-  GoogleTagManager,
-  GoogleTagManagerNoScript,
-} from "@/components/google-tag-manager";
+import { GoogleTagManager } from "@/components/google-tag-manager";
 import { JsonLd, siteEntityGraph } from "@/components/seo/JsonLd";
 import { GlyphSprite } from "@/components/glyph";
 import { WebVitals } from "@/components/web-vitals";
@@ -39,6 +37,13 @@ const bootScript = `(function(){try{var s=localStorage.getItem("lamptik_theme_v3
  * passes `lang="en"`, and `(i18n)/[lang]` passes the landing's own BCP-47 tag
  * and direction. Both call this component, so the analytics, consent order,
  * entity graph and ad rails exist exactly once per document in both cases.
+ *
+ * The consent bar is rendered here, next to the tags it gates, so every
+ * document offers the choice — /privacy, /about, /terms, /contact, the guides
+ * and the 404 included. It used to be mounted by individual tool pages, so
+ * those routes had no Accept control and the GTM container (with Clarity
+ * inside it) could never start there. One copy here makes a second one
+ * impossible.
  */
 export function RootDocument({
   lang,
@@ -91,21 +96,19 @@ export function RootDocument({
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* Consent Mode v2 defaults must run before any Google script. */}
         <ConsentModeScript />
-        {/* Google Tag Manager (GTM-PF5KDMW4), after the consent defaults so
-            the container can never load a tag before storage is denied. */}
+        {/* Google Tag Manager (GTM-PF5KDMW4), after the consent defaults and
+            gated on an Accept: the container is where Clarity's tag lives. */}
         <GoogleTagManager />
         {/* Ahrefs Web Analytics: cookieless page counts, verified by the
             data-key attribute on this tag. Loaded once per document. */}
         <AhrefsAnalytics />
       </head>
       <body className="min-h-dvh">
-        {/* GTM's no-JavaScript fallback, first element in <body> as Google
-            specifies. */}
-        <GoogleTagManagerNoScript />
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
             Before {children} on purpose: a <use> resolves only against
             symbols already parsed. */}
         <GlyphSprite />
+        <ConsentBar />
         {children}
         {/* No ad script is rendered here — deliberately. The Monetag MultiTag
             (quge5.com, zone 312113) was removed because its 105 KB loader and

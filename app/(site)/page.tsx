@@ -5,7 +5,6 @@ import { MonitorPlay, Music2, ShieldCheck } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Downloader } from "@/components/downloader";
 import { PlatformGrid } from "@/components/platform-grid";
@@ -142,7 +141,6 @@ export default function HomePage() {
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />

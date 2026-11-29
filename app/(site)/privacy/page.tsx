@@ -111,9 +111,10 @@ export default function PrivacyPage() {
                   set of clearly labelled Monetag links: no Monetag script, ad
                   slot or ad frame is loaded, and no advertising cookie is set
                   by us; a partner page you choose to open follows its own
-                  policy. Measurement tags do load on every visit — Google
-                  Analytics 4, a Google Tag Manager container that can also run
-                  advertising tags, Ahrefs, and Clarity — and are listed below.
+                  policy. Google Analytics 4 and Ahrefs load on every visit;
+                  pressing Accept also starts a Google Tag Manager container,
+                  which carries Clarity and can carry advertising tags. All of
+                  them are listed below.
                   Google Analytics 4 counts page views under your consent
                   choice, cookieless until you accept, and is never told which
                   links you download.
@@ -159,11 +160,10 @@ export default function PrivacyPage() {
                       location and device type. Ahrefs Web Analytics counts
                       page views alongside it, without cookies and without
                       storing personal data. Microsoft Clarity reaches the page
-                      through a Google Tag Manager container (GTM-PF5KDMW4).
-                      If heatmaps are enabled, Microsoft
-                      Clarity records which parts of a page get clicked and
-                      scrolled, on every session rather than only after an
-                      Accept. None of these
+                      through a Google Tag Manager container (GTM-PF5KDMW4),
+                      which loads only after an Accept. If heatmaps are enabled,
+                      Microsoft Clarity then records which parts of a page get
+                      clicked and scrolled. None of these
                       services receives the video links you paste, and none
                       receives a file you download.
                     </span>
@@ -194,23 +194,23 @@ export default function PrivacyPage() {
                       choice does not change any of that: it sets Google Consent
                       Mode to granted for analytics and advertising storage on
                       the Google tags, and Decline keeps it denied, so Google
-                      Analytics 4 runs cookieless. It also does not gate the
-                      Clarity tag, which the Google Tag Manager container loads
-                      on every session.
+                      Analytics 4 runs cookieless. It is also the switch for
+                      Clarity: the container that carries it does not load until
+                      you press Accept.
                     </span>
                   </li>
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">What does load, on every visit.</strong>{" "}
-                      A Google Tag Manager container (GTM-PF5KDMW4) starts
-                      after the page finishes loading, the GA4 tag loads two
-                      measurement IDs, Ahrefs counts page views, and Clarity
-                      comes in through that container. GTM is a tag manager: the
-                      tags it fires are configured in Google&apos;s dashboard,
-                      not in this codebase, and it can carry advertising or
-                      remarketing tags. So an ad host can be contacted by that
-                      container without you clicking anything.
+                      <strong className="text-[var(--text)]">What loads without a choice.</strong>{" "}
+                      The GA4 tag loads two measurement IDs and Ahrefs counts
+                      page views; before an Accept, GA4 runs cookieless.
+                      Accepting also starts a Google Tag Manager container
+                      (GTM-PF5KDMW4), which is where the Clarity tag lives. GTM
+                      is a tag manager: the tags it fires are configured in
+                      Google&apos;s dashboard, not in this codebase, and it can
+                      carry advertising or remarketing tags, so accepting can
+                      start those too.
                     </span>
                   </li>
                   <li className="flex gap-3">
@@ -289,11 +289,11 @@ export default function PrivacyPage() {
                       hit carries no identifier that could tie it to a returning
                       device. Declining keeps that cookieless mode permanently.
                       Microsoft Clarity arrives through our Google Tag Manager
-                      container and sets the{" "}
+                      container, which does not load before an Accept, and from
+                      then on sets the{" "}
                       <code className="text-[var(--text)]">_clck</code> and{" "}
-                      <code className="text-[var(--text)]">_clsk</code> cookies
-                      on every session, whether or not you press Accept. There
-                      is no fingerprinting and no tracking
+                      <code className="text-[var(--text)]">_clsk</code> cookies.
+                      There is no fingerprinting and no tracking
                       pixel beyond these tags; the sponsor cards are links, not
                       pixels.
                     </span>
@@ -319,7 +319,7 @@ export default function PrivacyPage() {
                 <p className="mt-3">
                   The legal basis for processing the TikTok links you submit is
                   our legitimate interest in operating the tool you asked to
-                  use; Google&apos;s analytics cookies rely on your consent,
+                  use; analytics cookies rely on your consent,
                   which you can withdraw by clearing this site&apos;s data in
                   your browser. Withdrawing it never affects a download.
                   Because we store essentially nothing about you, most requests

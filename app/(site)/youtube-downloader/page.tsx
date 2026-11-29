@@ -5,7 +5,6 @@ import { Youtube } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { ToolBridge } from "@/components/seo/tool-bridge";
@@ -188,7 +187,6 @@ export default function YouTubeDownloaderPage() {
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col" data-platform-theme="youtube">
         <SiteHeader />

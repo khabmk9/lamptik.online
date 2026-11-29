@@ -3,7 +3,6 @@ import { Glyph } from "@/components/glyph";
 import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { PlatformIcon } from "@/components/platform-icons";
 import { AllPagesIndex } from "@/components/seo/all-pages-index";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
@@ -99,7 +98,6 @@ export default function ToolsPage() {
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div className="flex min-h-dvh flex-col">
         <SiteHeader />

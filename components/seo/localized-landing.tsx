@@ -3,7 +3,6 @@ import { Globe } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { ConsentBar } from "@/components/consent-bar";
 import { Downloader } from "@/components/downloader";
 import {
   articleNode,
@@ -170,7 +169,6 @@ export function LocalizedLanding({
     <>
       <JsonLd data={jsonLd} />
       <AmbientBackground />
-      <ConsentBar />
 
       <div
         dir={copy.dir}
