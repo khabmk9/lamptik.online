@@ -14,9 +14,16 @@
 >
 > Delegation propagates on resolver cache TTLs, so a machine that queried the
 > old zone can keep answering NXDOMAIN for a while after the switch — that is a
-> stale cache, not a broken tunnel. Reconciling the deployment variable is the
-> last step: `YTDLP_BRIDGE_URL=https://bridge.lamptik.online` in Netlify (it
-> still holds the retired Quick Tunnel hostname, which answers HTTP 530).
+> stale cache, not a broken tunnel.
+>
+> **2026-11-29 — where the site runs now.** Netlify is decommissioned: the
+> account hit its credit limit (`lamptik.netlify.app` answers
+> `503 {"error":"usage_exceeded"}`, deploys are "Skipped due to account credit
+> usage exceeded", and the project's variables were deleted), so it holds
+> nothing. Production is Vercel for the site and this named tunnel for YouTube
+> extraction; `YTDLP_BRIDGE_URL=https://bridge.lamptik.online` and
+> `BRIDGE_SECRET` belong in the Vercel project's environment variables, and the
+> same pair is what `.env.local` carries for local work.
 
 A Cloudflare named tunnel only serves a hostname whose zone lives in the same
 Cloudflare account, which is why the zone had to move before the tunnel could
@@ -51,12 +58,20 @@ python bridge/app.py                                    # with BRIDGE_SECRET set
 cloudflared tunnel --config .scratch/cloudflared-bridge.yml run lamptik-bridge
 ```
 
-## What DNS answers today (verified 2026-10-25)
+## What the zone must answer (the site records are currently gone)
+
+The delegation is intact (`gail`/`piotr.ns.cloudflare.com`) and
+`bridge.lamptik.online` answers 200 from `188.114.96.6`. The **site** records,
+however, are missing as of 2026-11-29: `www.lamptik.online` and the apex both
+return NXDOMAIN, and the zone holds only MX and the two TXT records below. Until
+those two records are re-added from the Vercel project's Domains panel, Vercel
+has nowhere to receive traffic and the site stays offline — a deploy alone does
+not restore DNS.
 
 | Type | Name | Value | Proxy |
 | --- | --- | --- | --- |
-| A | `@` | `216.198.79.1` | **DNS only** |
-| CNAME | `www` | `81c469aeb080ef76.vercel-dns-017.com` | **DNS only** |
+| A | `@` | the value Vercel shows for the project (was `216.198.79.1`) | **DNS only** |
+| CNAME | `www` | the per-project `*.vercel-dns-*.com` target Vercel shows | **DNS only** |
 | MX | `@` | `eforward1..3` prio `10`, `eforward4` prio `15`, `eforward5` prio `20` | — |
 | TXT | `@` | `v=spf1 include:spf.efwd.registrar-servers.com ~all` | — |
 | TXT | `@` | `google-site-verification=dDnacA4XeEm8Rq5P0fdLCTb-fs5iJTgUgdZKldppXZg` | — |
