@@ -1,21 +1,28 @@
 # Moving `lamptik.online` DNS to Cloudflare (for `bridge.lamptik.online`)
 
-> **2026-11-18 — dormant.** The zone moved back to Netlify nameservers, so
-> `bridge.lamptik.online` has no DNS and the named tunnel below serves nothing.
-> Production uses a Cloudflare Quick Tunnel instead, and
-> `scripts/bridge-autostart.ps1` publishes the new hostname to Netlify on every
-> restart. The record table and steps are kept for a future migration; nothing
-> here is active today.
+> **2026-11-29 — switched and serving.** The registrar delegates
+> `lamptik.online` to `gail.ns.cloudflare.com` / `piotr.ns.cloudflare.com`, and
+> the named tunnel answers on `bridge.lamptik.online`.
 >
-> The named tunnel itself is still healthy and routed: Cloudflare reports
-> `bridge.lamptik.online is already configured to route to your tunnel`, and a
-> test connector registered four HTTP/2 connections. `npm run bridge:named`
-> starts it and refuses (with this checklist) until the hostname resolves.
+> What this run actually fixed was the *record*, not the tunnel: the zone held
+> no `bridge` entry, so `cloudflared tunnel route dns lamptik-bridge
+> bridge.lamptik.online` was re-run (`Added CNAME`, TTL 300, answering
+> `172.67.151.118` / `104.21.80.160` from Cloudflare's resolver). The connector
+> registered four HTTP/2 connections (`khi01`, `sin24`, `sin07`) and the edge
+> serves the bridge end to end: `/health` 200 with `"mp3": true`, `/resolve`
+> 200, and the MP3 handle answers `206 audio/mpeg` with an `ID3` header.
+>
+> Delegation propagates on resolver cache TTLs, so a machine that queried the
+> old zone can keep answering NXDOMAIN for a while after the switch — that is a
+> stale cache, not a broken tunnel. Reconciling the deployment variable is the
+> last step: `YTDLP_BRIDGE_URL=https://bridge.lamptik.online` in Netlify (it
+> still holds the retired Quick Tunnel hostname, which answers HTTP 530).
 
 A Cloudflare named tunnel only serves a hostname whose zone lives in the same
-Cloudflare account. `lamptik.online` is currently on Namecheap DNS, so the zone
-has to move first. This is a nameserver change, not a website move: Vercel
-keeps serving the site, Cloudflare only answers DNS.
+Cloudflare account, which is why the zone had to move before the tunnel could
+serve anything. It did move (see above); the rest of this file is the record of
+how that is done and what to verify. This is a nameserver change, not a website
+move: Vercel keeps serving the site, Cloudflare only answers DNS.
 
 Do the records **before** the nameservers, so there is no window where the site
 has no DNS.
