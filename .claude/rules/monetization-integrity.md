@@ -7,10 +7,13 @@ alwaysApply: true
 
 # monetization-integrity
 
-Adapted from ECC's monetization rules. This site pays for itself with Adsterra
-banners and the Monetag SmartLink (Direct Link). Every one of these invariants
-was learned from a production failure — a blocked button, a lost impression,
-a download that died or a page that froze on a phone.
+Adapted from ECC's monetization rules. This site pays for itself with ONE
+network: Monetag — the click-triggered Smartlink (Direct Link) behind the
+`VisualAdSlot` partner cards. There is no Adsterra, no HilltopAds, no AdSense,
+no ad frame and no banner script on page load (state as of 2026-11-29; see
+`lib/monetization.ts` for the measurements behind that decision). Every one of
+these invariants was learned from a production failure — a blocked button, a
+lost impression, a download that died or a page that froze on a phone.
 
 ## 1. The ad never blocks the tool
 
@@ -29,12 +32,11 @@ a download that died or a page that froze on a phone.
   swallows every tap and scroll on mobile (the "site frozen" production
   failure). Do not re-add them to `AdScripts.tsx` or `lib/monetization.ts`, and
   do not add any other script that paints a viewport-covering layer.
-- The only sanctioned monetization surfaces are: in-flow `AdSlot` banners (the
-  SnapTik ad-sandwich: one slot between the URL input and the result zone, one
-  between the result header and the Download buttons, one immediately under the
-  audio buttons, and the Stage-A unit inside the resolve/loading console) and
-  the click-triggered Direct Link / sponsored card under the result buttons.
-  Nothing timed, nothing that has to be waited out.
+- The only sanctioned monetization surfaces are the `VisualAdSlot` partner
+  cards (`under-tool`, `in-content`, `result`, `sticky-bottom`) — each a single
+  labelled "Sponsored · Ad" anchor that opens a Monetag Smartlink in a new tab
+  — plus the click-triggered Smartlink in the result panel. Nothing timed,
+  nothing that has to be waited out, and no network script of any kind.
 - Ads are visible DURING the one natural wait — CDN resolving (`LoadingConsole`,
   `downloader.tsx`) — but neither the resolve nor the file hand-off is ever
   gated, awaited or delayed by an ad. There is no countdown in the flow and no
@@ -51,14 +53,16 @@ a download that died or a page that froze on a phone.
   made the panel read as an ad page with a downloader attached.
 - Never serve a creative behind an opaque backdrop, and never mount one inside
   a dialog: no overlay is left that could hide an impression.
-- Reserve space, don't shift it: the slot keeps `height` from `AD_RESERVED` /
-  the filled creative and shrinks to one compact sponsor line on fallback
-  (`max-h-[72px]`), never a giant empty black card.
-- Never render an ad above the tool card on mobile; the pre-FAQ leaderboard and
-  the below-tool unit are the sanctioned positions. `StickyBottomAd` is
-  intentionally deleted — do not reintroduce a fixed bottom bar.
-- Rendering is env-gated: no zone key → `AdSlot` returns `null` and reserves
-  nothing. Keep that behaviour.
+- Reserve space, don't shift it: every tagged slot carries `data-ad-slot`,
+  `data-ad-reserve` and a `--ad-ratio`, and `.ad-reserve` in `app/globals.css`
+  pins `aspect-ratio: var(--ad-ratio)` (300/250 under 640px). CLS from the
+  placements must stay 0 — never remove the class or the ratio.
+- Never render an ad above the tool card on mobile; the below-tool, in-content
+  and result units are the sanctioned positions. The dismissible
+  `sticky-bottom` card is the only fixed element allowed, and it must stay
+  hidden while any `[data-ad-guard]` region is on screen.
+- Rendering is env-gated: no Smartlink URL → `VisualAdSlot` returns `null` and
+  reserves nothing. Keep that behaviour.
 
 ## 3. The click handler stays synchronous
 
