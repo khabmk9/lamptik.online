@@ -49,6 +49,26 @@ const SELF_TEST = process.argv.includes("--self-test");
 const text = (html, re) => (html.match(re) || [])[1] || "";
 const strip = (value) => value.replace(/\/+$/, "");
 const normalise = (path) => (path === "" ? "/" : strip(path));
+/**
+ * Canonical/hreflang hrefs and the sitemap carry ABSOLUTE production URLs,
+ * while a local run fetches the build under test. Reducing both to a path is
+ * what makes `I18N_ORIGIN=http://127.0.0.1:3010` work: comparing, or worse
+ * concatenating, `ORIGIN` with `https://www.lamptik.online/es` produced
+ * `http://127.0.0.1:3010https://www.lamptik.online/es` and crashed the run.
+ */
+const toPath = (value) => {
+  const trimmed = (value ?? "").trim();
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const url = new URL(trimmed);
+      // The origin on its own is the home page, which `normalise("")` maps to "/".
+      return normalise(`${url.pathname === "/" ? "" : url.pathname}${url.search}`);
+    } catch {
+      return normalise(trimmed);
+    }
+  }
+  return normalise(trimmed);
+};
 
 /** Step outputs, so the workflow branches on a count instead of on text. */
 function setOutput(name, value) {
@@ -96,14 +116,14 @@ function renderFailures(failures, counts) {
 }
 
 async function fetchPage(path) {
-  const response = await fetch(`${ORIGIN}${path}`, { redirect: "manual" });
+  const response = await fetch(`${ORIGIN}${toPath(path)}`, { redirect: "manual" });
   const html = await response.text();
   const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]);
   const alternates = links
     .filter((link) => /rel="alternate"/i.test(link) && /hreflang=/i.test(link))
     .map((link) => ({
       lang: text(link, /hreflang="([^"]+)"/i),
-      href: normalise(text(link, /href="([^"]+)"/i).replace(ORIGIN, "")),
+      href: toPath(text(link, /href="([^"]+)"/i)),
     }));
 
   return {
@@ -165,7 +185,7 @@ const roots = [...languages.keys()].filter((path) => path !== "/");
 
 const sitemap = await (await fetch(`${ORIGIN}/sitemap.xml`)).text();
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
-  .map((match) => normalise(match[1].replace(ORIGIN, "")))
+  .map((match) => toPath(match[1]))
   .filter(Boolean);
 
 /** `/es/youtube-downloader` → `{ locale: "/es", slug: "youtube-downloader" }` */
@@ -226,7 +246,7 @@ for (const target of targets) {
   const expectedDir = RTL.has((expectedLang || "").split("-")[0]) ? "rtl" : "ltr";
   if (page.dir !== expectedDir) problems.push(`dir="${page.dir}" expected "${expectedDir}"`);
 
-  const self = strip(page.canonical).replace(ORIGIN, "");
+  const self = toPath(page.canonical);
   if (!self) problems.push("no canonical");
   else if (self !== strip(path)) problems.push(`canonical points at ${self || "/"}`);
 

@@ -31,11 +31,22 @@ const CONCURRENCY = Math.max(1, Number(process.env.SITEMAP_CONCURRENCY ?? 6));
 const TIMEOUT_MS = Number(process.env.SITEMAP_TIMEOUT_MS ?? 20_000);
 const SHOW_LIMIT = Number(process.env.SITEMAP_SHOW ?? 40);
 
-const canonicalHost = new URL(ORIGIN).host;
-// Compared against the origin's own protocol rather than a hardcoded `https:`,
-// so the same sweep runs against a local build (http://localhost:3100) and
-// still refuses an `http:` <loc> in production.
-const canonicalProtocol = new URL(ORIGIN).protocol;
+/**
+ * A local run checks the build under test, but the sitemap it serves still
+ * writes the absolute production URLs (NEXT_PUBLIC_SITE_URL is only set on a
+ * deploy). The origin rule is therefore enforced against the sitemap's OWN
+ * origin, and the 200 sweep follows each path on the origin being tested —
+ * without this, every one of the 88 entries was reported as "not the canonical
+ * origin, so it redirects" and the audit was unusable before a deploy.
+ */
+/** A loopback origin means "check this build", never "check a deployed host". */
+const localRun = /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(new URL(ORIGIN).hostname);
+/**
+ * Production: every `<loc>` must sit on the origin under test. Local: the
+ * build serves production URLs, so the origin every entry declares is the
+ * reference — an entry on any OTHER origin is still a failure.
+ */
+const expectedOrigin = localRun ? null : new URL(ORIGIN).origin;
 const failures = [];
 
 async function request(url, redirect) {
@@ -80,6 +91,8 @@ if (locs.length === 0) {
  * that the server normalises it.
  */
 const checks = [];
+/** First origin the sitemap declares; a local run validates against it. */
+let declaredOrigin = expectedOrigin;
 for (const loc of locs) {
   let parsed;
   try {
@@ -88,11 +101,16 @@ for (const loc of locs) {
     failures.push(`${loc} — not an absolute URL`);
     continue;
   }
-  if (parsed.host !== canonicalHost || parsed.protocol !== canonicalProtocol) {
-    failures.push(`${loc} — not the canonical ${ORIGIN} origin, so it redirects`);
+  if (parsed.protocol !== "https:") {
+    failures.push(`${loc} — not https, so a crawler sees a redirect`);
     continue;
   }
-  checks.push(loc);
+  declaredOrigin ??= parsed.origin;
+  if (parsed.origin !== (expectedOrigin ?? declaredOrigin)) {
+    failures.push(`${loc} — off the canonical ${expectedOrigin ?? declaredOrigin} origin`);
+    continue;
+  }
+  checks.push(localRun ? `${ORIGIN}${parsed.pathname}${parsed.search}` : loc);
 }
 
 const results = [];
