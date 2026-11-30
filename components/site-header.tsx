@@ -65,7 +65,12 @@ export function SiteHeader() {
         className="header-scrim pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+0.5rem)]"
       />
       <div className="mx-auto w-full max-w-6xl px-3 sm:px-6">
-        <div className="glass rounded-2xl shadow-[0_24px_60px_-48px_rgba(0,0,0,0.95)]">
+        <div className="glass relative rounded-2xl shadow-[0_24px_60px_-48px_rgba(0,0,0,0.95),0_0_40px_-24px_var(--glow-cyan)]">
+          {/* Lit top edge: one gradient hairline, the only glow on the bar. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/60 to-transparent opacity-70"
+          />
           <div className="flex h-[54px] items-center justify-between gap-2 pl-3 pr-2 sm:h-14 sm:pl-4 sm:pr-2.5">
             <Logo />
 
@@ -98,11 +103,11 @@ export function SiteHeader() {
                       />
                     ) : null}
                     <span className="whitespace-nowrap">{item.label}</span>
-                    {/* Hairline that sweeps in from the left — transform only. */}
+                    {/* Neon hairline that sweeps in from the left — transform only. */}
                     <span
                       aria-hidden="true"
                       className={cn(
-                        "absolute inset-x-3 bottom-0.5 h-px origin-left bg-[var(--text)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        "absolute inset-x-3 bottom-0.5 h-px origin-left bg-[image:var(--tool-grad)] shadow-[0_0_10px_0_var(--tool-glow)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
                         active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
                       )}
                     />

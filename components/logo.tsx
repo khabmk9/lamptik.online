@@ -4,10 +4,10 @@ import { Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Brand mark: a bone tile with an ink bolt, next to a tight wordmark and a
- * one-line descriptor. No gradient, no glow — the tile is the only solid
- * shape in the header, which is what makes it read as a logo instead of a
- * button.
+ * Brand mark: one molten gradient tile (cyan → violet) with a white bolt
+ * inside, next to a tight wordmark and a one-line descriptor. The tile is the
+ * only saturated solid shape in the header, which is what makes it read as a
+ * logo instead of a button.
  */
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
@@ -18,10 +18,10 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
     >
       <span
         aria-hidden="true"
-        className="relative grid size-9 place-items-center rounded-lg bg-[var(--text)] text-[var(--bg)] transition-transform duration-200 group-hover:-rotate-3 group-active:scale-95"
+        className="relative grid size-9 place-items-center rounded-lg bg-[image:var(--grad-site)] text-white shadow-[0_8px_24px_-8px_var(--glow-cyan),inset_0_1px_0_0_rgba(255,255,255,0.4)] ring-1 ring-white/20 transition-transform duration-200 group-hover:-rotate-3 group-active:scale-95"
       >
-        <Zap className="h-[18px] w-[18px]" fill="currentColor" strokeWidth={0} />
-        <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-[var(--accent)]" />
+        <Zap className="h-[18px] w-[18px] drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]" fill="currentColor" strokeWidth={0} />
+        <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-white shadow-[0_0_8px_1px_rgba(255,255,255,0.7)]" />
       </span>
       <span className="flex flex-col leading-none">
         <span className="font-display text-base font-semibold tracking-tightest">

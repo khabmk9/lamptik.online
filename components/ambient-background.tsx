@@ -1,12 +1,16 @@
 /**
- * Flat ink canvas.
+ * Aurora canvas.
  *
- * The old backdrop was three drifting radial washes over #050505. It read as
- * "AI product page", it competed with the platform accent for attention, and
- * the two 760px discs animating forever were the most expensive decoration on
- * the page. What is left is one flat colour, a hairline grid that fades out
- * below the fold, and a static grain tile — all pre-painted, zero animation,
- * zero compositing work on scroll.
+ * Three slow gradient orbs (cyan → violet → crimson) drift behind a frosted
+ * page, over a hairline grid and a static grain tile. Everything is
+ * pre-painted and fixed, and only `transform` is animated, so the backdrop
+ * never triggers layout or paint work on scroll. Phones keep one static orb
+ * and drop the grain (`app/globals.css` neutralises `.animate-aurora` and
+ * hides `.noise-layer` under 768px), because a 22s drift over a full screen
+ * is exactly the compositor load that band exists to prevent.
+ *
+ * Colours come from `--mesh-a/b/c`, so the daylight theme swaps in its own
+ * wash without touching this component.
  */
 export function AmbientBackground() {
   return (
@@ -15,6 +19,30 @@ export function AmbientBackground() {
       className="pointer-events-none fixed inset-0 -z-10 overflow-clip"
     >
       <div className="absolute inset-0 bg-[var(--bg)]" />
+
+      {/* Aurora field. Orbs are radial washes with a long falloff, so no
+          `blur()` filter (which would cost an offscreen buffer) is needed. */}
+      <div
+        className="animate-aurora absolute -left-[18%] -top-[22%] size-[74vw] min-w-[520px] rounded-full opacity-90"
+        style={{
+          background:
+            "radial-gradient(closest-side, var(--mesh-a), transparent 72%)",
+        }}
+      />
+      <div
+        className="animate-aurora absolute -right-[22%] top-[-8%] hidden size-[68vw] min-w-[480px] rounded-full opacity-80 [animation-delay:-7s] sm:block"
+        style={{
+          background:
+            "radial-gradient(closest-side, var(--mesh-b), transparent 74%)",
+        }}
+      />
+      <div
+        className="animate-aurora absolute bottom-[-30%] left-[24%] hidden size-[62vw] min-w-[420px] rounded-full opacity-70 [animation-delay:-14s] sm:block"
+        style={{
+          background:
+            "radial-gradient(closest-side, var(--mesh-c), transparent 76%)",
+        }}
+      />
 
       {/* Structure: a hairline grid confined to the hero band. Desktop only —
           a `mask-image` over a 780px band forces an offscreen buffer for the

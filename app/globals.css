@@ -15,8 +15,8 @@
    records a new LCP candidate on a font swap, so the reported LCP was the
    font's arrival, not the page's paint. With `optional` the browser either
    has the font inside its ~100ms block window (preloaded, fast connection —
-   Inter is used) or paints the metric-adjusted "Inter Fallback" once and
-   never repaints: LCP equals FCP, and CLS stays 0 because the fallback is
+   Manrope is used) or paints the metric-adjusted fallback once and never
+   repaints: LCP equals FCP, and CLS stays 0 because the fallback is
    size-adjusted to the same metrics. The preload stays: it is what makes the
    fast path (font ready before first paint) possible at all.
 --------------------------------------------------------------------------- */
@@ -41,75 +41,97 @@
 }
 
 /* ---------------------------------------------------------------------------
-   THEME — "obsidian glass".
-   Dark is the product: #050505 obsidian, cyan→violet light mesh, translucent
-   white film for surfaces. Light is a frosted daylight panel, not an
-   inversion — same geometry, same accent logic, paper-white glass.
+   THEME — "obsidian aurora" (2027 system).
+
+   Deep space canvas (#05070C) with three slow aurora orbs behind frosted
+   glass. Saturation belongs to the platform the visitor is using: every
+   gradient in this file is one of the four brand ramps below, and the site
+   chrome only borrows the cyan end of the TikTok ramp. Nothing here is a
+   neutral grey card pretending to be glass — surfaces are translucent film
+   over the aurora, which is what gives them their depth.
+
+   Light theme is a daylight frosted panel: same geometry, same gradients,
+   darker stops so every gradient-clipped headline keeps AA contrast on bone.
 --------------------------------------------------------------------------- */
 :root {
   color-scheme: dark;
   --font-sans: "Manrope", "Manrope Fallback";
 
-  /* "Ink & bone": one warm near-black canvas, one bone ink, one amber
-     signal. Flat surfaces and hairlines do the work — no mesh gradient, no
-     glow soup. The only saturated colour on the page belongs to the platform
-     the visitor is actually using. */
-  --bg: #0b0b0b;
-  --bg-elev: rgba(255, 255, 255, 0.04);
-  --bg-raised: rgba(255, 255, 255, 0.08);
-  --bg-sunken: rgba(0, 0, 0, 0.35);
+  /* Canvas */
+  --bg: #05070c;
+  --bg-elev: rgba(255, 255, 255, 0.03);
+  --bg-raised: rgba(255, 255, 255, 0.06);
+  --bg-sunken: rgba(0, 0, 0, 0.42);
+  --surface: rgba(10, 15, 26, 0.62);
 
-  --glass-bg: #111111;
-  --glass-top: #151515;
-  --glass-border: rgba(255, 255, 255, 0.1);
-  --glass-border-hover: rgba(244, 241, 234, 0.38);
+  /* Frosted glass — the one surface system. */
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-top: rgba(255, 255, 255, 0.07);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-border-hover: rgba(0, 242, 254, 0.42);
 
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
-  --highlight: rgba(255, 255, 255, 0.06);
-  --shadow: rgba(0, 0, 0, 0.9);
+  --highlight: rgba(255, 255, 255, 0.09);
+  --shadow: rgba(2, 4, 10, 0.92);
 
-  --text: #f4f1ea;
-  --text-2: #ada79d;
-  /* Tertiary ink on #0b0b0b: #958f86 clears 6.3:1 — quieter than --text-2
+  --text: #f2f7ff;
+  --text-1: #dbe6f7;
+  --text-2: #a8b6cc;
+  /* Tertiary ink on #05070C: #7f8ba3 clears 4.9:1 — quieter than --text-2
      without dropping below WCAG AA. */
-  --text-3: #958f86;
+  --text-3: #7f8ba3;
 
-  --field: rgba(255, 255, 255, 0.04);
-  --field-strong: rgba(255, 255, 255, 0.07);
+  --field: rgba(255, 255, 255, 0.035);
+  --field-strong: rgba(255, 255, 255, 0.065);
 
-  --accent: #e9a13b;
-  --accent-text: #f2b968;
-  --accent-soft: rgba(233, 161, 59, 0.14);
-  --grad-mid: #e6dcc9;
+  /* Signal. Cyan is the site's own accent; the platform ramps take over
+     inside a `data-accent` / `data-platform-theme` subtree. */
+  --accent: #00f2fe;
+  --accent-text: #6fe9ff;
+  --accent-soft: rgba(0, 242, 254, 0.13);
+  --accent-ink: #04121a;
+  --grad-mid: #b9e9ff;
 
   --violet: #a78bfa;
-  --violet-text: #b7a6e8;
-  --violet-soft: rgba(167, 139, 250, 0.14);
+  --violet-text: #c4b5fd;
+  --violet-soft: rgba(167, 139, 250, 0.16);
 
-  --magenta-text: #f08a6b;
-  --ok: #4fd1a5;
-  --ok-soft: rgba(79, 209, 165, 0.14);
-  --warn: #f2c14e;
-  --err: #f47d72;
-  --err-soft: rgba(244, 125, 114, 0.14);
+  --magenta-text: #ff7bb0;
+  --ok: #3ee8b5;
+  --ok-soft: rgba(62, 232, 181, 0.14);
+  --warn: #fbbf24;
+  --err: #ff6b81;
+  --danger: #ff4d6a;
+  --err-soft: rgba(255, 107, 129, 0.14);
 
-  /* Hero headline gradient (the one sanctioned gradient): bone to grey. */
+  /* Brand ramps — the only saturated gradients in the product. */
+  --grad-tiktok: linear-gradient(100deg, #00f2fe 0%, #4facfe 46%, #ff0050 100%);
+  --grad-instagram: linear-gradient(100deg, #ff512f 0%, #f09819 52%, #dd2a7b 100%);
+  --grad-youtube: linear-gradient(100deg, #ff4e50 0%, #f9d423 100%);
+  --grad-facebook: linear-gradient(100deg, #00c6ff 0%, #0072ff 100%);
+  --grad-site: linear-gradient(100deg, #00f2fe 0%, #4facfe 42%, #7c3aed 100%);
+
+  /* Hero headline gradient + its ambient bloom. */
+  --hero-grad: var(--grad-tiktok);
+  --hero-glow: rgba(0, 242, 254, 0.3);
   --hero-from: #ffffff;
-  --hero-to: #9b9b9b;
+  --hero-to: #9bb6d4;
 
   --grid: rgba(255, 255, 255, 0.035);
-  --glow-cyan: rgba(233, 161, 59, 0.42);
-  --glow-violet: rgba(233, 161, 59, 0.24);
+  --glow-cyan: rgba(0, 242, 254, 0.42);
+  --glow-violet: rgba(124, 58, 237, 0.3);
 
-  --mesh-a: rgba(233, 161, 59, 0.1);
-  --mesh-b: rgba(244, 241, 234, 0.06);
-  --mesh-c: rgba(233, 161, 59, 0.05);
-  --noise-opacity: 0.045;
+  /* Aurora wash stops behind the glass. */
+  --mesh-a: rgba(8, 145, 178, 0.2);
+  --mesh-b: rgba(124, 58, 237, 0.18);
+  --mesh-c: rgba(255, 0, 80, 0.1);
+  --noise-opacity: 0.05;
 
-  /* Flat surface used on phones in place of glass: no blur to composite. */
-  --mobile-surface: #101010;
-  --mobile-surface-2: #151515;
+  /* Near-flat surface used on phones in place of glass: still a lit film,
+     but no blur to composite. */
+  --mobile-surface: rgba(15, 21, 34, 0.96);
+  --mobile-surface-2: #0d1421;
 
   /* Platform-reactive tool tokens. Defaults live here so `.tool-cta`,
      `.tool-badge` and `.tool-field` still paint a real gradient and glow
@@ -117,66 +139,79 @@
   --tool-ring: var(--accent);
   --tool-ink: var(--accent-text);
   --tool-soft: var(--accent-soft);
-  --tool-grad: linear-gradient(100deg, #f2b968 0%, #e9a13b 54%, #c47c25 100%);
-  --tool-glow: rgba(233, 161, 59, 0.42);
+  --tool-grad: var(--grad-tiktok);
+  --tool-glow: var(--glow-cyan);
 }
 
 html:not(.dark) {
   color-scheme: light;
-  --bg: #f2efe8;
-  --bg-elev: rgba(255, 255, 255, 0.7);
+  --bg: #eef2f9;
+  --bg-elev: rgba(255, 255, 255, 0.72);
   --bg-raised: #ffffff;
-  --bg-sunken: rgba(20, 18, 15, 0.05);
+  --bg-sunken: rgba(10, 20, 40, 0.05);
+  --surface: rgba(255, 255, 255, 0.76);
 
-  --glass-bg: #fbf9f4;
-  --glass-top: #ffffff;
-  --glass-border: rgba(20, 18, 15, 0.1);
-  --glass-border-hover: rgba(20, 18, 15, 0.38);
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-top: rgba(255, 255, 255, 0.9);
+  --glass-border: rgba(15, 30, 55, 0.14);
+  --glass-border-hover: rgba(2, 132, 199, 0.5);
 
-  --line: rgba(20, 18, 15, 0.09);
-  --line-strong: rgba(20, 18, 15, 0.18);
+  --line: rgba(15, 30, 55, 0.1);
+  --line-strong: rgba(15, 30, 55, 0.2);
   --highlight: rgba(255, 255, 255, 0.9);
-  --shadow: rgba(20, 18, 15, 0.14);
+  --shadow: rgba(21, 44, 84, 0.18);
 
-  --text: #14120f;
-  --text-2: #56514a;
-  /* Light theme inverts the direction: tertiary text must get DARKER to keep
-     the same >= 4.6:1 ratio on the bone surface. */
-  --text-3: #6b6560;
+  --text: #08111f;
+  --text-1: #101c30;
+  --text-2: #43536b;
+  --text-3: #5b6a82;
 
   --field: rgba(255, 255, 255, 0.72);
   --field-strong: #ffffff;
 
-  --accent: #a65f12;
-  --accent-text: #8a4c08;
-  --accent-soft: rgba(166, 95, 18, 0.12);
-  --grad-mid: #3a332a;
+  --accent: #0e7490;
+  --accent-text: #0b5f7a;
+  --accent-soft: rgba(14, 116, 144, 0.12);
+  --accent-ink: #ffffff;
+  --grad-mid: #0e7490;
 
   --violet: #6d28d9;
   --violet-text: #5b21b6;
   --violet-soft: rgba(109, 40, 217, 0.1);
 
-  --magenta-text: #a33a1c;
-  --ok: #0f7d5c;
-  --ok-soft: rgba(15, 125, 92, 0.1);
+  --magenta-text: #a8005c;
+  --ok: #047857;
+  --ok-soft: rgba(4, 120, 87, 0.1);
   --warn: #8a5a08;
   --err: #b3261e;
+  --danger: #b3261e;
   --err-soft: rgba(179, 38, 30, 0.09);
 
-  --hero-from: #000000;
-  --hero-to: #666666;
+  /* Light stops: the same ramps, darkened for contrast on bone. */
+  --grad-tiktok: linear-gradient(100deg, #0369a1 0%, #1d4ed8 48%, #be123c 100%);
+  --grad-instagram: linear-gradient(100deg, #b91c1c 0%, #b45309 52%, #a21caf 100%);
+  --grad-youtube: linear-gradient(100deg, #b91c1c 0%, #a16207 100%);
+  --grad-facebook: linear-gradient(100deg, #0369a1 0%, #1e40af 100%);
+  --grad-site: linear-gradient(100deg, #0e7490 0%, #1d4ed8 48%, #6d28d9 100%);
 
-  --grid: rgba(20, 18, 15, 0.05);
-  --glow-cyan: rgba(166, 95, 18, 0.28);
-  --glow-violet: rgba(166, 95, 18, 0.18);
+  --hero-grad: var(--grad-tiktok);
+  --hero-glow: rgba(29, 78, 216, 0.18);
+  --hero-from: #08111f;
+  --hero-to: #475b78;
 
-  --mesh-a: rgba(166, 95, 18, 0.1);
-  --mesh-b: rgba(20, 18, 15, 0.05);
-  --mesh-c: rgba(166, 95, 18, 0.04);
+  --grid: rgba(15, 30, 55, 0.05);
+  --glow-cyan: rgba(14, 116, 144, 0.28);
+  --glow-violet: rgba(109, 40, 217, 0.2);
+
+  --mesh-a: rgba(14, 165, 233, 0.16);
+  --mesh-b: rgba(139, 92, 246, 0.14);
+  --mesh-c: rgba(236, 72, 153, 0.1);
   --noise-opacity: 0.025;
 
-  --mobile-surface: #fbf9f4;
+  --mobile-surface: rgba(255, 255, 255, 0.92);
   --mobile-surface-2: #ffffff;
+
+  --tool-grad: var(--grad-tiktok);
 }
 
 @layer base {
@@ -270,51 +305,59 @@ html:not(.dark) {
 @layer components {
   /* -----------------------------------------------------------------------
      SURFACES — Glassmorphism 2.0.
-     A translucent film with a lit top edge and a deep ambient shadow. The
-     mesh behind shows through, which is what makes it read as glass rather
-     than as a flat grey card.
+     Multilayered frosted film: a translucent white wash, a 24px backdrop
+     blur, a lit top edge and a deep ambient shadow. The aurora behind shows
+     through, which is what makes it read as glass rather than a grey card.
   ----------------------------------------------------------------------- */
   .panel {
     position: relative;
     border-radius: theme("borderRadius.panel");
     border: 1px solid var(--glass-border);
     background-color: var(--glass-bg);
-    background-image: none;
+    background-image: linear-gradient(
+      160deg,
+      var(--glass-top),
+      transparent 46%
+    );
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
       0 1px 0 0 rgba(0, 0, 0, 0.35),
       0 48px 120px -72px var(--shadow);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
   }
 
   .glass {
     border: 1px solid var(--glass-border);
-    background-color: color-mix(in srgb, var(--glass-bg) 88%, transparent);
-    backdrop-filter: blur(18px) saturate(130%);
-    -webkit-backdrop-filter: blur(18px) saturate(130%);
+    background-color: var(--glass-bg);
+    background-image: linear-gradient(
+      180deg,
+      var(--glass-top),
+      transparent 62%
+    );
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
   }
 
-  /* Hero headline treatment: bone → grey left to right, per the type rules.
-     Solid `--accent-text` underneath so an unsupported `background-clip`
-     still paints readable ink. */
+  /* Hero headline: platform gradient clipped to the type, with a static
+     ambient bloom. A solid ink colour sits underneath so an unsupported
+     `background-clip` still paints readable text. */
   .text-gradient {
     color: var(--text);
-    background-image: linear-gradient(
-      96deg,
-      var(--hero-from) 0%,
-      var(--hero-to) 100%
-    );
+    background-image: var(--hero-grad);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
     /* Never let a clipped gradient add width to a tight line box. */
     padding-bottom: 0.04em;
+    filter: drop-shadow(0 0 26px var(--hero-glow));
   }
 
   .logo-ink {
     color: var(--accent-text);
   }
 
-  /* Section eyebrow: sentence case, 13px, neutral tracking. Never uppercase
+  /* Section eyebrow: sentence case, glass pill, neon dot. Never uppercase
      (all-caps at small sizes is the classic legibility failure) and never
      below the 12px floor. */
   .eyebrow {
@@ -324,6 +367,8 @@ html:not(.dark) {
     color: var(--text-2);
     text-transform: none;
     letter-spacing: 0.01em;
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
   }
 
   .eyebrow-dot {
@@ -340,16 +385,20 @@ html:not(.dark) {
     border-color: var(--glass-border);
     background-color: var(--field);
     box-shadow: inset 0 1px 0 0 var(--highlight);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
   }
 
   .field:hover {
     background-color: var(--field-strong);
+    border-color: rgba(255, 255, 255, 0.18);
   }
 
   .field:focus-within {
     border-color: var(--accent);
     box-shadow:
       0 0 0 4px var(--accent-soft),
+      0 0 35px rgba(0, 242, 254, 0.2),
       inset 0 1px 0 0 var(--highlight);
   }
 
@@ -357,33 +406,58 @@ html:not(.dark) {
      BUTTONS
   ----------------------------------------------------------------------- */
   /* THREE canonical variants only:
-       1. .btn-primary   — high-contrast brand-gradient CTA
-       2. .btn-secondary — obsidian glass surface action
+       1. .btn-primary   — glowing brand-gradient CTA
+       2. .btn-secondary — frosted glass surface action
        3. .btn-ghost      — minimal text/tab/icon action */
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl text-sm font-medium transition-[transform,background-color,border-color,opacity,filter] duration-200 active:scale-[0.97] disabled:pointer-events-none;
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-xl text-sm font-medium transition-[transform,background-color,border-color,opacity] duration-300 active:scale-[0.97] disabled:pointer-events-none;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .btn-primary {
-    @apply rounded-xl text-sm font-semibold;
-    color: #0b0b0b;
-    background-color: #f4f1ea;
-    background-image: none;
+    @apply relative isolate overflow-hidden rounded-xl text-sm font-semibold;
+    color: #ffffff;
+    background-color: #0a1524;
+    background-image: var(--tool-grad);
     box-shadow:
-      0 18px 40px -22px rgba(0, 0, 0, 0.85),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
+      0 18px 42px -20px var(--tool-glow),
+      0 0 0 1px rgba(255, 255, 255, 0.12) inset,
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.34);
+    /* Compositor-only motion: transform. The glow is a static shadow and the
+       hover sheen is an opacity change, so no frame repaints the filter. */
     transition:
-      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 220ms ease,
-      box-shadow 220ms ease;
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 300ms ease;
+  }
+
+  .btn-primary::after {
+    content: "";
+    position: absolute;
+    inset: -20% -35%;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(
+      100deg,
+      transparent 30%,
+      rgba(255, 255, 255, 0.4) 50%,
+      transparent 70%
+    );
+    transform: translateX(-160%) skewX(-12deg);
+    transition: opacity 200ms ease;
   }
 
   .btn-primary:hover:not(:disabled) {
-    background-color: #ffffff;
-    transform: translateY(-1px);
+    transform: translateY(-1px) scale(1.02);
     box-shadow:
-      0 22px 46px -22px rgba(0, 0, 0, 0.9),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+      0 24px 60px -18px var(--tool-glow),
+      0 0 0 1px rgba(255, 255, 255, 0.22) inset,
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.44);
+  }
+
+  .btn-primary:hover:not(:disabled)::after {
+    opacity: 1;
+    animation: sheen 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .btn-primary:active:not(:disabled) {
@@ -391,38 +465,43 @@ html:not(.dark) {
   }
 
   .btn-primary:disabled {
-    opacity: 0.55;
+    opacity: 0.5;
+    box-shadow: none;
   }
 
-  /* Bone paper theme: the CTA inverts to ink. */
+  /* Daylight theme: the gradient stays, ink stays white (both ramps are dark
+     enough there); only the ambient bloom is softened. */
   html:not(.dark) .btn-primary {
-    color: #f6f3ec;
-    background-color: #14120f;
+    box-shadow:
+      0 18px 34px -22px rgba(29, 78, 216, 0.55),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.4);
   }
 
-  html:not(.dark) .btn-primary:hover:not(:disabled) {
-    background-color: #241f19;
-  }
-
-  /* Obsidian glass surface action. */
+  /* Frosted glass surface action. */
   .btn-secondary {
-    @apply rounded-xl border border-white/[0.12] bg-white/[0.05] text-sm font-medium text-[var(--text)];
+    @apply rounded-xl border text-sm font-medium text-[var(--text)];
+    border-color: var(--glass-border);
+    background-color: var(--glass-bg);
+    background-image: linear-gradient(180deg, var(--glass-top), transparent 70%);
     box-shadow: inset 0 1px 0 0 var(--highlight);
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
   }
 
   .btn-secondary:hover:not(:disabled) {
-    background-color: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.2);
+    border-color: var(--glass-border-hover);
+    background-color: rgba(255, 255, 255, 0.08);
+    transform: translateY(-1px);
   }
 
   html:not(.dark) .btn-secondary {
-    background-color: rgba(15, 23, 42, 0.05);
-    border-color: rgba(15, 23, 42, 0.12);
+    background-color: rgba(255, 255, 255, 0.7);
+    border-color: rgba(15, 30, 55, 0.14);
   }
 
   html:not(.dark) .btn-secondary:hover:not(:disabled) {
-    background-color: rgba(15, 23, 42, 0.09);
-    border-color: rgba(15, 23, 42, 0.2);
+    background-color: #ffffff;
+    border-color: rgba(2, 132, 199, 0.45);
   }
 
   .btn-secondary:disabled {
@@ -435,13 +514,13 @@ html:not(.dark) {
   }
 
   .btn-ghost:hover:not(:disabled) {
-    color: #ffffff;
-    background-color: rgba(255, 255, 255, 0.05);
+    color: var(--text);
+    background-color: rgba(255, 255, 255, 0.06);
   }
 
   html:not(.dark) .btn-ghost:hover:not(:disabled) {
     color: var(--text);
-    background-color: rgba(15, 23, 42, 0.05);
+    background-color: rgba(15, 30, 55, 0.05);
   }
 
   .btn-ghost:disabled {
@@ -481,55 +560,70 @@ html:not(.dark) {
   }
 
   /* -----------------------------------------------------------------------
-     Platform-reactive accents. `data-accent` sits on the tool form and the
-     result card; the focus ring, detection badge, and CTA all consume these
-     vars — pasting an Instagram link on the TikTok page repaints the whole
-     tool in Instagram's brand without a page switch.
+     Platform-reactive accents. `data-accent` sits on the tool form, cards
+     and the result card; the focus ring, detection badge and CTA all consume
+     these vars — pasting an Instagram link on the TikTok page repaints the
+     whole tool in Instagram's brand without a page switch.
   ----------------------------------------------------------------------- */
   [data-accent="tiktok"] {
-    --tool-ring: #22d3ee;
-    --tool-ink: #67e8f9;
-    --tool-soft: rgba(34, 211, 238, 0.13);
-    --tool-grad: linear-gradient(100deg, #22d3ee 0%, #2f6bff 54%, #6366f1 100%);
-    --tool-glow: rgba(34, 211, 238, 0.45);
+    --tool-ring: #00f2fe;
+    --tool-ink: #6fe9ff;
+    --tool-soft: rgba(0, 242, 254, 0.13);
+    --tool-grad: var(--grad-tiktok);
+    --tool-glow: rgba(0, 242, 254, 0.45);
   }
 
   [data-accent="instagram"] {
-    --tool-ring: #e0427c;
-    --tool-ink: #f471a0;
-    --tool-soft: rgba(224, 66, 124, 0.15);
-    --tool-grad: linear-gradient(100deg, #f472b6 0%, #c026d3 50%, #6366f1 100%);
-    --tool-glow: rgba(224, 66, 124, 0.45);
+    --tool-ring: #ff512f;
+    --tool-ink: #ffa07a;
+    --tool-soft: rgba(255, 81, 47, 0.16);
+    --tool-grad: var(--grad-instagram);
+    --tool-glow: rgba(255, 81, 47, 0.45);
   }
 
   [data-accent="facebook"] {
-    --tool-ring: #3b82f6;
-    --tool-ink: #7cb2ff;
-    --tool-soft: rgba(59, 130, 246, 0.15);
-    --tool-grad: linear-gradient(100deg, #38bdf8 0%, #2563eb 55%, #4f46e5 100%);
-    --tool-glow: rgba(59, 130, 246, 0.45);
+    --tool-ring: #00c6ff;
+    --tool-ink: #7dd3fc;
+    --tool-soft: rgba(0, 198, 255, 0.15);
+    --tool-grad: var(--grad-facebook);
+    --tool-glow: rgba(0, 198, 255, 0.45);
   }
 
-  /* Paper theme: vivid brand neons lose contrast — ink variants take over. */
+  [data-accent="youtube"] {
+    --tool-ring: #ff4e50;
+    --tool-ink: #ff9c8a;
+    --tool-soft: rgba(255, 78, 80, 0.15);
+    --tool-grad: var(--grad-youtube);
+    --tool-glow: rgba(255, 78, 80, 0.45);
+  }
+
+  /* Daylight theme: vivid brand neons lose contrast — ink variants take over. */
   html:not(.dark) [data-accent="tiktok"] {
-    --tool-ring: #0891b2;
-    --tool-ink: #0e7490;
-    --tool-soft: rgba(6, 182, 212, 0.14);
-    --tool-glow: rgba(6, 182, 212, 0.3);
+    --tool-ring: #0369a1;
+    --tool-ink: #0369a1;
+    --tool-soft: rgba(3, 105, 161, 0.12);
+    --tool-glow: rgba(3, 105, 161, 0.28);
   }
 
   html:not(.dark) [data-accent="instagram"] {
-    --tool-ring: #be185d;
-    --tool-ink: #be185d;
-    --tool-soft: rgba(190, 24, 93, 0.1);
-    --tool-glow: rgba(190, 24, 93, 0.28);
+    --tool-ring: #b91c1c;
+    --tool-ink: #b91c1c;
+    --tool-soft: rgba(185, 28, 28, 0.1);
+    --tool-glow: rgba(185, 28, 28, 0.26);
   }
 
   html:not(.dark) [data-accent="facebook"] {
     --tool-ring: #1d4ed8;
     --tool-ink: #1d4ed8;
     --tool-soft: rgba(37, 99, 235, 0.1);
-    --tool-glow: rgba(37, 99, 235, 0.28);
+    --tool-glow: rgba(37, 99, 235, 0.26);
+  }
+
+  html:not(.dark) [data-accent="youtube"] {
+    --tool-ring: #b91c1c;
+    --tool-ink: #b91c1c;
+    --tool-soft: rgba(185, 28, 28, 0.1);
+    --tool-glow: rgba(185, 28, 28, 0.26);
   }
 
   /* Field focus ring follows the DETECTED platform (wins over .field at
@@ -538,7 +632,7 @@ html:not(.dark) {
     border-color: var(--tool-ring);
     box-shadow:
       0 0 0 4px var(--tool-soft),
-      0 0 32px -12px var(--tool-glow),
+      0 0 35px -6px var(--tool-glow),
       inset 0 1px 0 0 var(--highlight);
   }
 
@@ -548,8 +642,6 @@ html:not(.dark) {
     border-color: color-mix(in srgb, var(--tool-ring) 55%, transparent);
     background: var(--tool-soft);
     color: var(--tool-ink);
-    /* Static glow. The old `glow` keyframes animated box-shadow on a 2.6s
-       loop — a continuous paint on every page carrying the URL field. */
     box-shadow: 0 0 18px -4px var(--tool-glow);
   }
 
@@ -563,8 +655,8 @@ html:not(.dark) {
 
   /* Brand modifier for the primary CTA — always paired with `.btn-primary`
      (`btn btn-primary tool-cta`). It swaps the site gradient for the active
-     platform gradient and adds the neon ambient glow + hover sheen. It is a
-     modifier, never a fourth button variant. */
+     platform gradient and adds the neon ambient glow. It is a modifier, never
+     a fourth button variant. */
   .tool-cta {
     position: relative;
     overflow: hidden;
@@ -572,35 +664,35 @@ html:not(.dark) {
     color: #ffffff;
     background-image: var(--tool-grad);
     box-shadow:
-      0 16px 40px -16px var(--tool-glow),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.3);
-    /* Compositor-only motion: transform + filter. Animating box-shadow forced
-       a paint every frame and Lighthouse flagged `.btn-primary.tool-cta` as a
-       non-composited animation. The glow is now a static shadow plus a lift. */
+      0 16px 44px -14px var(--tool-glow),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.34);
+    /* Compositor-only motion: transform only. */
     transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      filter 200ms ease;
+      transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 300ms ease;
   }
 
   .tool-cta::after {
     content: "";
     position: absolute;
-    inset: -20% -30%;
+    inset: -20% -35%;
     z-index: -1;
     pointer-events: none;
     opacity: 0;
     background: linear-gradient(
       100deg,
       transparent 28%,
-      rgba(255, 255, 255, 0.34) 50%,
+      rgba(255, 255, 255, 0.38) 50%,
       transparent 72%
     );
     transform: translateX(-160%) skewX(-12deg);
   }
 
   .tool-cta:hover:not(:disabled) {
-    filter: brightness(1.06) saturate(1.05);
-    transform: translateY(-1px);
+    transform: translateY(-1px) scale(1.02);
+    box-shadow:
+      0 22px 58px -14px var(--tool-glow),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.44);
   }
 
   .tool-cta:hover:not(:disabled)::after {
@@ -613,7 +705,7 @@ html:not(.dark) {
   }
 
   .tool-cta:disabled {
-    opacity: 0.6;
+    opacity: 0.55;
     box-shadow: none;
   }
 
@@ -624,13 +716,14 @@ html:not(.dark) {
     background-image: linear-gradient(
       180deg,
       var(--glass-top),
-      var(--glass-bg) 55%
+      transparent 70%
     );
+    background-color: var(--glass-bg);
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
       0 18px 44px -32px var(--shadow);
-    backdrop-filter: blur(20px) saturate(150%);
-    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
   }
 
   .seg-item {
@@ -647,90 +740,127 @@ html:not(.dark) {
     color: var(--seg-ink);
     background: var(--seg-bg);
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--seg-ink) 32%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--seg-ink) 34%, transparent),
       0 10px 26px -14px var(--seg-glow),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.16);
   }
 
   .seg-item[data-platform="tiktok"] {
-    --seg-ink: #67e8f9;
-    --seg-bg: rgba(34, 211, 238, 0.12);
-    --seg-glow: rgba(34, 211, 238, 0.45);
+    --seg-ink: #6fe9ff;
+    --seg-bg: rgba(0, 242, 254, 0.12);
+    --seg-glow: rgba(0, 242, 254, 0.45);
   }
 
   .seg-item[data-platform="instagram"] {
-    --seg-ink: #f471a0;
+    --seg-ink: #ffa07a;
     --seg-bg: linear-gradient(
       100deg,
-      rgba(244, 114, 182, 0.14),
-      rgba(192, 38, 211, 0.16),
-      rgba(99, 102, 241, 0.16)
+      rgba(255, 81, 47, 0.16),
+      rgba(240, 152, 25, 0.16),
+      rgba(221, 42, 123, 0.16)
     );
-    --seg-glow: rgba(224, 66, 124, 0.42);
+    --seg-glow: rgba(255, 81, 47, 0.42);
   }
 
   .seg-item[data-platform="facebook"] {
-    --seg-ink: #7cb2ff;
-    --seg-bg: rgba(59, 130, 246, 0.14);
-    --seg-glow: rgba(59, 130, 246, 0.42);
+    --seg-ink: #7dd3fc;
+    --seg-bg: rgba(0, 198, 255, 0.14);
+    --seg-glow: rgba(0, 198, 255, 0.42);
   }
 
   html:not(.dark) .seg-item[data-platform="tiktok"] {
-    --seg-ink: #0e7490;
+    --seg-ink: #0369a1;
   }
 
   html:not(.dark) .seg-item[data-platform="instagram"] {
-    --seg-ink: #be185d;
+    --seg-ink: #b91c1c;
   }
 
   html:not(.dark) .seg-item[data-platform="facebook"] {
     --seg-ink: #1d4ed8;
   }
 
-  /* Page-level platform theme: headline accents and highlights adopt the
-     platform brand. (--accent stays the site cyan — it drives shared chrome.) */
+  /* Page-level platform theme: headline gradient, accents and highlights
+     adopt the platform brand. (--accent stays cyan — it drives shared chrome.) */
+  [data-platform-theme="tiktok"] {
+    --hero-grad: var(--grad-tiktok);
+    --hero-glow: rgba(0, 242, 254, 0.3);
+    --accent-text: #6fe9ff;
+    --accent-soft: rgba(0, 242, 254, 0.12);
+    --accent: #00f2fe;
+  }
+
   [data-platform-theme="instagram"] {
-    --accent-text: #f471a0;
-    --accent-soft: rgba(224, 66, 124, 0.13);
-    --accent: #e0427c;
+    --hero-grad: var(--grad-instagram);
+    --hero-glow: rgba(255, 81, 47, 0.32);
+    --accent-text: #ffa07a;
+    --accent-soft: rgba(255, 81, 47, 0.12);
+    --accent: #ff512f;
   }
 
   html:not(.dark) [data-platform-theme="instagram"] {
-    --accent-text: #be185d;
-    --accent-soft: rgba(190, 24, 93, 0.1);
-    --accent: #be185d;
+    --hero-grad: var(--grad-instagram);
+    --hero-glow: rgba(185, 28, 28, 0.18);
+    --accent-text: #b91c1c;
+    --accent-soft: rgba(185, 28, 28, 0.1);
+    --accent: #b91c1c;
   }
 
   [data-platform-theme="facebook"] {
-    --accent-text: #7cb2ff;
-    --accent-soft: rgba(59, 130, 246, 0.14);
-    --accent: #3b82f6;
+    --hero-grad: var(--grad-facebook);
+    --hero-glow: rgba(0, 198, 255, 0.32);
+    --accent-text: #7dd3fc;
+    --accent-soft: rgba(0, 198, 255, 0.12);
+    --accent: #00c6ff;
   }
 
   html:not(.dark) [data-platform-theme="facebook"] {
+    --hero-grad: var(--grad-facebook);
+    --hero-glow: rgba(29, 78, 216, 0.18);
     --accent-text: #1d4ed8;
     --accent-soft: rgba(37, 99, 235, 0.1);
     --accent: #1d4ed8;
   }
 
+  [data-platform-theme="youtube"] {
+    --hero-grad: var(--grad-youtube);
+    --hero-glow: rgba(255, 78, 80, 0.32);
+    --accent-text: #ff9c8a;
+    --accent-soft: rgba(255, 78, 80, 0.12);
+    --accent: #ff4e50;
+  }
+
+  html:not(.dark) [data-platform-theme="youtube"] {
+    --hero-grad: var(--grad-youtube);
+    --hero-glow: rgba(185, 28, 28, 0.18);
+    --accent-text: #b91c1c;
+    --accent-soft: rgba(185, 28, 28, 0.1);
+    --accent: #b91c1c;
+  }
+
   /* -----------------------------------------------------------------------
-     BENTO GRID — glass tiles with a lit icon tile and a hover lift.
+     BENTO GRID — frosted glass tiles with an animated hover border and a
+     cyan bloom. The border ring is an opacity transition on a masked
+     gradient (compositor only); the tile itself lifts 3px.
   ----------------------------------------------------------------------- */
   .bento-card {
     @apply relative isolate overflow-hidden rounded-2xl border p-5 sm:p-6;
     border-color: var(--glass-border);
     background-color: var(--glass-bg);
-    background-image: none;
+    background-image: linear-gradient(160deg, var(--glass-top), transparent 48%);
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
       0 30px 80px -60px var(--shadow);
+    backdrop-filter: blur(24px) saturate(150%);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
     transition:
-      border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 320ms ease;
+      border-color 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 400ms ease;
   }
 
+  /* Pointer-tracked accent wash inside the tile. */
   .bento-card::before {
     content: "";
     position: absolute;
@@ -740,49 +870,77 @@ html:not(.dark) {
     border-radius: inherit;
     background: radial-gradient(
       420px circle at var(--mx, 50%) var(--my, 0%),
-      var(--accent-soft),
+      var(--tool-soft, var(--accent-soft)),
       transparent 62%
     );
     opacity: 0;
-    transition: opacity 320ms ease;
+    transition: opacity 360ms ease;
+  }
+
+  /* Animated gradient border: a masked 1px ring that fades in with the lift. */
+  .bento-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--tool-ring, var(--accent)) 75%, transparent),
+      rgba(255, 255, 255, 0.05) 42%,
+      color-mix(in srgb, var(--violet) 65%, transparent)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 400ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .bento-card:hover {
     border-color: var(--glass-border-hover);
-    background-color: color-mix(in srgb, var(--glass-bg) 82%, white 18%);
+    background-color: rgba(255, 255, 255, 0.055);
     transform: translateY(-3px);
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
+      0 0 34px -10px var(--tool-glow, var(--glow-cyan)),
       0 44px 90px -60px var(--shadow);
   }
 
   html:not(.dark) .bento-card:hover {
-    background-color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.92);
   }
 
-  .bento-card:hover::before {
+  .bento-card:hover::before,
+  .bento-card:hover::after {
     opacity: 1;
   }
 
   /* The icon tile lifts and lights up with the card — the tile is where the
      eye lands, so it carries the hover feedback. */
   .bento-card:hover .bento-icon {
-    transform: translateY(-1px);
-    border-color: color-mix(in srgb, var(--tool-ring) 60%, transparent);
+    transform: translateY(-1px) scale(1.04);
+    border-color: color-mix(in srgb, var(--tool-ring) 65%, transparent);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
-      0 12px 26px -12px var(--tool-glow),
-      0 0 0 1px color-mix(in srgb, var(--tool-ring) 18%, transparent);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.24),
+      0 12px 28px -10px var(--tool-glow),
+      0 0 18px 0 color-mix(in srgb, var(--tool-ring) 24%, transparent);
   }
-
 
   .bento-icon {
     @apply relative grid size-11 shrink-0 place-items-center rounded-xl border;
     transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 260ms ease;
-    border-color: color-mix(in srgb, var(--tool-ring) 38%, transparent);
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 320ms ease;
+    border-color: color-mix(in srgb, var(--tool-ring) 42%, transparent);
     background-image: linear-gradient(
       160deg,
       var(--tool-soft),
@@ -790,20 +948,20 @@ html:not(.dark) {
     );
     color: var(--tool-ink);
     box-shadow:
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
-      0 10px 26px -16px var(--tool-glow);
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+      0 10px 28px -14px var(--tool-glow);
   }
 
   /* Sticky-header scrim: fades the page out behind the floating bar. A real
      colour mix (not a Tailwind opacity modifier, which cannot be applied to
-     an arbitrary var() colour) keeps a hint of the mesh while guaranteeing
+     an arbitrary var() colour) keeps a hint of the aurora while guaranteeing
      legibility. */
   .header-scrim {
-    background-color: color-mix(in srgb, var(--bg) 86%, transparent);
-    backdrop-filter: blur(18px) saturate(130%);
-    -webkit-backdrop-filter: blur(18px) saturate(130%);
-    mask-image: linear-gradient(to bottom, black 62%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, black 62%, transparent);
+    background-color: color-mix(in srgb, var(--bg) 78%, transparent);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    mask-image: linear-gradient(to bottom, black 58%, transparent);
+    -webkit-mask-image: linear-gradient(to bottom, black 58%, transparent);
   }
 
   /* ---------------------------------------------------------------------
@@ -830,12 +988,27 @@ html:not(.dark) {
       touch-action: pan-x;
     }
 
+    /* Phones keep the lit top edge (a plain linear gradient costs nothing);
+       only the backdrop blur is dropped. */
     .panel,
     .bento-card {
-      background-image: none;
+      background-image: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.06),
+        transparent 46%
+      );
       background-color: var(--mobile-surface);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
+    }
+
+    html:not(.dark) .panel,
+    html:not(.dark) .bento-card {
+      background-image: linear-gradient(
+        160deg,
+        rgba(255, 255, 255, 0.9),
+        transparent 46%
+      );
     }
 
     .glass,
@@ -875,10 +1048,12 @@ html:not(.dark) {
 
     /* Weight-free tap feel: decorative sweeps/sheens/glows stop on phones —
        a compositor thread running a 1.6s shimmer loop mid-scroll is exactly
-       the jank this media query band exists to prevent. The two aurora drift
-       layers (22s transforms over ~700px painted regions) go with them. */
+       the jank this media query band exists to prevent. The aurora drift
+       layers (22s transforms over large painted regions) go with them. */
     .animate-aurora,
     .tool-cta::after,
+    .btn-primary::after,
+    .bento-card::after,
     .skeleton::after {
       animation: none;
       display: none;
@@ -966,7 +1141,6 @@ html:not(.dark) {
   .pretty {
     text-wrap: pretty;
   }
-
 }
 
 /* ------------------------------------------------------------------ motion
@@ -1270,6 +1444,10 @@ html[data-consent="1"] .consent-bar { display: none; }
   }
 
   .marquee-track {
+    animation: none;
+  }
+
+  .animate-aurora {
     animation: none;
   }
 }

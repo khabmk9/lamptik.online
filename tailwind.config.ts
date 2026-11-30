@@ -1,11 +1,14 @@
 import type { Config } from "tailwindcss";
 
 /**
- * LAMP TIK design system — "ink & bone".
- * One warm near-black canvas (#0b0b0b), bone ink (#f4f1ea), one amber signal
- * (#e9a13b). Flat surfaces, hairlines, a single typeface (Manrope) and
- * compositor-only motion. Saturation is reserved for the platform the visitor
- * is actually using (`data-accent`), so the chrome never competes with it.
+ * LAMP TIK design system — "obsidian aurora" (2027).
+ *
+ * Deep space canvas (#05070C), frosted glass surfaces over three drifting
+ * aurora orbs, and one saturated gradient ramp per platform (TikTok cyan →
+ * crimson, Instagram sunset, YouTube scarlet → gold, Facebook azure). The site
+ * chrome borrows only the cyan end of the TikTok ramp, so the platform the
+ * visitor is actually using always owns the loudest colour on the page.
+ * One typeface (Manrope), compositor-only motion, four radii.
  */
 const config: Config = {
   darkMode: "class",
@@ -31,9 +34,10 @@ const config: Config = {
         ok: "var(--ok)",
         warn: "var(--warn)",
         err: "var(--err)",
+        danger: "var(--danger)",
       },
       fontFamily: {
-        // One self-hosted variable font (Inter). System stacks for display
+        // One self-hosted variable font (Manrope). System stacks for display
         // variants — zero extra woff2 downloads, zero render blocking.
         sans: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
         display: ["var(--font-sans)", "ui-sans-serif", "system-ui", "sans-serif"],
@@ -58,13 +62,23 @@ const config: Config = {
         control: "12px",
         pill: "999px",
       },
+      backgroundImage: {
+        "brand-tiktok":
+          "linear-gradient(100deg, #00f2fe 0%, #4facfe 46%, #ff0050 100%)",
+        "brand-instagram":
+          "linear-gradient(100deg, #ff512f 0%, #f09819 52%, #dd2a7b 100%)",
+        "brand-youtube": "linear-gradient(100deg, #ff4e50 0%, #f9d423 100%)",
+        "brand-facebook": "linear-gradient(100deg, #00c6ff 0%, #0072ff 100%)",
+        aurora:
+          "linear-gradient(to top right, rgba(8,145,178,0.2), rgba(124,58,237,0.15), transparent)",
+      },
       boxShadow: {
         panel:
           "inset 0 1px 0 0 var(--highlight), 0 32px 80px -48px var(--shadow)",
         glass:
           "0 1px 0 0 var(--highlight) inset, 0 24px 64px -40px rgba(0,0,0,0.9)",
-        glow: "0 12px 40px -14px var(--glow-cyan)",
-        "glow-violet": "0 12px 40px -14px var(--glow-violet)",
+        glow: "0 0 35px rgba(0, 242, 254, 0.2)",
+        "glow-violet": "0 0 35px rgba(124, 58, 237, 0.22)",
         focus: "0 0 0 3px var(--accent-soft)",
       },
       keyframes: {
@@ -85,7 +99,7 @@ const config: Config = {
           "0%, 100%": { boxShadow: "0 0 14px -5px var(--tool-glow)" },
           "50%": { boxShadow: "0 0 26px -2px var(--tool-glow)" },
         },
-        // Slow mesh drift — transform only, compositor-friendly.
+        // Slow aurora drift — transform only, compositor-friendly.
         aurora: {
           "0%, 100%": { transform: "translate3d(0,0,0) scale(1)" },
           "50%": { transform: "translate3d(0,-2.5%,0) scale(1.06)" },

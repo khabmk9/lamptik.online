@@ -249,6 +249,7 @@ export default function ToolsPage() {
                         <Link
                           href={`/${tool.slug}`}
                           data-platform={tool.platform}
+                          data-accent={tool.platform}
                           className="bento-card group flex w-full flex-col"
                         >
                           <div className="flex items-center justify-between gap-3">
@@ -306,6 +307,7 @@ export default function ToolsPage() {
                       key={id}
                       href={platform.path}
                       data-platform={id}
+                      data-accent={id}
                       className="bento-card group flex flex-col"
                     >
                       <div className="flex items-center justify-between gap-3">

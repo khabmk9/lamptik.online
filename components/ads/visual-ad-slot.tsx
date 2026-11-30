@@ -185,7 +185,7 @@ export function VisualAdSlot({
         data-ad-unit="sticky-bottom"
         data-ad-format={AD_FORMATS.mobileBanner.label}
       >
-        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 rounded-xl border border-white/15 bg-[var(--glass-bg)] px-3 shadow-[0_10px_40px_rgba(0,0,0,0.35),0_0_35px_-18px_var(--glow-cyan)] backdrop-blur-2xl">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <Glyph name="arrow-up-right" className="size-4" />
           </span>
@@ -232,7 +232,7 @@ export function VisualAdSlot({
           "--ad-ratio-mobile": adAspect(format.mobile),
         } as React.CSSProperties
       }
-      className={`ad-reserve relative w-full overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] ${
+      className={`ad-reserve relative w-full overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
         variant === "result" ? "mx-auto max-w-[340px]" : ""
       } ${className}`}
       aria-label="Sponsored partner"

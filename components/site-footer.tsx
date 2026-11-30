@@ -178,11 +178,18 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
   return (
     <footer className="relative border-t border-[var(--line)] pt-12">
       <div className="shell pb-8">
-        {/* Closing CTA: one flat panel, one action, a hairline on top. */}
+        {/* Closing CTA: one frosted panel, one glowing action, a neon edge. */}
         <div className="panel relative overflow-hidden p-6 sm:p-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[var(--line-strong)]"
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/70 to-transparent"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-28 size-72 rounded-full opacity-70"
+            style={{
+              background: "radial-gradient(closest-side, var(--mesh-b), transparent 72%)",
+            }}
           />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
@@ -216,7 +223,7 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
             </p>
             <Link
               href="/api/health"
-              className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-1 text-xs text-[var(--text-2)] transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
+              className="mt-4 inline-flex items-center gap-2 rounded-full border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-1 text-xs text-[var(--text-2)] shadow-[0_0_18px_-8px_var(--ok)] transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
             >
               <span className="relative flex size-1.5">
                 <span className="absolute inset-0 animate-ping rounded-full bg-[var(--ok)]/60" />
