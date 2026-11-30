@@ -21,23 +21,23 @@
    fast path (font ready before first paint) possible at all.
 --------------------------------------------------------------------------- */
 @font-face {
-  font-family: "Inter";
+  font-family: "Manrope";
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 200 800;
   font-display: optional;
-  src: url("/fonts/inter-latin.woff2") format("woff2");
+  src: url("/fonts/manrope-latin.woff2") format("woff2");
   unicode-range: u+00??, u+0131, u+0152-0153, u+02bb-02bc, u+02c6, u+02da,
     u+02dc, u+0304, u+0308, u+0329, u+2000-206f, u+20ac, u+2122, u+2191,
     u+2193, u+2212, u+2215, u+feff, u+fffd;
 }
 
 @font-face {
-  font-family: "Inter Fallback";
+  font-family: "Manrope Fallback";
   src: local("Arial");
-  ascent-override: 90.44%;
-  descent-override: 22.52%;
+  ascent-override: 100.6%;
+  descent-override: 27.2%;
   line-gap-override: 0%;
-  size-adjust: 107.12%;
+  size-adjust: 103.6%;
 }
 
 /* ---------------------------------------------------------------------------
@@ -48,61 +48,68 @@
 --------------------------------------------------------------------------- */
 :root {
   color-scheme: dark;
-  --font-sans: "Inter", "Inter Fallback";
+  --font-sans: "Manrope", "Manrope Fallback";
 
-  --bg: #050505;
-  --bg-elev: rgba(255, 255, 255, 0.035);
-  --bg-raised: rgba(255, 255, 255, 0.075);
-  --bg-sunken: rgba(0, 0, 0, 0.42);
+  /* "Ink & bone": one warm near-black canvas, one bone ink, one amber
+     signal. Flat surfaces and hairlines do the work — no mesh gradient, no
+     glow soup. The only saturated colour on the page belongs to the platform
+     the visitor is actually using. */
+  --bg: #0b0b0b;
+  --bg-elev: rgba(255, 255, 255, 0.04);
+  --bg-raised: rgba(255, 255, 255, 0.08);
+  --bg-sunken: rgba(0, 0, 0, 0.35);
 
-  --glass-bg: rgba(255, 255, 255, 0.028);
-  --glass-top: rgba(255, 255, 255, 0.055);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --glass-border-hover: rgba(34, 211, 238, 0.42);
+  --glass-bg: #111111;
+  --glass-top: #151515;
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-hover: rgba(244, 241, 234, 0.38);
 
-  --line: rgba(255, 255, 255, 0.075);
-  --line-strong: rgba(255, 255, 255, 0.14);
-  --highlight: rgba(255, 255, 255, 0.09);
-  --shadow: rgba(0, 0, 0, 0.92);
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --highlight: rgba(255, 255, 255, 0.06);
+  --shadow: rgba(0, 0, 0, 0.9);
 
-  --text: #f6f7fb;
-  --text-2: #a4adbe;
-  /* Tertiary text sits on #050505 / dark glass. #6d7585 measured ~4.0:1 and
-     failed WCAG AA; #9ca3b8 clears 7:1 while staying visually quieter than
-     --text-2. Lighthouse accessibility: 97 → 100. */
-  --text-3: #9ca3b8;
+  --text: #f4f1ea;
+  --text-2: #ada79d;
+  /* Tertiary ink on #0b0b0b: #958f86 clears 6.3:1 — quieter than --text-2
+     without dropping below WCAG AA. */
+  --text-3: #958f86;
 
-  --field: rgba(255, 255, 255, 0.035);
-  --field-strong: rgba(255, 255, 255, 0.06);
+  --field: rgba(255, 255, 255, 0.04);
+  --field-strong: rgba(255, 255, 255, 0.07);
 
-  --accent: #22d3ee;
-  --accent-text: #67e8f9;
-  --accent-soft: rgba(34, 211, 238, 0.13);
-  --grad-mid: #a5b4fc;
+  --accent: #e9a13b;
+  --accent-text: #f2b968;
+  --accent-soft: rgba(233, 161, 59, 0.14);
+  --grad-mid: #e6dcc9;
 
-  --violet: #8b5cf6;
-  --violet-text: #a78bfa;
-  --violet-soft: rgba(139, 92, 246, 0.16);
+  --violet: #a78bfa;
+  --violet-text: #b7a6e8;
+  --violet-soft: rgba(167, 139, 250, 0.14);
 
-  --magenta-text: #f472b6;
-  --ok: #34d399;
-  --ok-soft: rgba(52, 211, 153, 0.13);
-  --warn: #fbbf24;
-  --err: #fb7185;
-  --err-soft: rgba(251, 113, 133, 0.13);
+  --magenta-text: #f08a6b;
+  --ok: #4fd1a5;
+  --ok-soft: rgba(79, 209, 165, 0.14);
+  --warn: #f2c14e;
+  --err: #f47d72;
+  --err-soft: rgba(244, 125, 114, 0.14);
 
-  --grid: rgba(255, 255, 255, 0.03);
-  --glow-cyan: rgba(34, 211, 238, 0.55);
-  --glow-violet: rgba(139, 92, 246, 0.55);
+  /* Hero headline gradient (the one sanctioned gradient): bone to grey. */
+  --hero-from: #ffffff;
+  --hero-to: #9b9b9b;
 
-  --mesh-a: rgba(34, 211, 238, 0.2);
-  --mesh-b: rgba(139, 92, 246, 0.23);
-  --mesh-c: rgba(59, 130, 246, 0.15);
-  --noise-opacity: 0.035;
+  --grid: rgba(255, 255, 255, 0.035);
+  --glow-cyan: rgba(233, 161, 59, 0.42);
+  --glow-violet: rgba(233, 161, 59, 0.24);
+
+  --mesh-a: rgba(233, 161, 59, 0.1);
+  --mesh-b: rgba(244, 241, 234, 0.06);
+  --mesh-c: rgba(233, 161, 59, 0.05);
+  --noise-opacity: 0.045;
 
   /* Flat surface used on phones in place of glass: no blur to composite. */
-  --mobile-surface: #0c0d14;
-  --mobile-surface-2: #101219;
+  --mobile-surface: #101010;
+  --mobile-surface-2: #151515;
 
   /* Platform-reactive tool tokens. Defaults live here so `.tool-cta`,
      `.tool-badge` and `.tool-field` still paint a real gradient and glow
@@ -110,62 +117,65 @@
   --tool-ring: var(--accent);
   --tool-ink: var(--accent-text);
   --tool-soft: var(--accent-soft);
-  --tool-grad: linear-gradient(100deg, #22d3ee 0%, #2f6bff 54%, #6366f1 100%);
-  --tool-glow: rgba(34, 211, 238, 0.45);
+  --tool-grad: linear-gradient(100deg, #f2b968 0%, #e9a13b 54%, #c47c25 100%);
+  --tool-glow: rgba(233, 161, 59, 0.42);
 }
 
 html:not(.dark) {
   color-scheme: light;
-  --bg: #f4f6fa;
+  --bg: #f2efe8;
   --bg-elev: rgba(255, 255, 255, 0.7);
-  --bg-raised: rgba(255, 255, 255, 0.95);
-  --bg-sunken: rgba(15, 23, 42, 0.04);
+  --bg-raised: #ffffff;
+  --bg-sunken: rgba(20, 18, 15, 0.05);
 
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-top: rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(15, 23, 42, 0.08);
-  --glass-border-hover: rgba(8, 145, 178, 0.45);
+  --glass-bg: #fbf9f4;
+  --glass-top: #ffffff;
+  --glass-border: rgba(20, 18, 15, 0.1);
+  --glass-border-hover: rgba(20, 18, 15, 0.38);
 
-  --line: rgba(15, 23, 42, 0.08);
-  --line-strong: rgba(15, 23, 42, 0.15);
-  --highlight: rgba(255, 255, 255, 0.95);
-  --shadow: rgba(15, 23, 42, 0.16);
+  --line: rgba(20, 18, 15, 0.09);
+  --line-strong: rgba(20, 18, 15, 0.18);
+  --highlight: rgba(255, 255, 255, 0.9);
+  --shadow: rgba(20, 18, 15, 0.14);
 
-  --text: #080b12;
-  --text-2: #495468;
+  --text: #14120f;
+  --text-2: #56514a;
   /* Light theme inverts the direction: tertiary text must get DARKER to keep
-     the same >= 4.6:1 ratio on the frosted daylight surface. */
-  --text-3: #5c6678;
+     the same >= 4.6:1 ratio on the bone surface. */
+  --text-3: #6b6560;
 
-  --field: rgba(255, 255, 255, 0.66);
-  --field-strong: rgba(255, 255, 255, 0.9);
+  --field: rgba(255, 255, 255, 0.72);
+  --field-strong: #ffffff;
 
-  --accent: #06b6d4;
-  --accent-text: #0e7490;
-  --accent-soft: rgba(6, 182, 212, 0.12);
-  --grad-mid: #4338ca;
+  --accent: #a65f12;
+  --accent-text: #8a4c08;
+  --accent-soft: rgba(166, 95, 18, 0.12);
+  --grad-mid: #3a332a;
 
-  --violet: #7c3aed;
-  --violet-text: #6d28d9;
-  --violet-soft: rgba(124, 58, 237, 0.1);
+  --violet: #6d28d9;
+  --violet-text: #5b21b6;
+  --violet-soft: rgba(109, 40, 217, 0.1);
 
-  --magenta-text: #be185d;
-  --ok: #059669;
-  --ok-soft: rgba(5, 150, 105, 0.1);
-  --warn: #b45309;
-  --err: #dc2643;
-  --err-soft: rgba(220, 38, 67, 0.09);
+  --magenta-text: #a33a1c;
+  --ok: #0f7d5c;
+  --ok-soft: rgba(15, 125, 92, 0.1);
+  --warn: #8a5a08;
+  --err: #b3261e;
+  --err-soft: rgba(179, 38, 30, 0.09);
 
-  --grid: rgba(15, 23, 42, 0.04);
-  --glow-cyan: rgba(6, 182, 212, 0.32);
-  --glow-violet: rgba(124, 58, 237, 0.28);
+  --hero-from: #000000;
+  --hero-to: #666666;
 
-  --mesh-a: rgba(34, 211, 238, 0.22);
-  --mesh-b: rgba(167, 139, 250, 0.24);
-  --mesh-c: rgba(96, 165, 250, 0.17);
-  --noise-opacity: 0.02;
+  --grid: rgba(20, 18, 15, 0.05);
+  --glow-cyan: rgba(166, 95, 18, 0.28);
+  --glow-violet: rgba(166, 95, 18, 0.18);
 
-  --mobile-surface: #f7f8fc;
+  --mesh-a: rgba(166, 95, 18, 0.1);
+  --mesh-b: rgba(20, 18, 15, 0.05);
+  --mesh-c: rgba(166, 95, 18, 0.04);
+  --noise-opacity: 0.025;
+
+  --mobile-surface: #fbf9f4;
   --mobile-surface-2: #ffffff;
 }
 
@@ -268,36 +278,30 @@ html:not(.dark) {
     position: relative;
     border-radius: theme("borderRadius.panel");
     border: 1px solid var(--glass-border);
-    background-image: linear-gradient(
-      180deg,
-      var(--glass-top) 0%,
-      var(--glass-bg) 42%,
-      var(--glass-bg) 100%
-    );
+    background-color: var(--glass-bg);
+    background-image: none;
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
-      0 1px 0 0 rgba(0, 0, 0, 0.4),
-      0 40px 120px -64px var(--shadow);
-    backdrop-filter: blur(22px) saturate(150%);
-    -webkit-backdrop-filter: blur(22px) saturate(150%);
+      0 1px 0 0 rgba(0, 0, 0, 0.35),
+      0 48px 120px -72px var(--shadow);
   }
 
   .glass {
     border: 1px solid var(--glass-border);
-    background-color: var(--glass-bg);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    background-color: color-mix(in srgb, var(--glass-bg) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(130%);
+    -webkit-backdrop-filter: blur(18px) saturate(130%);
   }
 
-  /* Gradient-word treatment for hero accents. Falls back to the accent ink
-     where background-clip:text is unsupported. */
+  /* Hero headline treatment: bone → grey left to right, per the type rules.
+     Solid `--accent-text` underneath so an unsupported `background-clip`
+     still paints readable ink. */
   .text-gradient {
-    color: var(--accent-text);
+    color: var(--text);
     background-image: linear-gradient(
-      100deg,
-      var(--accent-text) 0%,
-      var(--grad-mid) 46%,
-      var(--violet-text) 100%
+      96deg,
+      var(--hero-from) 0%,
+      var(--hero-to) 100%
     );
     -webkit-background-clip: text;
     background-clip: text;
@@ -308,14 +312,6 @@ html:not(.dark) {
 
   .logo-ink {
     color: var(--accent-text);
-    background-image: linear-gradient(
-      100deg,
-      var(--accent-text),
-      var(--grad-mid)
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    -webkit-text-fill-color: transparent;
   }
 
   /* Section eyebrow: sentence case, 13px, neutral tracking. Never uppercase
@@ -326,11 +322,8 @@ html:not(.dark) {
     border-color: var(--glass-border);
     background: var(--glass-bg);
     color: var(--text-2);
-    font-size: 0.8125rem;
     text-transform: none;
     letter-spacing: 0.01em;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
   }
 
   .eyebrow-dot {
@@ -373,24 +366,42 @@ html:not(.dark) {
 
   .btn-primary {
     @apply rounded-xl text-sm font-semibold;
-    color: #ffffff;
-    background-image: linear-gradient(
-      100deg,
-      #06b6d4 0%,
-      #2f6bff 52%,
-      #4f46e5 100%
-    );
+    color: #0b0b0b;
+    background-color: #f4f1ea;
+    background-image: none;
     box-shadow:
-      0 12px 34px -14px rgba(47, 107, 255, 0.75),
-      inset 0 1px 0 0 rgba(255, 255, 255, 0.28);
+      0 18px 40px -22px rgba(0, 0, 0, 0.85),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.6);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 220ms ease,
+      box-shadow 220ms ease;
   }
 
   .btn-primary:hover:not(:disabled) {
-    filter: brightness(1.07) saturate(1.05);
+    background-color: #ffffff;
+    transform: translateY(-1px);
+    box-shadow:
+      0 22px 46px -22px rgba(0, 0, 0, 0.9),
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.7);
+  }
+
+  .btn-primary:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   .btn-primary:disabled {
     opacity: 0.55;
+  }
+
+  /* Bone paper theme: the CTA inverts to ink. */
+  html:not(.dark) .btn-primary {
+    color: #f6f3ec;
+    background-color: #14120f;
+  }
+
+  html:not(.dark) .btn-primary:hover:not(:disabled) {
+    background-color: #241f19;
   }
 
   /* Obsidian glass surface action. */
@@ -708,45 +719,45 @@ html:not(.dark) {
   .bento-card {
     @apply relative isolate overflow-hidden rounded-2xl border p-5 sm:p-6;
     border-color: var(--glass-border);
-    background-image: linear-gradient(
-      165deg,
-      var(--glass-top) 0%,
-      var(--glass-bg) 38%,
-      var(--glass-bg) 100%
-    );
+    background-color: var(--glass-bg);
+    background-image: none;
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
-      0 30px 80px -56px var(--shadow);
-    backdrop-filter: blur(18px) saturate(140%);
-    -webkit-backdrop-filter: blur(18px) saturate(140%);
+      0 30px 80px -60px var(--shadow);
     transition:
-      border-color 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      border-color 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      background-color 320ms ease;
   }
 
   .bento-card::before {
     content: "";
     position: absolute;
-    inset: -1px;
+    inset: 0;
     z-index: -1;
     pointer-events: none;
     border-radius: inherit;
     background: radial-gradient(
-      120% 80% at 12% 0%,
+      420px circle at var(--mx, 50%) var(--my, 0%),
       var(--accent-soft),
       transparent 62%
     );
     opacity: 0;
-    transition: opacity 260ms ease;
+    transition: opacity 320ms ease;
   }
 
   .bento-card:hover {
     border-color: var(--glass-border-hover);
+    background-color: color-mix(in srgb, var(--glass-bg) 82%, white 18%);
     transform: translateY(-3px);
     box-shadow:
       inset 0 1px 0 0 var(--highlight),
-      0 40px 90px -56px var(--glow-cyan);
+      0 44px 90px -60px var(--shadow);
+  }
+
+  html:not(.dark) .bento-card:hover {
+    background-color: #ffffff;
   }
 
   .bento-card:hover::before {
@@ -1024,15 +1035,24 @@ html:not(.dark) {
 }
 
 /* Ad slot reservation.
-   The box height must never depend on JS ordering: AdSlot swaps a 728x90
-   leaderboard to 300x250 below 640px in a matchMedia effect after hydration.
-   With an inline aspect-ratio the server painted ~48px at 390px wide and the
-   swap grew it to 325px, moving every element below it (measured 0.05 CLS on
-   the slot under the tool). Pinning the phone ratio in CSS keeps the layout
-   final at first paint; only the iframe inside changes. */
-.ad-reserve { aspect-ratio: var(--ad-ratio); }
+   The box height must never depend on JS ordering: the creative swaps a 728×90
+   leaderboard for the phone format below 640px, and an unpinned box grew from
+   ~48px to 325px when that landed (a measured 0.05 CLS on the slot under the
+   tool). Both ratios are declared inline by the placement (`--ad-ratio` and
+   `--ad-ratio-mobile`), so the layout is final at first paint and only the
+   content inside the box changes. Falling back to 300/250 keeps any older
+   caller CLS-safe. */
+.ad-reserve {
+  aspect-ratio: var(--ad-ratio, 300 / 250);
+  /* Never let the box collapse to its content: a placement with an empty
+     creative still paints a real, reserved rectangle. */
+  min-height: 50px;
+}
 @media (max-width: 639px) {
-  .ad-reserve { aspect-ratio: 300 / 250; }
+  .ad-reserve {
+    aspect-ratio: var(--ad-ratio-mobile, 300 / 250);
+    min-height: 50px;
+  }
 }
 
 /* Above-the-fold copy paints, it does not animate in.
@@ -1046,3 +1066,217 @@ html:not(.dark) {
 /* Returning visitors already decided; the inline script in ConsentBar sets
    the attribute during parsing, before the panel is painted. */
 html[data-consent="1"] .consent-bar { display: none; }
+
+/* ---------------------------------------------------------------------------
+   TYPE STYLES — the named scale from the design system, defined once.
+   Components compose these instead of repeating size + weight utilities.
+--------------------------------------------------------------------------- */
+@layer components {
+  .heading-1 {
+    @apply text-5xl font-semibold leading-none tracking-headline;
+    text-wrap: balance;
+  }
+
+  .heading-2 {
+    @apply text-4xl font-semibold leading-[1.05] tracking-headline;
+    text-wrap: balance;
+  }
+
+  .heading-3 {
+    @apply text-3xl font-semibold leading-[1.1] tracking-headline;
+    text-wrap: balance;
+  }
+
+  .heading-4 {
+    @apply text-2xl font-semibold leading-tight tracking-headline;
+    text-wrap: balance;
+  }
+
+  .title-2 {
+    @apply text-lg font-medium leading-7 tracking-tight;
+  }
+
+  .title-3 {
+    @apply text-base font-medium leading-6 tracking-tight;
+  }
+
+  .body-3 {
+    @apply text-base font-normal leading-6;
+    text-wrap: pretty;
+  }
+
+  .body-5 {
+    @apply text-sm font-medium leading-5;
+    text-wrap: pretty;
+  }
+
+  .body-6 {
+    @apply text-sm font-normal leading-5 text-[var(--text-2)];
+    text-wrap: pretty;
+  }
+
+  .display-1 {
+    @apply font-semibold tracking-headline;
+    font-size: clamp(2.75rem, 7.2vw, 5.25rem);
+    line-height: 0.94;
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   MOTION — compositor only (transform + opacity), one base curve.
+   Everything here is decoration layered over static, readable content, so
+   `prefers-reduced-motion` can switch it off without hiding information.
+--------------------------------------------------------------------------- */
+@layer utilities {
+  .reveal {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+    transition:
+      opacity 760ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 760ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity, transform;
+  }
+
+  .reveal[data-reveal="in"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Words in the tagline statement: muted and dim until the reading line
+     passes them, then full ink one after another. */
+  .tag-word {
+    display: inline-block;
+    color: var(--text);
+    opacity: 0.26;
+    transition:
+      opacity 520ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(0.12em);
+  }
+
+  .tag-word[data-on="true"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .marquee-mask {
+    mask-image: linear-gradient(
+      90deg,
+      transparent,
+      black 8%,
+      black 92%,
+      transparent
+    );
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent,
+      black 8%,
+      black 92%,
+      transparent
+    );
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 42s linear infinite;
+  }
+
+  .marquee-mask:hover .marquee-track {
+    animation-play-state: paused;
+  }
+
+  /* A card that tracks the pointer with a soft accent wash. The client
+     component only writes --mx/--my; the paint stays in CSS. */
+  .spotlight {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(
+      340px circle at var(--mx, 50%) var(--my, 50%),
+      var(--accent-soft),
+      transparent 66%
+    );
+    transition: opacity 320ms ease;
+  }
+
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+
+  .lift {
+    transition:
+      transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 320ms ease,
+      background-color 320ms ease;
+  }
+
+  .lift:hover {
+    transform: translateY(-2px);
+  }
+
+  .underline-sweep {
+    position: relative;
+  }
+
+  .underline-sweep::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    height: 1px;
+    width: 100%;
+    background: currentColor;
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .underline-sweep:hover::after {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .tag-word {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .tag-word {
+    opacity: 1;
+  }
+
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Phones skip the pointer spotlight (no pointer) and the marquee drift. */
+@media (max-width: 767px) {
+  .marquee-track {
+    animation-duration: 60s;
+  }
+}

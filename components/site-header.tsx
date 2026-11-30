@@ -13,12 +13,12 @@ import type { Platform } from "@/lib/platforms";
 /**
  * One click to every surface: TikTok / Instagram Reels / Facebook / YouTube,
  * plus Guides. All four platforms are open to every visitor — nothing is
- * gated behind an install. LAMP TIK is a pure web tool: there is no APK and
- * no install CTA anywhere in the navigation.
+ * gated behind an install.
  *
- * The desktop row appears at `lg` (not `md`): five destinations plus the logo
- * and the theme toggle need the full 1152px shell to stay on one line, and the
- * strip below carries the same links on smaller screens.
+ * Visual contract: a compact bar that floats off the top edge, sized to its
+ * content, with the current destination marked by a hairline that sweeps in
+ * from the left. The surface is translucent so page content stays faintly
+ * visible behind it; everything below the bar is flat.
  */
 const NAV = [
   { href: "/", label: "TikTok", short: "TikTok", platform: "tiktok" as Platform },
@@ -57,7 +57,7 @@ export function SiteHeader() {
     NAV.find((item) => item.platform && isCurrent(pathname, item.href))?.platform ?? null;
 
   return (
-    <header className="sticky top-0 z-[2147483647] isolate pt-2 sm:pt-4">
+    <header className="sticky top-0 z-[2147483647] isolate pt-3 sm:pt-4">
       {/* Scrim: fades the page out behind the floating bar so content never
           shows through the gutter above a sticky header. */}
       <div
@@ -65,15 +65,11 @@ export function SiteHeader() {
         className="header-scrim pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+0.5rem)]"
       />
       <div className="mx-auto w-full max-w-6xl px-3 sm:px-6">
-        {/* No `overflow-hidden` here: the language menu opens below the bar
-            and would be clipped at the bar's edge. The only child that could
-            spill is the mobile nav strip, which sets `overflow-x: auto` and
-            therefore clips itself. */}
-        <div className="glass rounded-2xl shadow-[0_24px_60px_-48px_rgba(0,0,0,0.95)] backdrop-blur-2xl">
-          <div className="flex h-12 items-center justify-between gap-2 pl-3 pr-2 sm:h-14 sm:pl-4 sm:pr-2.5">
+        <div className="glass rounded-2xl shadow-[0_24px_60px_-48px_rgba(0,0,0,0.95)]">
+          <div className="flex h-[54px] items-center justify-between gap-2 pl-3 pr-2 sm:h-14 sm:pl-4 sm:pr-2.5">
             <Logo />
 
-            <nav aria-label="Primary" className="hidden items-center gap-1 lg:flex">
+            <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
               {NAV.map((item) => {
                 const active = isCurrent(pathname, item.href);
                 return (
@@ -86,28 +82,36 @@ export function SiteHeader() {
                     data-platform={item.platform ?? undefined}
                     data-platform-from={activePlatform ?? "direct"}
                     className={cn(
-                      "group relative flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors duration-200",
+                      "group relative flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors duration-300",
                       active
-                        ? "bg-[var(--field-strong)] text-[var(--text)] shadow-[inset_0_1px_0_0_var(--highlight)]"
-                        : "text-[var(--text-2)] hover:bg-[var(--field)] hover:text-[var(--text)]",
+                        ? "text-[var(--text)]"
+                        : "text-[var(--text-2)] hover:text-[var(--text)]",
                     )}
                   >
                     {item.platform ? (
                       <PlatformIcon
                         platform={item.platform}
                         className={cn(
-                          "size-[15px] shrink-0 transition-colors duration-200",
+                          "size-[15px] shrink-0 transition-colors duration-300",
                           active ? "text-[var(--tool-ink)]" : "text-[var(--text-3)]",
                         )}
                       />
                     ) : null}
                     <span className="whitespace-nowrap">{item.label}</span>
+                    {/* Hairline that sweeps in from the left — transform only. */}
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        "absolute inset-x-3 bottom-0.5 h-px origin-left bg-[var(--text)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                        active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100",
+                      )}
+                    />
                   </Link>
                 );
               })}
             </nav>
 
-            <div className="flex shrink-0 items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               {/* Language is a first-class destination, not a footer secret:
                   the switcher opens all eleven roots from every page, and its
                   links are in the server HTML so a crawl finds them. */}
@@ -115,22 +119,18 @@ export function SiteHeader() {
               {/* Corner badge for the off-store clients. It lives beside the
                   theme toggle instead of inside NAV: a sixth full-size nav
                   item pushed the desktop row past 1152px, and this is a
-                  secondary surface, not a platform page. */}
-              {/* Hidden under 375px: below that the row measures 330px of
-                  content inside a 284px bar (46px over), and since the logo
-                  and this cluster are both `shrink-0` the surplus has nowhere
-                  to go but past the corner. This badge is the secondary item
-                  here: the resolver row below stays, and the footer still
-                  links /apps under Company, so nothing becomes unreachable. */}
+                  secondary surface, not a platform page. Hidden under 375px,
+                  where the row would overflow the bar; the footer still
+                  links /apps under Company. */}
               <Link
                 href="/apps"
                 prefetch={true}
                 aria-current={isCurrent(pathname, "/apps") ? "page" : undefined}
                 className={cn(
-                  "hidden h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors duration-200 min-[375px]:inline-flex sm:px-3 sm:text-sm",
+                  "hidden h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-300 min-[375px]:inline-flex sm:px-3 sm:text-sm",
                   isCurrent(pathname, "/apps")
                     ? "border-[var(--glass-border-hover)] bg-[var(--field-strong)] text-[var(--text)]"
-                    : "border-[var(--glass-border)] bg-[var(--field)] text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]",
+                    : "border-transparent text-[var(--text-2)] hover:border-[var(--glass-border)] hover:text-[var(--text)]",
                 )}
               >
                 <span aria-hidden="true" className="text-[13px] leading-none">
@@ -143,7 +143,7 @@ export function SiteHeader() {
             </div>
           </div>
 
-          {/* Mobile: platform switchers as one swipeable glass row — every
+          {/* Mobile: platform switchers as one swipeable row — every
               destination stays a single tap away. */}
           <nav
             aria-label="Downloader platforms"
@@ -161,14 +161,13 @@ export function SiteHeader() {
                   data-platform={item.platform ?? undefined}
                   data-platform-from={activePlatform ?? "direct"}
                   className={cn(
-                    // Compact on phones so all five destinations (four platforms,
-                    // Guides) fit one 390px row without a hidden "scroll for
-                    // more" affordance; the row still swipes on 320px screens.
-                    "shrink-0 whitespace-nowrap rounded-full px-1.5 py-1.5 text-[12px] transition-colors duration-200 sm:px-2.5 sm:text-sm",
+                    // Compact on phones so all five destinations fit one
+                    // 390px row; the row still swipes on 320px screens.
+                    "shrink-0 whitespace-nowrap rounded-full px-1.5 py-1.5 text-xs transition-colors duration-300 sm:px-2.5 sm:text-sm",
                     active
                       ? item.platform
                         ? "tool-pill px-1.5 py-1.5 sm:px-2.5"
-                        : "border border-[var(--glass-border)] bg-[var(--field-strong)] text-[var(--text)]"
+                        : "bg-[var(--field-strong)] text-[var(--text)]"
                       : "text-[var(--text-2)]",
                   )}
                 >

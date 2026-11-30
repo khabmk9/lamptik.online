@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
-import { smartlinkUrl, smartlinkUrl2 } from "@/lib/monetization";
+import {
+  AD_FORMATS,
+  adAspect,
+  smartlinkUrl,
+  smartlinkUrl2,
+  type AdFormatId,
+} from "@/lib/monetization";
 import { nextSmartlinkUrl, notePartnerClick } from "@/lib/smartlink";
 
 /**
@@ -24,10 +30,12 @@ import { nextSmartlinkUrl, notePartnerClick } from "@/lib/smartlink";
  *     an explicit click on a labelled partner unit is not an automatic trigger.
  *
  * The three in-flow variants are reserved display boxes: the root carries
- * `data-ad-slot` / `data-ad-reserve` and `--ad-ratio`, so `npm run check:ads`
- * can assert the box never collapses (728×90 desktop, 300×250 below 640px).
- * The sticky bar is deliberately not tagged as a slot: a 56px bar cannot honour
- * the 300×250 pin, and the audit exists for display units, not bars.
+ * `data-ad-slot` / `data-ad-reserve` and both `--ad-ratio` and
+ * `--ad-ratio-mobile`, so `npm run check:ads` can assert the box never
+ * collapses (728×90 desktop → 320×50 below 640px; the result unit stays
+ * 300×250 at every width). The sticky bar is a 320×50-class bar and is
+ * deliberately not tagged as a display slot — the audit measures display
+ * units, and a fixed bar cannot honour the rectangle pin.
  */
 export type VisualAdVariant = "under-tool" | "in-content" | "sticky-bottom" | "result";
 
@@ -58,12 +66,23 @@ const COPY = {
   },
 } as const;
 
-/** Reserved ratio for the tagged slots; the sticky bar has none by design. */
-const RATIO: Record<VisualAdVariant, string> = {
-  "under-tool": "728 / 90",
-  "in-content": "728 / 90",
-  result: "300 / 250",
-  "sticky-bottom": "",
+/**
+ * Reserved format for each tagged placement, from `AD_FORMATS`.
+ *
+ * The two in-flow banners are a 728×90 leaderboard on desktop and a 320×50
+ * phone banner below 640px; the result unit is a 300×250 rectangle at every
+ * width. Both ratios are published on the root (`--ad-ratio`,
+ * `--ad-ratio-mobile`) so `app/globals.css` pins the box before paint: the
+ * layout is final whether or not a creative ever loads, which is what keeps
+ * CLS at 0. The sticky bar is a 320×50-class bar and is not a display slot.
+ */
+const FORMAT: Record<
+  Exclude<VisualAdVariant, "sticky-bottom">,
+  { desktop: AdFormatId; mobile: AdFormatId }
+> = {
+  "under-tool": { desktop: "leaderboard", mobile: "mobileBanner" },
+  "in-content": { desktop: "leaderboard", mobile: "mobileBanner" },
+  result: { desktop: "rectangle", mobile: "rectangle" },
 };
 
 function hrefFor(secondary: boolean): string {
@@ -96,7 +115,6 @@ export function VisualAdSlot({
   className?: string;
 }) {
   const copy = COPY[variant];
-  const ratio = RATIO[variant];
   const [href, setHref] = useState(hrefFor(secondary));
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
@@ -165,8 +183,9 @@ export function VisualAdSlot({
         aria-label="Sponsored partner"
         className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(8px+env(safe-area-inset-bottom))] sm:px-4"
         data-ad-unit="sticky-bottom"
+        data-ad-format={AD_FORMATS.mobileBanner.label}
       >
-        <div className="mx-auto flex max-w-3xl items-center gap-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-2 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">
+        <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 shadow-[0_10px_40px_rgba(0,0,0,0.35)] backdrop-blur-md">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
             <Glyph name="arrow-up-right" className="size-4" />
           </span>
@@ -199,13 +218,20 @@ export function VisualAdSlot({
   }
 
   const videoFrame = variant === "under-tool" || variant === "result";
+  const format = FORMAT[variant];
 
   return (
     <div
       data-ad-slot={variant}
       data-ad-reserve={variant}
       data-ad-unit={variant}
-      style={{ "--ad-ratio": ratio } as React.CSSProperties}
+      data-ad-format={`${AD_FORMATS[format.desktop].label} desktop · ${AD_FORMATS[format.mobile].label} phone`}
+      style={
+        {
+          "--ad-ratio": adAspect(format.desktop),
+          "--ad-ratio-mobile": adAspect(format.mobile),
+        } as React.CSSProperties
+      }
       className={`ad-reserve relative w-full overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] ${
         variant === "result" ? "mx-auto max-w-[340px]" : ""
       } ${className}`}
@@ -216,7 +242,7 @@ export function VisualAdSlot({
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
         onClick={onPartnerClick}
-        className="group absolute inset-0 flex flex-col justify-center gap-2 p-3 text-left sm:flex-row sm:items-center sm:gap-4 sm:p-4"
+        className="group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4"
       >
         {videoFrame ? (
           <>
@@ -226,7 +252,7 @@ export function VisualAdSlot({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,var(--accent-soft),transparent_60%),linear-gradient(120deg,rgba(0,0,0,0.28),transparent)]"
             />
-            <span className="absolute left-2 top-2 z-10 flex items-center gap-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white/90">
+            <span className="absolute left-2 top-2 z-10 hidden items-center gap-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white/90 sm:flex">
               <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
               Ad · 0:05
             </span>
@@ -235,37 +261,35 @@ export function VisualAdSlot({
               <span className="block h-full w-2/3 animate-pulse bg-[var(--accent)]" />
             </span>
 
-            <span className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full border border-white/25 bg-black/45 text-white shadow-lg sm:size-12">
-              <span className="absolute inset-0 animate-ping rounded-full bg-white/10" style={{ animationDuration: "2600ms" }} />
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="relative ml-0.5 size-5 fill-current">
+            <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-black/45 text-white shadow-lg sm:size-12">
+              <span className="absolute inset-0 hidden animate-ping rounded-full bg-white/10 sm:block" style={{ animationDuration: "2600ms" }} />
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="relative ml-0.5 size-4 fill-current sm:size-5">
                 <path d="M8 5.5v13l11-6.5-11-6.5Z" />
               </svg>
             </span>
 
             <span className="relative z-10 min-w-0 flex-1">
-              <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
+              <span className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] sm:flex">
                 {copy.eyebrow}
                 <StreamBars />
               </span>
-              <span className="mt-0.5 block text-sm font-semibold leading-snug text-[var(--text)] sm:text-base">
+              <span className="block truncate text-sm font-semibold leading-snug text-[var(--text)] sm:mt-0.5 sm:whitespace-normal sm:text-base">
                 {copy.headline}
-              </span>
-              <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-[var(--text-3)] sm:hidden">
-                {copy.body}
               </span>
             </span>
 
-            <span className="btn btn-primary relative z-10 h-9 w-full shrink-0 gap-1.5 rounded-full px-3 text-sm font-semibold sm:h-10 sm:w-auto sm:px-4">
-              <span aria-hidden="true">▶</span>
-              {copy.cta}
+            <span className="btn btn-primary relative z-10 h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-10 sm:px-4 sm:text-sm">
+              <span aria-hidden="true" className="hidden sm:inline">▶</span>
+              <span className="hidden sm:inline">{copy.cta}</span>
               <Glyph name="arrow-up-right" className="size-3.5" />
+              <span className="sr-only sm:hidden">{copy.cta}</span>
             </span>
           </>
         ) : (
           <>
             {/* In-content: a three-part promo card. The two graphic tiles give
                 it the density of a display creative instead of a text strip. */}
-            <span className="flex shrink-0 items-center gap-1.5">
+            <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
               <span className="grid size-9 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-current">
                   <path d="M8 5.5v13l11-6.5-11-6.5Z" />
@@ -289,14 +313,12 @@ export function VisualAdSlot({
               <span className="mt-0.5 block text-sm font-semibold leading-snug text-[var(--text)] sm:text-base">
                 {copy.headline}
               </span>
-              <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-[var(--text-3)] sm:hidden">
-                {copy.body}
-              </span>
             </span>
 
-            <span className="btn btn-primary h-9 w-full shrink-0 gap-1.5 rounded-full px-3 text-sm font-semibold sm:h-10 sm:w-auto sm:px-4">
-              {copy.cta}
+            <span className="btn btn-primary h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-10 sm:px-4 sm:text-sm">
+              <span className="hidden sm:inline">{copy.cta}</span>
               <Glyph name="arrow-up-right" className="size-3.5" />
+              <span className="sr-only sm:hidden">{copy.cta}</span>
             </span>
           </>
         )}

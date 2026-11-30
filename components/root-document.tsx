@@ -11,14 +11,14 @@ import { WebVitals } from "@/components/web-vitals";
 import "@/app/globals.css";
 
 /**
- * ONE primary font (Inter, latin subset) is vendored in /public/fonts and
- * declared in globals.css with font-display:swap. Next 15.x stopped injecting
- * the font preload tag for next/font (vercel/next.js#62332), so the stable
- * public path is preloaded explicitly below — one woff2, one preload, no
- * render blocking. Display/mono styles are system stacks (tailwind.config.ts):
- * zero extra downloads.
+ * ONE primary font (Manrope, latin subset) is vendored in /public/fonts and
+ * declared in globals.css with font-display: optional. Next 15.x stopped
+ * injecting the font preload tag for next/font (vercel/next.js#62332), so the
+ * stable public path is preloaded explicitly below — one woff2, one preload,
+ * no render blocking. Display/mono styles are system stacks
+ * (tailwind.config.ts): zero extra downloads.
  */
-const FONT_PRELOAD_URL = "/fonts/inter-latin.woff2";
+const FONT_PRELOAD_URL = "/fonts/manrope-latin.woff2";
 
 /**
  * Theme boot script. Runs before first paint so a returning visitor never sees

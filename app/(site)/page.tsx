@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { MonitorPlay, Music2, ShieldCheck } from "lucide-react";
+import { ArrowRight, MonitorPlay, Music2, ShieldCheck } from "lucide-react";
 
 import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Downloader } from "@/components/downloader";
+import { Marquee } from "@/components/marquee";
 import { PlatformGrid } from "@/components/platform-grid";
+import { Reveal } from "@/components/reveal";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { TaglineReveal } from "@/components/tagline-reveal";
 import {
   APP_ID,
   breadcrumbNode,
@@ -29,14 +32,8 @@ import { LANDING_LANGUAGES, siteConfig, siteUrl } from "@/lib/site";
 /**
  * Brand first, keyword phrase intact: 51 chars, no truncation in a SERP.
  *
- * This replaced a title A/B that split visitors between a keyword-first and a
- * brand-first wording. The test could not conclude: Search Console shows 47
- * impressions and 15 clicks in 28 days, so neither arm would ever reach
- * significance, while making the homepage render per request (the cookie had
- * to be read server-side) cost TTFB on the one URL that matters most. The
- * brand query is also the only query the site ranks for at all — 14 of those
- * 15 clicks are brand clicks from Pakistan at position 2.0 — so the brand-led
- * wording is the one that has to answer it.
+ * The brand query is the only query the site ranks for at all, so the
+ * brand-led wording is the one that has to answer it.
  */
 const TITLE = "LAMP TIK — TikTok Video Downloader, No Watermark MP4";
 /** Social cards have room; keep the richer, benefit-led version there. */
@@ -68,6 +65,37 @@ export const metadata: Metadata = {
     images: ["/opengraph-image"],
   },
 };
+
+const MARQUEE_ITEMS = [
+  "TikTok",
+  "Instagram Reels",
+  "Facebook HD",
+  "YouTube",
+  "Shorts",
+  "X / Twitter",
+  "MP4 downloads",
+  "MP3 audio",
+  "No watermark",
+  "No account",
+];
+
+const CAPABILITIES = [
+  {
+    index: "01",
+    title: "The file the platform serves",
+    body: "Not a screen recording, not a re-upload with a logo burned in. The resolver follows the share link to the original stream and hands that exact file to your browser's download manager.",
+  },
+  {
+    index: "02",
+    title: "Video and audio, separated",
+    body: "Every result carries a video track and, where the platform published one, the original sound as its own MP3. Pick the file you actually need instead of downloading a bundle.",
+  },
+  {
+    index: "03",
+    title: "Nothing kept on our side",
+    body: "No account, no history, no copy of your link. The resolve happens in front of you and the file goes straight from the platform's CDN to your device.",
+  },
+] as const;
 
 export default function HomePage() {
   const seo = TOOL_SEO.tiktok;
@@ -146,12 +174,12 @@ export default function HomePage() {
         <SiteHeader />
 
         <main className="flex-1">
-          {/* Hero: copy left, instrument right on desktop; stacked and
-              full-width on phones. A 12-column grid ties the value
-              proposition and the tool card together instead of leaving a
-              dead horizontal gap between them. */}
-          <section className="pb-10 pt-4 sm:pb-16 sm:pt-14 lg:pt-20">
-            <div className="shell grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Hero. Copy left, instrument right on desktop; stacked and
+              full-width on phones. Everything here paints immediately — the
+              entrance motion starts below the fold, where it cannot delay the
+              largest contentful paint. */}
+          <section className="relative pb-8 pt-6 sm:pb-14 sm:pt-12 lg:pt-16">
+            <div className="shell grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
               <div className="min-w-0 lg:col-span-5">
                 {/* Mobile fold: the breadcrumb costs ~20px above the CTA and
                     the sticky header already carries the navigation, so it is
@@ -162,54 +190,62 @@ export default function HomePage() {
                   />
                 </div>
 
-                <p className="eyebrow mt-3 sm:mt-6">
+                <p className="eyebrow mt-4 sm:mt-6">
                   <span aria-hidden="true" className="eyebrow-dot" />
-                  Free · No app required · No watermark
+                  Free · No account · No watermark
                 </p>
 
-                <h1 className="balance mt-3 text-[30px] font-semibold leading-[1.05] tracking-headline sm:mt-5 sm:text-5xl">
+                <h1 className="display-1 mt-4 text-[var(--text)] sm:mt-6">
                   TikTok videos.
                   <span className="text-gradient mt-1 block">
                     Without the watermark.
                   </span>
                 </h1>
 
-                <p className="pretty mt-2 line-clamp-2 max-w-lg text-sm leading-relaxed text-[var(--text-2)] sm:mt-5 sm:line-clamp-none sm:text-base">
-                  Download TikTok as MP4 — the file TikTok serves, measured 576×1024, no
-                  logo, no app — or convert to MP3 with the original sound. Paste any
-                  tiktok.com,
-                  vt.tiktok.com, or vm.tiktok.com link and the clean file saves straight
-                  to your iPhone, Android, or PC.
+                <p className="body-3 mt-4 max-w-[680px] line-clamp-3 text-[var(--text-2)] sm:mt-6 sm:line-clamp-none">
+                  Download TikTok as MP4 — the file TikTok serves, measured 576×1024,
+                  no logo, no app — or convert to MP3 with the original sound. Paste
+                  any tiktok.com, vt.tiktok.com, or vm.tiktok.com link and the clean
+                  file saves straight to your iPhone, Android, or PC.
                 </p>
 
-                {/* Fact row, NOT chips. These three used to be bordered pills
-                    that read as buttons — Clarity showed 27% of mobile sessions
+                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                  <Link
+                    href="#tool"
+                    className="btn btn-primary group h-12 gap-2 px-6 text-base"
+                  >
+                    Start downloading
+                    <ArrowRight className="size-4 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1" />
+                  </Link>
+                  <Link
+                    href="#how"
+                    className="group inline-flex items-center gap-1.5 py-2 text-sm font-medium text-[var(--text-2)] transition-colors duration-300 hover:text-[var(--text)]"
+                  >
+                    <span className="underline-sweep">How it works</span>
+                    <Glyph
+                      name="arrow-up-right"
+                      className="size-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    />
+                  </Link>
+                </div>
+
+                {/* Fact row, NOT chips. These used to be bordered pills that
+                    read as buttons — Clarity showed 27% of mobile sessions
                     tapping them and getting nothing, because they are facts
                     about the file, not controls. Plain text with an icon
                     removes the affordance instead of faking a target. */}
-                <ul className="mt-6 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)] sm:flex">
+                <ul className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)]">
                   {[
                     { label: "TikTok's own file", Icon: MonitorPlay },
                     { label: "H.264 compatible", Icon: ShieldCheck },
                     { label: "MP3 audio", Icon: Music2 },
                   ].map(({ label, Icon }) => (
                     <li key={label} className="inline-flex items-center gap-1.5">
-                      <Icon aria-hidden="true" className="size-3 text-[var(--accent-text)]/80" />
+                      <Icon aria-hidden="true" className="size-3.5 text-[var(--accent-text)]" />
                       {label}
                     </li>
                   ))}
                 </ul>
-
-                <Link
-                  href="#how"
-                  className="group mt-7 hidden items-center gap-1.5 text-sm text-[var(--text-2)] transition-colors duration-200 hover:text-[var(--text)] sm:inline-flex"
-                >
-                  See how it works
-                  <Glyph
-                    name="arrow-up-right"
-                    className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                  />
-                </Link>
               </div>
 
               <div className="min-w-0 lg:col-span-7">
@@ -218,141 +254,202 @@ export default function HomePage() {
 
                 {/* The two URLs Search Console still reports as unknown to
                     Google, linked in the first crawlable block under the tool
-                    instead of only through the sitemap. Real anchors, not
-                    decorative chips: they are the crawl path Googlebot takes
-                    on its next homepage visit. */}
+                    instead of only through the sitemap. */}
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <span className="micro text-xs text-[var(--text-3)]">More tools</span>
                   <Link
                     href="/facebook-video-downloader"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] transition-colors duration-200 hover:text-[var(--text)]"
+                    className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
                   >
                     Facebook video, HD
                     <Glyph name="arrow-up-right" className="size-3" />
                   </Link>
                   <Link
                     href="/twitter-video-downloader"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] transition-colors duration-200 hover:text-[var(--text)]"
+                    className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
                   >
-                    X / Twitter video, up to 4K
+                    X / Twitter video
                     <Glyph name="arrow-up-right" className="size-3" />
                   </Link>
                 </div>
               </div>
             </div>
 
-            {/* The two money pages now sit as pills directly under the tool;
-                this row keeps the apps hub and the three Tier-1 country pages
-                one hop from the homepage instead of an ad exchange. */}
             <nav
               aria-label="Popular pages"
-              className="shell mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:mt-10"
+              className="shell mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:mt-11"
             >
               <span className="micro text-xs text-[var(--text-3)]">Popular</span>
               <Link
                 href="/apps"
-                className="text-[var(--text-2)] underline decoration-[var(--glass-border)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
                 Chrome extension &amp; Android app
               </Link>
               <Link
                 href="/download-videos-united-states"
-                className="text-[var(--text-2)] underline decoration-[var(--glass-border)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
                 US video downloader
               </Link>
               <Link
                 href="/download-videos-united-kingdom"
-                className="text-[var(--text-2)] underline decoration-[var(--glass-border)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
                 UK video downloader
               </Link>
               <Link
                 href="/download-videos-germany"
-                className="text-[var(--text-2)] underline decoration-[var(--glass-border)] underline-offset-4 transition-colors hover:text-[var(--text)]"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
                 Downloader für Deutschland
               </Link>
             </nav>
 
-            {/* Trust strip — the four facts people actually check, as glass
-                tiles instead of a cramped definition list. */}
-            <div className="shell mt-10 sm:mt-12">
-              <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+            {/* Trust strip — the four facts people actually check. */}
+            <div className="shell mt-10">
+              <dl className="grid grid-cols-2 divide-[var(--line)] border-y border-[var(--line)] sm:grid-cols-4 sm:divide-x">
                 {facts.map(([term, value]) => (
-                  <div
-                    key={term}
-                    className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-md"
-                  >
-                    <dt className="micro text-xs text-[var(--text-3)]">
-                      {term}
-                    </dt>
-                    <dd className="mt-1 text-sm font-medium leading-snug tracking-tight">
-                      {value}
-                    </dd>
+                  <div key={term} className="px-1 py-4 sm:px-5 sm:first:pl-0">
+                    <dt className="micro text-xs text-[var(--text-3)]">{term}</dt>
+                    <dd className="mt-1 text-base font-medium tracking-tight">{value}</dd>
                   </div>
                 ))}
               </dl>
             </div>
           </section>
 
+          <Marquee items={MARQUEE_ITEMS} />
+
+          {/* The one large-type moment on the page: the offer in a sentence,
+              lighting up word by word as it crosses the reading line. */}
+          <section className="section-pad">
+            <div className="shell">
+              <p className="eyebrow">
+                <span aria-hidden="true" className="eyebrow-dot" />
+                What this is
+              </p>
+              <TaglineReveal
+                className="mt-6 max-w-[16ch] sm:max-w-[22ch] lg:max-w-[26ch]"
+                text="Save the file the platform actually serves, not a re-encoded copy with somebody else's logo on it."
+              />
+              <Reveal className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <p className="body-6 max-w-lg">
+                  One paste resolves the link, picks the stream the platform published,
+                  and hands it to your browser. No install, no sign-up, no queue.
+                </p>
+                <Link
+                  href="#tool"
+                  className="group inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[var(--text)]"
+                >
+                  <span className="underline-sweep">Paste a link</span>
+                  <span
+                    aria-hidden="true"
+                    className="grid size-8 place-items-center rounded-full border border-[var(--glass-border)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
+                  >
+                    <ArrowRight className="size-3.5" />
+                  </span>
+                </Link>
+              </Reveal>
+            </div>
+          </section>
+
+          {/* The argument, in three beats. Numbers are labels, not claims. */}
+          <section className="section-pad border-t border-[var(--line)]">
+            <div className="shell">
+              <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:gap-16">
+                <Reveal>
+                  <p className="eyebrow">
+                    <span aria-hidden="true" className="eyebrow-dot" />
+                    Why this one
+                  </p>
+                  <h2 className="heading-3 mt-5 max-w-sm">
+                    A downloader that behaves like a utility.
+                  </h2>
+                  <p className="body-6 mt-4 max-w-sm">
+                    No dashboard, no upsell after the resolve, no second file you did
+                    not ask for. Three things have to be true, and they are.
+                  </p>
+                </Reveal>
+
+                <ol className="grid gap-0 border-t border-[var(--line)]">
+                  {CAPABILITIES.map((item, index) => (
+                    <Reveal
+                      as="li"
+                      key={item.index}
+                      delay={index * 80}
+                      className="group grid grid-cols-[auto_minmax(0,1fr)] gap-x-5 border-b border-[var(--line)] py-7 sm:gap-x-8"
+                    >
+                      <span className="font-mono text-xs tabular-nums text-[var(--text-3)] transition-colors duration-300 group-hover:text-[var(--accent-text)]">
+                        {item.index}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="title-2 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1">
+                          {item.title}
+                        </h3>
+                        <p className="body-6 mt-2 max-w-xl">{item.body}</p>
+                      </div>
+                    </Reveal>
+                  ))}
+                </ol>
+              </div>
+            </div>
+          </section>
+
           <PlatformGrid />
 
           {/* Guides teaser: real content, internal links for SEO. */}
-          <section className="section-pad border-t border-[var(--line)]">
+          <section className="seo-section section-pad border-t border-[var(--line)]">
             <div className="shell">
-              <div className="flex flex-wrap items-end justify-between gap-4">
+              <Reveal className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <p className="eyebrow">
                     <span aria-hidden="true" className="eyebrow-dot" />
                     Guides
                   </p>
-                  <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-                    Learn the details
-                  </h2>
+                  <h2 className="heading-3 mt-5">Learn the details</h2>
                 </div>
                 <Link
                   href="/guides"
-                  className="group inline-flex items-center gap-1.5 text-sm text-[var(--accent-text)] transition-opacity duration-200 hover:opacity-80"
+                  className="group inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-2)] transition-colors duration-300 hover:text-[var(--text)]"
                 >
-                  All guides
+                  <span className="underline-sweep">All guides</span>
                   <Glyph
                     name="arrow-up-right"
-                    className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                    className="size-3.5 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                   />
                 </Link>
-              </div>
+              </Reveal>
 
               <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {GUIDE_LIST.slice(0, 3).map((guide) => (
-                  <Link
-                    key={guide.slug}
-                    href={`/guides/${guide.slug}`}
-                    className="bento-card group flex flex-col justify-between gap-6"
-                  >
-                    <div>
-                      <h3 className="balance text-base font-semibold leading-snug tracking-tight transition-colors duration-200 group-hover:text-[var(--accent-text)]">
-                        {guide.title}
-                      </h3>
-                      <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
-                        {guide.description}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-3">
-                      <time
-                        dateTime={guide.updatedAt}
-                        className="micro tabular-nums text-[var(--text-3)]"
-                      >
-                        {guide.updatedAt}
-                      </time>
-                      <span
-                        aria-hidden="true"
-                        className="grid size-7 place-items-center rounded-full border border-[var(--glass-border)] bg-[var(--field)] text-[var(--text-3)] transition-[transform,color] duration-300 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
-                      >
-                        <Glyph name="arrow-up-right" className="size-3.5" />
-                      </span>
-                    </div>
-                  </Link>
+                {GUIDE_LIST.slice(0, 3).map((guide, index) => (
+                  <Reveal key={guide.slug} delay={index * 70}>
+                    <Link
+                      href={`/guides/${guide.slug}`}
+                      className="bento-card group flex h-full flex-col justify-between gap-6"
+                    >
+                      <div>
+                        <h3 className="body-5 text-[var(--text)] transition-colors duration-300 group-hover:text-[var(--accent-text)]">
+                          {guide.title}
+                        </h3>
+                        <p className="body-6 mt-2">{guide.description}</p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <time
+                          dateTime={guide.updatedAt}
+                          className="micro tabular-nums text-[var(--text-3)]"
+                        >
+                          {guide.updatedAt}
+                        </time>
+                        <span
+                          aria-hidden="true"
+                          className="grid size-7 place-items-center rounded-full border border-[var(--glass-border)] text-[var(--text-3)] transition-[transform,color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
+                        >
+                          <Glyph name="arrow-up-right" className="size-3.5" />
+                        </span>
+                      </div>
+                    </Link>
+                  </Reveal>
                 ))}
               </div>
             </div>

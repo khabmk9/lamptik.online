@@ -54,6 +54,35 @@ export const smartlinkUrl2 =
 export const smartlinkUrl3 =
   process.env.NEXT_PUBLIC_SMARTLINK_URL_3?.trim() || "https://uplcm.com/4/12263661";
 
+/**
+ * Reserved creative formats, as one source of truth.
+ *
+ * Every partner placement renders inside a box with a fixed aspect ratio, so
+ * the layout below it is identical before and after the creative paints. The
+ * three standard sizes are expressed here rather than typed into the component:
+ *
+ *   leaderboard   728 × 90   desktop banner (under-tool, in-content)
+ *   mobileBanner  320 × 50   phone banner (< 640px, same placements)
+ *   rectangle     300 × 250  square unit (result panel, and the phone fallback)
+ *
+ * `components/ads/visual-ad-slot.tsx` publishes these as `--ad-ratio` and
+ * `--ad-ratio-mobile`; `app/globals.css` pins them; `npm run check:ads`
+ * measures the rendered box against whichever ratio is in force at that width.
+ */
+export const AD_FORMATS = {
+  leaderboard: { width: 728, height: 90, label: "728×90" },
+  mobileBanner: { width: 320, height: 50, label: "320×50" },
+  rectangle: { width: 300, height: 250, label: "300×250" },
+} as const;
+
+export type AdFormatId = keyof typeof AD_FORMATS;
+
+/** `"728 / 90"` — the CSS `aspect-ratio` value for a format. */
+export function adAspect(format: AdFormatId): string {
+  const { width, height } = AD_FORMATS[format];
+  return `${width} / ${height}`;
+}
+
 /** Monetag domain-verification token, emitted as `<meta name="monetag">`. */
 export const monetagVerification = process.env.NEXT_PUBLIC_MONETAG_META?.trim() || null;
 

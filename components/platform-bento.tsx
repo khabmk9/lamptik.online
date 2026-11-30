@@ -116,9 +116,7 @@ export function PlatformBento({ platform }: { platform: Exclude<Platform, "youtu
           <span aria-hidden="true" className="eyebrow-dot" />
           Capabilities
         </p>
-        <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-          {content.heading}
-        </h2>
+        <h2 className="heading-3 mt-5">{content.heading}</h2>
         <p className="pretty mt-3 max-w-xl text-base leading-relaxed text-[var(--text-2)]">
           {content.subheading}
         </p>

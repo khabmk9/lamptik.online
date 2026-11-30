@@ -193,7 +193,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                   {content.eyebrow}
                 </p>
 
-                <h1 className="balance mt-4 text-4xl font-semibold leading-[1.02] tracking-headline sm:mt-5 sm:text-5xl">
+                <h1 className="heading-1 mt-4 sm:mt-6">
                   {content.headlineLead}
                   <span className="text-gradient mt-1 block">{content.headlineAccent}</span>
                 </h1>
@@ -247,16 +247,13 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
             </div>
 
             <div className="shell mt-10 sm:mt-12">
-              <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <dl className="grid grid-cols-2 divide-[var(--line)] border-y border-[var(--line)] sm:grid-cols-4 sm:divide-x">
                 {content.facts.map(([term, value]) => (
-                  <div
-                    key={term}
-                    className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3 backdrop-blur-md"
-                  >
+                  <div key={term} className="px-1 py-4 sm:px-5 sm:first:pl-0">
                     <dt className="micro text-xs text-[var(--text-3)]">
                       {term}
                     </dt>
-                    <dd className="mt-1 text-sm font-medium leading-snug tracking-tight">
+                    <dd className="mt-1 text-base font-medium leading-snug tracking-tight">
                       {value}
                     </dd>
                   </div>
@@ -276,7 +273,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                     <span aria-hidden="true" className="eyebrow-dot" />
                     More downloaders
                   </p>
-                  <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
+                  <h2 className="heading-3 mt-5">
                     Save from anywhere
                   </h2>
                 </div>

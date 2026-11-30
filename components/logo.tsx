@@ -4,9 +4,10 @@ import { Zap } from "lucide-react";
 import { cn } from "@/lib/cn";
 
 /**
- * Brand mark: a lit gradient bolt tile with an ambient cyan glow, next to a
- * high-contrast wordmark. The colour lives in the tile; the type stays clean
- * so the lockup reads at 20px in a header or 40px in a footer.
+ * Brand mark: a bone tile with an ink bolt, next to a tight wordmark and a
+ * one-line descriptor. No gradient, no glow — the tile is the only solid
+ * shape in the header, which is what makes it read as a logo instead of a
+ * button.
  */
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
@@ -17,21 +18,17 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
     >
       <span
         aria-hidden="true"
-        className="relative grid size-9 place-items-center rounded-lg border border-white/20 bg-[linear-gradient(150deg,#22d3ee_0%,#3b82f6_52%,#6366f1_100%)] text-white shadow-[0_10px_28px_-12px_rgba(34,211,238,0.85),inset_0_1px_0_rgba(255,255,255,0.45)] transition-transform duration-200 group-hover:-translate-y-px group-active:scale-95"
+        className="relative grid size-9 place-items-center rounded-lg bg-[var(--text)] text-[var(--bg)] transition-transform duration-200 group-hover:-rotate-3 group-active:scale-95"
       >
         <Zap className="h-[18px] w-[18px]" fill="currentColor" strokeWidth={0} />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-lg bg-gradient-to-b from-white/25 to-transparent opacity-70"
-        />
+        <span className="absolute -right-0.5 -top-0.5 size-1.5 rounded-full bg-[var(--accent)]" />
       </span>
       <span className="flex flex-col leading-none">
         <span className="font-display text-base font-semibold tracking-tightest">
-          LAMP
-          <span className="logo-ink ml-1">TIK</span>
+          LAMP<span className="ml-1 text-[var(--text-2)]">TIK</span>
         </span>
-        <span className="mt-1 hidden font-mono text-xs uppercase tracking-[0.22em] text-[var(--text-3)] sm:block">
-          no watermark
+        <span className="mt-1 hidden text-xs font-medium tracking-[0.16em] text-[var(--text-3)] sm:block">
+          VIDEO DOWNLOADER
         </span>
       </span>
     </Link>

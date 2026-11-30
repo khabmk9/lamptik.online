@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Glyph } from "@/components/glyph";
+import { SpotlightArea } from "@/components/spotlight-area";
 
 import { PlatformIcon } from "@/components/platform-icons";
 import { CREATOR_TOOLS } from "@/lib/creator-tools";
@@ -25,9 +26,7 @@ export function PlatformGrid() {
               <span aria-hidden="true" className="eyebrow-dot" />
               One tool, every platform
             </p>
-            <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-              Every platform. One paste.
-            </h2>
+            <h2 className="heading-3 mt-5">Every platform. One paste.</h2>
           </div>
           <Link
             href="/guides"
@@ -38,7 +37,7 @@ export function PlatformGrid() {
           </Link>
         </div>
 
-        <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <SpotlightArea className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
           {PLATFORM_LIST.map((id) => {
             const config = PLATFORMS[id];
             return (
@@ -106,7 +105,7 @@ export function PlatformGrid() {
               </span>
             </span>
           </Link>
-        </div>
+        </SpotlightArea>
 
         {/* Hub link: the platform cards cover the four main downloaders, but a
             visitor hunting "mp3" or "stories" needs the fifteen task pages. */}

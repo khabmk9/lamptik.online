@@ -178,14 +178,11 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
   return (
     <footer className="relative border-t border-[var(--line)] pt-12">
       <div className="shell pb-8">
-        {/* Closing CTA: one gradient panel, no second competing action. */}
+        {/* Closing CTA: one flat panel, one action, a hairline on top. */}
         <div className="panel relative overflow-hidden p-6 sm:p-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-24 -top-32 size-[420px] rounded-full opacity-80"
-            style={{
-              background: "radial-gradient(closest-side, var(--mesh-b), transparent 72%)",
-            }}
+            className="pointer-events-none absolute inset-x-0 top-0 h-px bg-[var(--line-strong)]"
           />
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">

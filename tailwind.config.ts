@@ -1,10 +1,11 @@
 import type { Config } from "tailwindcss";
 
 /**
- * LAMP TIK design system — "obsidian glass".
- * Deep #050505 canvas, cyan→violet light mesh, translucent glass surfaces,
- * one neon gradient action colour. Type does the hierarchy; colour does the
- * signal. No gradient soup, no decorative chrome.
+ * LAMP TIK design system — "ink & bone".
+ * One warm near-black canvas (#0b0b0b), bone ink (#f4f1ea), one amber signal
+ * (#e9a13b). Flat surfaces, hairlines, a single typeface (Manrope) and
+ * compositor-only motion. Saturation is reserved for the platform the visitor
+ * is actually using (`data-accent`), so the chrome never competes with it.
  */
 const config: Config = {
   darkMode: "class",
@@ -46,8 +47,8 @@ const config: Config = {
       },
       letterSpacing: {
         label: "0.16em",
-        tightest: "-0.045em",
-        headline: "-0.035em",
+        tightest: "-0.05em",
+        headline: "-0.038em",
       },
       // Strict 4-value radius system: lg 8 · xl 12 · 2xl 16 · full.
       // `panel`/`card`/`control` are aliases into that set, never new values.

@@ -71,26 +71,35 @@ const AUDIT = `(() => {
 
   // 2. Reserved creative boxes, and the ratio they promise.
   //
-  // The promise is not simply the --ad-ratio custom property: globals.css
-  // pins every .ad-reserve to 300/250 below 640px, because the mobile
-  // leaderboard→rectangle swap happens after hydration and an unpinned box grew
-  // from ~48px to 325px when it landed (a measured 0.05 CLS). Both halves are
-  // asserted: the declaration must exist, and the box must match whichever
-  // ratio is actually in force at this width.
+  // The promise is two custom properties, not one: a placement declares its
+  // desktop ratio in --ad-ratio and its phone ratio in --ad-ratio-mobile, and
+  // globals.css switches between them at 640px. Both halves are asserted — the
+  // declaration must exist, and the box must match whichever ratio is actually
+  // in force at this width — because a box whose height depends on hydration
+  // moved the page below it (a measured 0.05 CLS when 300/250 landed late).
   const mobilePin = window.matchMedia('(max-width: 639px)').matches;
   const slots = [];
   for (const aside of document.querySelectorAll('[data-ad-slot]')) {
-    const host = aside.querySelector('[data-ad-reserve]');
+    // The reserved box is usually the slot element itself (both attributes sit
+    // on the same node), so a descendant-only lookup would return null and
+    // the audit would measure nothing. Accept either shape.
+    const host = aside.matches('[data-ad-reserve]')
+      ? aside
+      : aside.querySelector('[data-ad-reserve]');
     const box = rectOf(host ?? aside);
-    const ratio = host ? getComputedStyle(host).getPropertyValue('--ad-ratio').trim() : '';
+    const declared = host ? getComputedStyle(host).getPropertyValue('--ad-ratio').trim() : '';
+    const declaredMobile = host
+      ? getComputedStyle(host).getPropertyValue('--ad-ratio-mobile').trim()
+      : '';
+    const ratio = mobilePin ? declaredMobile || declared : declared;
     const parts = /([\\d.]+)\\s*\\/\\s*([\\d.]+)/.exec(ratio);
-    const effective = mobilePin ? [300, 250] : parts ? [Number(parts[1]), Number(parts[2])] : null;
+    const effective = parts ? [Number(parts[1]), Number(parts[2])] : mobilePin ? [300, 250] : null;
     const expected = effective ? Math.round((box.width * effective[1]) / effective[0]) : null;
     slots.push({
       format: aside.getAttribute('data-ad-slot'),
       state: aside.getAttribute('data-ad-state'),
       ratio,
-      expectedFrom: mobilePin ? '300/250 (mobile pin)' : ratio,
+      expectedFrom: mobilePin ? (ratio || '300/250') + ' (phone pin)' : ratio,
       width: Math.round(box.width),
       height: Math.round(box.height),
       expectedHeight: expected,
@@ -108,7 +117,13 @@ const AUDIT = `(() => {
       const style = getComputedStyle(el);
       if (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none') continue;
 
-      el.scrollIntoView({ block: 'center', inline: 'center' });
+      // behavior: 'instant' is not optional: the document sets smooth
+      // scrolling, so a default scrollIntoView starts an animation and returns
+      // immediately, and every sample below is then hit-tested against a
+      // viewport that is still moving (a real cause of false covered-by
+      // reports). Explicit instant scrolling is synchronous, so the rects and
+      // the hit tests share one layout.
+      el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
       const box = rectOf(el);
       if (box.width < 8 || box.height < 8) continue;
 
@@ -125,7 +140,10 @@ const AUDIT = `(() => {
         if (x < 0 || y < 0 || x >= vw || y >= vh) continue;
         tested += 1;
         const hit = document.elementFromPoint(x, y);
-        if (!(hit === el || el.contains(hit))) blockers.add(name(hit));
+        // An ancestor is not a blocker: the sample landed outside the
+        // control's own rounded corner, which hit testing respects. Only a
+        // layer above the control can actually swallow the tap.
+        if (!(hit === el || el.contains(hit) || hit.contains(el))) blockers.add(name(hit));
       }
 
       // Ad boxes are read here, at the same scroll position as the control, so
