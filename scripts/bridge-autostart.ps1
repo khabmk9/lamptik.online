@@ -125,6 +125,19 @@ if ($listening) {
     }
 }
 
+# --- named tunnel service wins ---------------------------------------------
+# When lamptik-bridge is installed as a Windows service (cloudflared service
+# install), the service owns bridge.lamptik.online and starts at boot with no
+# user session. Starting a quick tunnel here would add a second, competing
+# connector and the Netlify publish below would point production at a URL that
+# dies on reboot - so the bridge starts above and everything tunnel-related is
+# skipped.
+$namedService = Get-Service -Name 'cloudflared' -ErrorAction SilentlyContinue
+if ($namedService -and $namedService.StartType -ne 'Disabled') {
+    Log "named tunnel service present ($($namedService.Status)) - quick tunnel and publish skipped"
+    exit 0
+}
+
 # --- quick tunnel ---------------------------------------------------------
 # Cloudflare anycast addresses used for the health probe. The LAN resolver on
 # this network intermittently returns nothing for *.trycloudflare.com (1.1.1.1
