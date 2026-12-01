@@ -109,7 +109,7 @@ export function openPartnerLink(url: string, now = Date.now()): boolean {
 }
 
 /**
- * Automatic trigger from the download click handler, capped.
+ * Automatic trigger from a download or paste click, capped.
  *
  * Called after the file hand-off has been dispatched, so the gesture is still
  * live for the browser's popup blocker and the download is already in flight.

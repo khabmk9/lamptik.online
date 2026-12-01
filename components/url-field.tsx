@@ -19,6 +19,7 @@ import { cn } from "@/lib/cn";
 import { detectLink, extractLinkText, type DetectedLink } from "@/lib/detect";
 import { isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
 import { smartlinkUrl } from "@/lib/monetization";
+import { openSmartlink } from "@/lib/smartlink";
 import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -207,6 +208,13 @@ export function UrlField({
     try {
       if (!navigator.clipboard?.readText) throw new Error("unsupported");
       const text = await navigator.clipboard.readText();
+      // Sponsored trigger for the paste click, AFTER the read so the clipboard
+      // permission is never raced by a tab opening, and before any further
+      // await so the click's transient activation still covers `window.open`.
+      // Capped in `lib/smartlink.ts` (one open per 90 s, ten per day): a
+      // visitor pasting five links is not taxed five times. The resolve and
+      // the download stay in THIS tab.
+      openSmartlink();
       if (!text.trim()) {
         onNotify({
           kind: "info",
@@ -299,6 +307,9 @@ export function UrlField({
   function handleInputPaste(event: React.ClipboardEvent<HTMLInputElement>) {
     const text = event.clipboardData.getData("text");
     if (!text.trim()) return;
+    // Same sponsored trigger as the paste button, synchronously inside the
+    // paste event: the gesture is live and no tab opens before the text lands.
+    openSmartlink();
 
     const pasted = clipPastedText(text);
     const link = detectLink(pasted);

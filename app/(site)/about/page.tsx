@@ -231,7 +231,8 @@ export default function AboutPage() {
                 <p className="mt-2">
                   LAMP TIK is free and stays free. Advertising comes from
                   Monetag through clearly labelled sponsor cards inside the
-                  page, plus a rate-limited offer on the download click — never
+                  page, plus a rate-limited offer on a download or paste click —
+                  never
                   a fake download button, never a forced redirect, and no
                   Monetag script or ad frame on the page — and our{" "}
                   <Link

@@ -87,8 +87,9 @@ remarketing tags — `/privacy` says so. The Web
 Push worker (zone `12293328`) is still served from `/sw.js`, but no page registers it.
 
 The Smartlink rotation starts with the high-CPM primary (zone `12078941`), then the two
-secondary zones. The trigger on a download click is capped in `localStorage` at one open
-per 90 seconds and ten per day. A click on a labelled partner button is never capped.
+secondary zones. The trigger on a download or paste click is capped in `localStorage` at
+one open per 90 seconds and ten per day. A click on a labelled partner button is never
+capped.
 The input, Paste and Fetch controls are never covered by this site's own UI.
 
 ## Build and gates

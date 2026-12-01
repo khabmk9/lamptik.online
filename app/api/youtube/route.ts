@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { bridgeEndpoints } from "@/lib/bridge-urls";
 import { AppError, errorResponse, toAppError } from "@/lib/errors";
 import { assembleYouTubeMedia } from "@/lib/media";
 import { rateLimit } from "@/lib/rate-limit";
@@ -14,10 +15,17 @@ export const maxDuration = 60;
 /**
  * POST /api/youtube — dedicated YouTube resolver.
  *
- * One Innertube request (ANDROID player client) normally answers in ~300 ms
- * with a muxed MP4 + AAC audio + the real duration; the failover engines only
- * run when that client refuses. There is no converter job and therefore no
- * `pending` hand-off any more.
+ * Engine policy — the bridge is mandatory, not optional:
+ *
+ *   YouTube bot-checks Vercel's serverless egress, so every Innertube client
+ *   answers LOGIN_REQUIRED / UNPLAYABLE from this host no matter which player
+ *   version is sent. The deployment's yt-dlp bridge (`YTDLP_BRIDGE_URL`, a
+ *   residential connection behind Cloudflare) is the only engine that can
+ *   extract here. So when a bridge is configured this route resolves through
+ *   it ALONE (`bridgeOnly`) and never falls back to the blocked serverless
+ *   path — a refusal the visitor can act on beats a fallback that cannot
+ *   succeed. Deployments with no bridge configured keep the full engine
+ *   ladder, so the route stays portable.
  *
  * Every upstream refusal (rate limit from YouTube, all engines down, a
  * timeout) answers HTTP 200 with `{ ok: false, error }` on purpose: those are
@@ -70,7 +78,13 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const resolution = await startYouTubeResolution(url, { fresh: force });
+    // Read once per request (cached per isolate in `lib/bridge-urls`): the
+    // presence of a bridge IS the engine policy for this deployment.
+    const bridges = await bridgeEndpoints();
+    const resolution = await startYouTubeResolution(url, {
+      fresh: force,
+      bridgeOnly: bridges.length > 0,
+    });
     const { media, video } = assembleYouTubeMedia(resolution.meta, resolution.streams);
     if (media.platform !== "youtube") {
       return errorResponse(

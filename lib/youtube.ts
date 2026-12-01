@@ -1744,6 +1744,7 @@ async function resolveYouTubeStreams(
   id: string,
   canonicalUrl: string,
   short: boolean,
+  options: { bridgeOnly?: boolean } = {},
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   const [android, ...defined] = INNERTUBE_CLIENTS;
@@ -1819,6 +1820,39 @@ async function resolveYouTubeStreams(
    * it in the SAME tick costs nothing on the fast path (the bridge's own answer
    * is simply ignored when Innertube already won) and removes that failure.
    */
+  // Strict mode: `/api/youtube` asks for it whenever a bridge is configured.
+  // Vercel's serverless egress is bot-checked by YouTube, so the Innertube
+  // caller (and every client behind it) can only answer a refusal there —
+  // routing through it burns the function budget to learn nothing. With this
+  // on, the bridge is not merely first: it is the ONLY extraction engine, and
+  // a failure is reported (after a live/oEmbed verdict) instead of being
+  // papered over by an engine that cannot succeed.
+  const bridgeOnly = options.bridgeOnly === true && bridgePrimary;
+  if (bridgeOnly) {
+    try {
+      return requireStreams(await bridgeOnce());
+    } catch (error) {
+      if (isDefinitiveVideoError(error)) throw error;
+      const live = await detectLiveState(id);
+      if (live === "live") throw new AppError("VIDEO_LIVE", LIVE_NOW_MESSAGE, LIVE_NOW_HINT);
+      if (live === "archive") {
+        throw new AppError("VIDEO_LIVE", LIVE_ARCHIVE_MESSAGE, LIVE_ARCHIVE_HINT);
+      }
+      const isPublic = await isPublicYouTubeVideo(id);
+      if (isPublic === false) {
+        throw new AppError(
+          "VIDEO_NOT_FOUND",
+          "Video Unavailable or Removed — this YouTube link is deleted or private.",
+        );
+      }
+      throw new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "The YouTube bridge did not answer this link.",
+        "The bridge is the only extraction path while it is configured; retry in a moment.",
+      );
+    }
+  }
+
   const bridgePrimaryTask = bridgePrimary ? bridgeOnce() : null;
   void bridgePrimaryTask?.catch(() => undefined);
 
@@ -1978,10 +2012,11 @@ async function resolveYouTubeForRequest(
   id: string,
   canonicalUrl: string,
   short: boolean,
+  options: { bridgeOnly?: boolean } = {},
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   try {
-    const hit = await resolveYouTubeStreams(id, canonicalUrl, short);
+    const hit = await resolveYouTubeStreams(id, canonicalUrl, short, options);
     noteResolve({
       stage: "resolve",
       engine: hit.engine ?? "other",
@@ -2006,7 +2041,16 @@ async function resolveYouTubeForRequest(
 
 export async function startYouTubeResolution(
   rawUrl: string,
-  options: { fresh?: boolean } = {},
+  options: {
+    fresh?: boolean;
+    /**
+     * Resolve through the yt-dlp bridge and nothing else. `/api/youtube` sets
+     * this whenever `YTDLP_BRIDGE_URL` is configured, so a production request
+     * can never be answered by the bot-checked Vercel Innertube path. Ignored
+     * when no bridge is configured, so self-hosted deployments keep working.
+     */
+    bridgeOnly?: boolean;
+  } = {},
 ): Promise<ResolvedYouTubeStart> {
   const parsed = parseYouTubeUrl(rawUrl);
   if (!parsed) {
@@ -2046,7 +2090,9 @@ export async function startYouTubeResolution(
   }
 
   try {
-    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, {
+      bridgeOnly: options.bridgeOnly,
+    });
     const meta = {
       id: hit.id || id,
       title: hit.title || `YouTube video ${id}`,

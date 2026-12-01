@@ -179,7 +179,8 @@ export default function PrivacyPage() {
                   Advertising on this site comes from Monetag, a third-party
                   advertising network, as clearly labelled surfaces: sponsor
                   cards inside the page (&ldquo;Sponsored · Ad&rdquo;) and a
-                  rate-limited partner offer that opens on the download click.
+                  rate-limited partner offer that can open on a download or paste
+                  click.
                 </p>
                 <ul className="mt-3 space-y-2.5">
                   <li className="flex gap-3">
