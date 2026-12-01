@@ -784,7 +784,7 @@ async function innertubePlayer(
           LIVE_ARCHIVE_HINT,
         );
       }
-      throw new AppError("VIDEO_NOT_FOUND", "That YouTube video wasn't found — it may be deleted or private.");
+      throw new AppError("VIDEO_NOT_FOUND", "Video Unavailable or Removed — this YouTube link is deleted or private.");
     }
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
@@ -1405,10 +1405,10 @@ async function noembedMeta(videoId: string, canonicalUrl: string): Promise<TierH
   const response = await fetch(`https://noembed.com/embed?url=${encodeURIComponent(canonicalUrl)}`, {
     headers: { Accept: "application/json", "User-Agent": DESKTOP_UA },
   });
-  if (!response.ok) throw new AppError("VIDEO_NOT_FOUND", "That YouTube video wasn't found — it may be deleted or private.");
+  if (!response.ok) throw new AppError("VIDEO_NOT_FOUND", "Video Unavailable or Removed — this YouTube link is deleted or private.");
   const data = asRecord(await response.json().catch(() => null));
   const title = asString(data?.title);
-  if (!title) throw new AppError("VIDEO_NOT_FOUND", "That YouTube video wasn't found — it may be deleted or private.");
+  if (!title) throw new AppError("VIDEO_NOT_FOUND", "Video Unavailable or Removed — this YouTube link is deleted or private.");
   return {
     id: videoId,
     title: cleanCaption(title, 200),
@@ -1424,10 +1424,10 @@ async function oembedMeta(videoId: string, canonicalUrl: string): Promise<TierHi
     `https://www.youtube.com/oembed?url=${encodeURIComponent(canonicalUrl)}&format=json`,
     { headers: { Accept: "application/json", "User-Agent": DESKTOP_UA } },
   );
-  if (!response.ok) throw new AppError("VIDEO_NOT_FOUND", "That YouTube video wasn't found — it may be deleted or private.");
+  if (!response.ok) throw new AppError("VIDEO_NOT_FOUND", "Video Unavailable or Removed — this YouTube link is deleted or private.");
   const data = asRecord(await response.json().catch(() => null));
   const title = asString(data?.title);
-  if (!title) throw new AppError("VIDEO_NOT_FOUND", "That YouTube video wasn't found — it may be deleted or private.");
+  if (!title) throw new AppError("VIDEO_NOT_FOUND", "Video Unavailable or Removed — this YouTube link is deleted or private.");
   return {
     id: videoId,
     title: cleanCaption(title, 200),

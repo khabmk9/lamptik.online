@@ -962,6 +962,12 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     /** Never repeat the server's internal bot-check line after the rescue
      *  has already failed; give the visitor one clear next action. */
     const finalMessage = (apiError: { code?: string; message?: string } | null): string => {
+      // A removed/private video is not a server problem, so it must never be
+      // dressed up as one: no engine will answer it and "Retry now" only
+      // produces the same red banner again.
+      if (apiError?.code === "VIDEO_NOT_FOUND") {
+        return "Video Unavailable or Removed — this YouTube link is deleted or private.";
+      }
       if (
         isYouTube &&
         (apiError?.code === "PROVIDER_UNAVAILABLE" || apiError?.code === "UPSTREAM_ERROR")
@@ -1188,7 +1194,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           onSubmitUrl={handleGateSubmit}
           // A live stream has no file to retry for; every other failure gets the
           // forced second pass through the engine waterfall.
-          onRetry={failureCode === "VIDEO_LIVE" ? undefined : retryLastResolve}
+          onRetry={
+            failureCode === "VIDEO_LIVE" ||
+            failureCode === "VIDEO_NOT_FOUND" ||
+            failureCode === "VIDEO_PRIVATE"
+              ? undefined
+              : retryLastResolve
+          }
           onNotify={notify}
           copy={t}
         />
