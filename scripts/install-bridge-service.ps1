@@ -11,7 +11,8 @@
 # A Windows service cannot point straight at python.exe (the SCM wants a process
 # that answers its control handler), so the interpreter is wrapped by WinSW - a
 # small .NET wrapper that reads the XML config sitting next to its own exe. The
-# wrapper is downloaded once into .scratch (gitignored) and reused.
+# wrapper is downloaded once into scripts\bridge-service (gitignored as a whole,
+# because the config beside it carries BRIDGE_SECRET) and reused.
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-bridge-service.ps1
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-bridge-service.ps1 -Uninstall
@@ -19,10 +20,11 @@
 # Needs an elevated shell: installing a service writes to the service database.
 # Idempotent: re-running rewrites the config and restarts the service.
 #
-# The service points at .scratch\lamptik-bridge.exe and its .xml beside it, so
-# clearing .scratch while the service is installed leaves it unable to start:
-# re-run this script to restore both (it reuses a wrapper it finds there and
-# only downloads when one is missing).
+# Everything the service needs at runtime - the wrapper exe, its XML config and
+# the live logs - lives in scripts\bridge-service, not in the throwaway .scratch:
+# a cleared scratch directory must never leave an installed service unstartable.
+# Deleting scripts\bridge-service does, and re-running this script restores it
+# (it only downloads a wrapper that is missing).
 
 param(
     [switch]$Uninstall
@@ -32,19 +34,22 @@ $ErrorActionPreference = "Continue"
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 $root = Split-Path -Parent $PSScriptRoot
+# Service runtime state sits beside the scripts; .scratch is still searched for
+# the bridge's virtualenv below.
+$serviceDir = Join-Path $PSScriptRoot "bridge-service"
+$logFile = Join-Path $serviceDir "bridge-service-install.log"
 $scratch = Join-Path $root ".scratch"
-$logFile = Join-Path $scratch "bridge-service-install.log"
 $serviceName = "lamptik-bridge"
 $displayName = "LampTik yt-dlp bridge"
 $port = 7860
 $appDir = Join-Path $root "bridge"
 # WinSW resolves its config by matching the exe name, so both share a base name.
-$wrapper = Join-Path $scratch "$serviceName.exe"
-$configPath = Join-Path $scratch "$serviceName.xml"
-$runLogs = Join-Path $scratch "bridge-service"
+$wrapper = Join-Path $serviceDir "$serviceName.exe"
+$configPath = Join-Path $serviceDir "$serviceName.xml"
+$runLogs = $serviceDir
 $winswUrl = "https://github.com/winsw/winsw/releases/download/v2.14.2/WinSW-x64.exe"
 
-if (-not (Test-Path $scratch)) { New-Item -ItemType Directory -Path $scratch | Out-Null }
+if (-not (Test-Path $serviceDir)) { New-Item -ItemType Directory -Path $serviceDir | Out-Null }
 
 function Log([string]$message) {
     $line = "{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $message

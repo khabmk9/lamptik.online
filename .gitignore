@@ -16,6 +16,12 @@ next-env.d.ts
 *.pem
 .scratch/
 
+# bridge service + watchdog runtime state: the WinSW wrapper, the XML config
+# that carries BRIDGE_SECRET, the live logs and the watchdog state file. All
+# generated on this machine by scripts/install-bridge-service.ps1 and
+# scripts/bridge-watchdog.ps1 — never source, never committed.
+/scripts/bridge-service/
+
 # debug
 npm-debug.log*
 yarn-debug.log*

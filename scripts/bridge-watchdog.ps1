@@ -7,10 +7,20 @@
 #            (cloudflared_tunnel_ha_connections on 127.0.0.1:20241)
 #   public   https://bridge.lamptik.online/health   what a visitor actually gets
 #
-# A failing run raises a desktop toast (WinRT, no module to install) and writes
-# a line to .scratch\bridge-watchdog.log. State lives in
-# .scratch\bridge-watchdog-state.json so a long outage reminds you every 30
-# minutes instead of every run, and recovery is announced once.
+# A failing run raises a desktop toast (WinRT, no module to install) and posts
+# the same message to the phone channel configured in .env.local (ntfy, Discord,
+# Slack or Telegram). A line goes to scripts\bridge-service\bridge-watchdog.log
+# and state lives in scripts\bridge-service\bridge-watchdog-state.json, so a
+# long outage reminds you every 30 minutes instead of every run, and recovery is
+# announced once.
+#
+# A toast dies with the machine, so an off-machine channel matters:
+#   BRIDGE_ALERT_WEBHOOK   ntfy topic URL, Discord/Slack webhook, or any URL
+#                          that accepts a POST - alert arrives on the phone
+#   TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID   Telegram instead, or as well
+#   BRIDGE_HEARTBEAT_URL   Healthchecks-style ping URL; every run pings it, so
+#                          a PC that is off or offline stops pinging and the
+#                          service raises the alarm from outside the house
 #
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bridge-watchdog.ps1 -Install
 #   powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bridge-watchdog.ps1
@@ -34,9 +44,11 @@ param(
 $ErrorActionPreference = "Continue"
 
 $root = Split-Path -Parent $PSScriptRoot
-$scratch = Join-Path $root ".scratch"
-$logFile = Join-Path $scratch "bridge-watchdog.log"
-$stateFile = Join-Path $scratch "bridge-watchdog-state.json"
+# Beside the scripts (gitignored), never in the throwaway .scratch: the log is
+# the outage history, and clearing scratch would erase it.
+$runtimeDir = Join-Path $PSScriptRoot "bridge-service"
+$logFile = Join-Path $runtimeDir "bridge-watchdog.log"
+$stateFile = Join-Path $runtimeDir "bridge-watchdog-state.json"
 $taskName = "lamptik-bridge-watchdog"
 $taskIntervalMinutes = 2
 $remindMinutes = 30
@@ -51,7 +63,29 @@ $pinnedEdges = @("104.16.231.132", "104.16.232.132")
 # the one identifier every Windows 10/11 box already has.
 $toastAppId = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\WindowsPowerShell\v1.0\powershell.exe'
 
-if (-not (Test-Path $scratch)) { New-Item -ItemType Directory -Path $scratch | Out-Null }
+if (-not (Test-Path $runtimeDir)) { New-Item -ItemType Directory -Path $runtimeDir | Out-Null }
+
+# --- alert channels -------------------------------------------------------
+# The scheduled task runs as you, so it can read the gitignored .env.local that
+# the site and the bridge installer use. Missing values simply disable a
+# channel; nothing here is ever printed.
+function Read-EnvLocal {
+    $values = @{}
+    $envFile = Join-Path $root ".env.local"
+    if (-not (Test-Path $envFile)) { return $values }
+    foreach ($line in Get-Content -Path $envFile -Encoding utf8) {
+        if ($line -match '^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$') {
+            $values[$Matches[1]] = $Matches[2].Trim().Trim('"').Trim("'")
+        }
+    }
+    return $values
+}
+
+$envLocal = Read-EnvLocal
+$alertWebhook = if ($envLocal["BRIDGE_ALERT_WEBHOOK"]) { [string]$envLocal["BRIDGE_ALERT_WEBHOOK"] } else { "" }
+$telegramToken = if ($envLocal["TELEGRAM_BOT_TOKEN"]) { [string]$envLocal["TELEGRAM_BOT_TOKEN"] } else { "" }
+$telegramChat = if ($envLocal["TELEGRAM_CHAT_ID"]) { [string]$envLocal["TELEGRAM_CHAT_ID"] } else { "" }
+$heartbeatUrl = if ($envLocal["BRIDGE_HEARTBEAT_URL"]) { [string]$envLocal["BRIDGE_HEARTBEAT_URL"] } else { "" }
 
 function Log([string]$message) {
     $line = "{0}  {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $message
@@ -82,8 +116,67 @@ function Show-Toast([string]$title, [string]$body) {
     }
 }
 
-# 200 from curl, with a pinned-edge retry for the public host. `curl -o NUL`
-# keeps the body out of the way; only the status code matters.
+# The off-machine half: the same warning, to whatever phone channel is
+# configured. A channel that fails is logged and never stops the check - one
+# dead notifier must not hide the other.
+function Send-Alert([string]$title, [string]$body) {
+    $message = "{0}: {1}" -f $title, $body
+    $delivered = @()
+    $curl = Join-Path $env:SystemRoot "System32\curl.exe"
+
+    if ($telegramToken -and $telegramChat) {
+        try {
+            $payload = @{ chat_id = $telegramChat; text = $message } | ConvertTo-Json -Compress
+            Invoke-RestMethod -Uri ("https://api.telegram.org/bot{0}/sendMessage" -f $telegramToken) `
+                -Method Post -ContentType "application/json; charset=utf-8" `
+                -Body ([Text.Encoding]::UTF8.GetBytes($payload)) -TimeoutSec 15 | Out-Null
+            $delivered += "telegram"
+        } catch {
+            Log "WARN telegram alert failed: $($_.Exception.Message)"
+        }
+    }
+
+    if ($alertWebhook) {
+        try {
+            if ($alertWebhook -match "discord(app)?\.com/api/webhooks") {
+                $payload = @{ content = $message } | ConvertTo-Json -Compress
+                & $curl -s -m 15 -X POST -H "Content-Type: application/json" -d $payload $alertWebhook | Out-Null
+            } elseif ($alertWebhook -match "hooks\.slack\.com") {
+                $payload = @{ text = $message } | ConvertTo-Json -Compress
+                & $curl -s -m 15 -X POST -H "Content-Type: application/json" -d $payload $alertWebhook | Out-Null
+            } else {
+                # ntfy and any plain endpoint: the body is the message, the
+                # title and priority ride in headers.
+                & $curl -s -m 15 -X POST -H "Title: $title" -H "Priority: high" -H "Tags: warning" `
+                    -d $body $alertWebhook | Out-Null
+            }
+            if ($LASTEXITCODE -ne 0) { throw "the endpoint answered curl exit $LASTEXITCODE" }
+            $delivered += "webhook"
+        } catch {
+            Log "WARN webhook alert failed: $($_.Exception.Message)"
+        }
+    }
+
+    if ($delivered.Count -gt 0) { Log "alert sent via $($delivered -join '+')" }
+    return ($delivered.Count -gt 0)
+}
+
+# Dead-man's switch: a Healthchecks-style check expects a ping every run. When
+# the PC is off or the line is down there is no ping, and the service - which
+# lives outside this house - is what tells you. `/fail` reports a problem
+# immediately instead of waiting for the grace time to expire.
+function Send-Heartbeat([bool]$healthy) {
+    if (-not $heartbeatUrl) { return }
+    $uri = $heartbeatUrl.TrimEnd('/')
+    if (-not $healthy) { $uri = "$uri/fail" }
+    try {
+        Invoke-WebRequest -Uri $uri -UseBasicParsing -TimeoutSec 10 | Out-Null
+    } catch {
+        Log "WARN heartbeat ping failed: $($_.Exception.Message)"
+    }
+}
+
+# 200 from curl, with a pinned-edge retry for the public host.
 function Test-Url([string]$uri, [string]$pinHost = $null) {
     $curl = Join-Path $env:SystemRoot "System32\curl.exe"
     if (-not (Test-Path $curl)) {
@@ -246,7 +339,14 @@ if ($status -eq "down") {
         $body = ($problems -join "; ")
         if ($previous -eq "down") { $body = "down for $(Format-Duration ($now - $since).TotalMinutes) - $body" }
         Show-Toast $title $body
-        if (-not $NoToast) { $state.lastNotify = $now.ToString("o") }
+        if ($NoToast) {
+            # -NoToast is the test switch: log only, so a simulated outage can
+            # never page the phone.
+            Log "alert suppressed (-NoToast): $title - $body"
+        } else {
+            Send-Alert $title $body | Out-Null
+            $state.lastNotify = $now.ToString("o")
+        }
     }
 
     Log ("DOWN   {0}  [{1}]" -f ($problems -join "; "), $summary)
@@ -257,6 +357,7 @@ if ($status -eq "down") {
         $since = Get-Stamp $state.since
         $duration = if ($since) { Format-Duration ($now - $since).TotalMinutes } else { "a while" }
         Show-Toast "LampTik bridge recovered" "answering again after $duration"
+        if (-not $NoToast) { Send-Alert "LampTik bridge recovered" "answering again after $duration" | Out-Null }
         Log ("UP     recovered after {0}  [{1}]" -f $duration, $summary)
         $state.since = $null
         $state.lastNotify = $null
@@ -271,6 +372,7 @@ if ($status -eq "down") {
 }
 
 Write-State $state
+Send-Heartbeat ($status -eq "ok")
 
 if ($Install) {
     if ($status -eq "ok") {
