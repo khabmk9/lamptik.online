@@ -1109,9 +1109,13 @@ async function bridgeAndroidResolve(
   canonicalUrl: string,
   short: boolean,
 ): Promise<TierHit> {
-  if (!(await bridgeHealthy())) {
-    throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp bridge is not reachable.");
-  }
+  // No `/health` gate in front of the primary engine. The probe is a separate
+  // round trip through Cloudflare (measured 3.6-3.7 s on a cold tunnel) and a
+  // 4 s deadline loses that race often enough to answer "bridge is not
+  // reachable" for a bridge that is awake — which then skipped the only engine
+  // that survives YouTube's datacenter bot-check and surfaced as a provider
+  // refusal. The POST is the probe: a dead tunnel answers an opaque edge 502
+  // in ~1 s and `bridgeExtract` already earns exactly one retry for it.
   return ytdlpAndroidResolve(videoId, canonicalUrl, short);
 }
 
@@ -1539,7 +1543,15 @@ const YT_CACHE_MAX_ENTRIES = 250;
 interface CachedYouTubeHit {
   expiresAt: number;
   meta: { id: string; title: string; author: string; duration: number; thumbnail: string | null };
-  streams: { video: string | null; videoSd: string | null; audio: string | null };
+  streams: {
+    video: string | null;
+    videoSd: string | null;
+    audio: string | null;
+    /** Container of `audio`, so a cached card still labels the button right. */
+    audioFormat: "m4a" | "mp3" | null;
+    /** Bridge MP3 handle — cached too, or a second resolve loses the MP3 button. */
+    audioEncoded: string | null;
+  };
 }
 
 const resolvedYouTubeCache = new Map<string, CachedYouTubeHit>();
@@ -1572,11 +1584,18 @@ export function getCachedYouTubeHit(videoId: string): CachedYouTubeHit | null {
 export function rememberYouTubeStreams(
   videoId: string,
   meta: { id: string; title: string; author: string; duration: number; thumbnail: string | null },
-  streams: { video: string | null; videoSd?: string | null; audio: string | null },
+  streams: {
+    video: string | null;
+    videoSd?: string | null;
+    audio: string | null;
+    audioFormat?: "m4a" | "mp3" | null;
+    audioEncoded?: string | null;
+  },
 ): void {
   const video = cacheableStreamUrl(streams.video);
   const videoSd = cacheableStreamUrl(streams.videoSd);
   const audio = cacheableStreamUrl(streams.audio);
+  const audioEncoded = cacheableStreamUrl(streams.audioEncoded);
   if (!video && !audio) return; // googlevideo-only resolve — nothing shareable
 
   const previous = getCachedYouTubeHit(videoId);
@@ -1598,6 +1617,9 @@ export function rememberYouTubeStreams(
       video: video ?? previous?.streams.video ?? null,
       videoSd: videoSd ?? previous?.streams.videoSd ?? null,
       audio: audio ?? previous?.streams.audio ?? null,
+      audioFormat:
+        (audio ? streams.audioFormat ?? null : null) ?? previous?.streams.audioFormat ?? null,
+      audioEncoded: audioEncoded ?? previous?.streams.audioEncoded ?? null,
     },
   });
   while (resolvedYouTubeCache.size > YT_CACHE_MAX_ENTRIES) {
@@ -1711,16 +1733,6 @@ const RESOLVE_BUDGET_MS = 30_000;
 const EXTERNAL_TIMEOUT_MS = 8_000;
 
 /**
- * How long Tier 1 runs before the configured bridge is also asked.
- *
- * The primary Innertube client answers in ~300 ms when it answers at all, so
- * a short head start means the common resolve still finishes without spawning
- * yt-dlp, while a bot-checked one gets the bridge started ~2 s earlier than
- * waiting out the full `PRIMARY_BUDGET_MS` and the failover queue.
- */
-const BRIDGE_HEAD_START_MS = 600;
-
-/**
  * Tier 1 — ANDROID Innertube. This is the engine that actually works from a
  * datacenter IP in 2026: it answers itag 18 (progressive MP4 with audio), the
  * AAC ladder for the MP3 button and a real `lengthSeconds` in ~300 ms. Every
@@ -1766,15 +1778,20 @@ async function resolveYouTubeStreams(
    * The bridge, started at most ONCE per resolve.
    *
    * This is the fast path the failover order could not express: when the
-   * tunnel is configured and healthy it is the strongest engine left, so it is
-   * raced against Tier 1 instead of waiting for the primary client's deadline
-   * and the public Piped/Invidious racers. `BRIDGE_HEAD_START_MS` keeps the
-   * common case cheap — a ~300 ms Innertube win clears the timer below and
-   * never spawns yt-dlp at all.
+   * tunnel is configured it is the strongest engine available, so it races the
+   * primary Innertube client from the same tick instead of waiting for that
+   * client's deadline and the public Piped/Invidious racers. A ~300 ms
+   * Innertube win simply wins the race; the bridge's late answer is discarded.
    *
    * `bridgeOnce` memoizes the promise so the later failover race joins the
    * SAME extraction rather than paying for a second yt-dlp run.
    */
+  // The bridge chain may live in the runtime store, so it is read BEFORE any
+  // engine starts: a configured bridge has to be the first request of the
+  // resolve, not something queued behind a configuration lookup.
+  const bridges = await bridgeEndpoints();
+  const bridgePrimary = bridges.length > 0;
+
   let bridgeTask: Promise<TierHit> | null = null;
   const bridgeOnce = (): Promise<TierHit> => {
     if (!bridgeTask) {
@@ -1790,38 +1807,34 @@ async function resolveYouTubeStreams(
     return bridgeTask;
   };
 
+  /**
+   * A configured yt-dlp bridge is the MANDATORY primary engine.
+   *
+   * It used to start 600 ms late so the ~300 ms Innertube win on an unblocked
+   * network stayed cheap. That head start is exactly what this
+   * deployment cannot afford: on a bot-checked datacenter IP Innertube answers
+   * LOGIN_REQUIRED/UNPLAYABLE, and by the time the bridge joined it had lost
+   * most of the function budget — the resolve then reported "YouTube is
+   * limiting downloads" for a video the bridge extracts in a second. Starting
+   * it in the SAME tick costs nothing on the fast path (the bridge's own answer
+   * is simply ignored when Innertube already won) and removes that failure.
+   */
+  const bridgePrimaryTask = bridgePrimary ? bridgeOnce() : null;
+  void bridgePrimaryTask?.catch(() => undefined);
+
   const primaryTask = traced(
     android.name,
     withDeadline(innertubePlayer(id, android), PRIMARY_BUDGET_MS, android.name),
   );
-
-  // The chain may have to be read from the runtime store; keep Tier 1's
-  // rejection handled while that read is in flight, because the race below
-  // only attaches its own handler once the list is known.
   void primaryTask.catch(() => undefined);
-  const bridges = await bridgeEndpoints();
-
-  let bridgeTimer: ReturnType<typeof setTimeout> | null = null;
-  const earlyBridge =
-    bridges.length > 0
-      ? new Promise<TierHit>((resolve, reject) => {
-          bridgeTimer = setTimeout(() => {
-            bridgeOnce().then(resolve, reject);
-          }, BRIDGE_HEAD_START_MS);
-          (bridgeTimer as unknown as { unref?: () => void }).unref?.();
-        })
-      : null;
 
   try {
-    const winner = earlyBridge
-      ? await firstDefinitiveHit(primaryTask, earlyBridge)
+    const winner = bridgePrimaryTask
+      ? await firstDefinitiveHit(bridgePrimaryTask, primaryTask)
       : await primaryTask;
-    // Tier 1 answered first: do not spend a yt-dlp extraction nobody needs.
-    if (bridgeTimer) clearTimeout(bridgeTimer);
     const primary = requireStreams(winner);
     return await withBridgeAudio(primary, canonicalUrl, RESOLVE_BUDGET_MS - (Date.now() - startedAt));
   } catch (error) {
-    if (bridgeTimer) clearTimeout(bridgeTimer);
     // A private / deleted / livestream answer is definitive — never retried.
     if (isDefinitiveVideoError(error)) throw error;
   }
@@ -1853,12 +1866,19 @@ async function resolveYouTubeStreams(
       "youtube:watch-page",
       withDeadline(watchPageStreams(id), EXTERNAL_TIMEOUT_MS, "youtube:watch-page"),
     ),
-    ...fallbacks.map((client) =>
-      traced(
-        client.name,
-        withDeadline(innertubePlayer(id, client), EXTERNAL_TIMEOUT_MS, client.name),
-      ),
-    ),
+    // With a bridge configured, the Innertube ladder IS the blocked fallback
+    // this deployment is bypassing: every one of these clients answers
+    // LOGIN_REQUIRED / UNPLAYABLE to a datacenter IP, so racing eight of them
+    // only fills the log with refusals and can win nothing. They stay in play
+    // when no bridge is configured (self-hosted / local-binary deployments).
+    ...(bridgePrimary
+      ? []
+      : fallbacks.map((client) =>
+          traced(
+            client.name,
+            withDeadline(innertubePlayer(id, client), EXTERNAL_TIMEOUT_MS, client.name),
+          ),
+        )),
     traced(
       "youtube:ytdl-core",
       withDeadline(ytdlCoreResolve(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:ytdl-core"),
@@ -1916,6 +1936,20 @@ async function resolveYouTubeStreams(
     }
     if (live === "archive") {
       throw new AppError("VIDEO_LIVE", LIVE_ARCHIVE_MESSAGE, LIVE_ARCHIVE_HINT);
+    }
+    // A deleted / private video must not end up described as "the network is
+    // limited". Every engine's own verdict can lose to a deadline — the oEmbed
+    // proof is a second round trip inside Tier 1's 2.5 s window, and the
+    // failover lanes that used to re-ask it are now skipped when a bridge is
+    // configured. So ask the one allowlisted probe that answers a verdict
+    // directly, after the live check (a broadcast answers "not public" too).
+    // Only a DEFINITE not-public answer becomes a verdict here.
+    const isPublic = await isPublicYouTubeVideo(id);
+    if (isPublic === false) {
+      throw new AppError(
+        "VIDEO_NOT_FOUND",
+        "Video Unavailable or Removed — this YouTube link is deleted or private.",
+      );
     }
     // Every engine failed for a reason that is NOT the video (bot-checked
     // datacenter IP, mirror timeout). Surface one stable, user-safe message
@@ -2000,7 +2034,13 @@ export async function startYouTubeResolution(
         duration: cached.meta.duration,
         thumbnail: cached.meta.thumbnail ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
       },
-      streams: { video: cached.streams.video, videoSd: cached.streams.videoSd, audio: cached.streams.audio },
+      streams: {
+        video: cached.streams.video,
+        videoSd: cached.streams.videoSd,
+        audio: cached.streams.audio,
+        audioFormat: cached.streams.audioFormat,
+        audioEncoded: cached.streams.audioEncoded,
+      },
       jobs: [],
     };
   }
