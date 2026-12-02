@@ -30,7 +30,7 @@ export default function AboutPage() {
         "@type": "AboutPage",
         name: "About LAMP TIK",
         url: `${siteUrl}/about`,
-        dateModified: "2026-11-27",
+        dateModified: "2026-12-02",
         about: { "@id": `${siteUrl}/#organization` },
       },
       // The page is also a long-form story, which Ahrefs' classifier reads as
@@ -40,7 +40,7 @@ export default function AboutPage() {
         headline: "About LAMP TIK — a free downloader, not a store",
         description:
           "What LampTik is, what it explicitly is not, how the resolver works, and why the site stores nothing about your downloads.",
-        updatedAt: "2026-11-27",
+        updatedAt: "2026-12-02",
       }),
     ],
   };
@@ -74,7 +74,7 @@ export default function AboutPage() {
               About LAMP TIK
             </h1>
             <p className="mt-3 text-sm text-[var(--text-3)]">
-              Last updated: November 27, 2026
+              Last updated: December 2, 2026
             </p>
 
             <div className="mt-10 space-y-9 text-base leading-relaxed text-[var(--text-2)]">
@@ -232,10 +232,8 @@ export default function AboutPage() {
                   LAMP TIK is free and stays free. Advertising comes from
                   Monetag through clearly labelled sponsor cards inside the
                   page, plus a rate-limited offer on a download or paste click —
-                  never
-                  a fake download button, never a forced redirect, and the only
-                  ad script is a Monetag banner that lives inside a fixed-size
-                  frame in the page body — and our{" "}
+                  never a fake download button and never a forced redirect — and
+                  our{" "}
                   <Link
                     href="/privacy"
                     className="text-[var(--accent-text)] underline underline-offset-4"

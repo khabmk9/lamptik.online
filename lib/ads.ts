@@ -1,7 +1,7 @@
 /**
  * Non-AdSense advertising configuration.
  *
- * Ad delivery is the Monetag Smartlink and the in-page banner in
+ * Ad delivery is the Monetag Smartlink behind the house cards (no ad script) in
  * `lib/monetization.ts`; the push stack is still unregistered, so there is
  * nothing to configure. This module only holds the
  * small bits of static config the crawler files need — plus `ads.txt`, which

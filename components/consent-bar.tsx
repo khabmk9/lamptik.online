@@ -80,8 +80,8 @@ export function ConsentBar() {
           </p>
           <p className="hidden text-sm leading-relaxed text-[var(--text-2)] sm:block">
             <span className="micro mr-1.5 text-xs text-[var(--text-3)]">Privacy</span>
-            Ads are labelled Monetag sponsor links, one in-page banner, and a
-            partner tab that can open on a tap you make. Accept to allow
+            Ads are labelled Monetag sponsor links and a partner tab that can
+            open on a tap you make. Accept to allow
             analytics cookies; decline keeps the site cookieless. Stored on this
             device.{" "}
             <Link

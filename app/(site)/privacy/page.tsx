@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         "@type": "WebPage",
         name: "Privacy Policy — LAMP TIK",
         url: `${siteUrl}/privacy`,
-        dateModified: "2026-11-27",
+        dateModified: "2026-12-02",
       },
       // Legal pages are long-form documents; Ahrefs' article classifier can
       // treat them as articles, so they carry a complete Article node too.
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         headline: "LAMP TIK privacy policy",
         description:
           "What LAMP TIK processes, why it stores almost nothing, how analytics and advertising consent work, and the rights EEA and UK visitors have.",
-        updatedAt: "2026-11-27",
+        updatedAt: "2026-12-02",
       }),
     ],
   };
@@ -109,12 +109,10 @@ export default function PrivacyPage() {
                   or your IP. The only data stored about you lives in your own
                   browser (theme and privacy choices). Our own advertising is a
                   set of clearly labelled Monetag surfaces: sponsor cards and a
-                  rate-limited partner link, plus one Monetag banner tag that
-                  runs only inside a fixed-size frame in the page body. That
-                  frame is a request to Monetag&apos;s servers, which may set
-                  their own cookie; this site writes no advertising cookie of
-                  its own, and a partner page you choose to open follows its own
-                  policy. Google Analytics 4 and Ahrefs load on every visit;
+                  rate-limited partner link. The cards are ordinary links, so
+                  Monetag only sees a request when you choose to open a partner
+                  page, and that page follows its own policy; this site writes
+                  no advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
                   pressing Accept also starts a Google Tag Manager container,
                   which carries Clarity and can carry advertising tags. All of
                   them are listed below.
@@ -181,9 +179,8 @@ export default function PrivacyPage() {
                 <p className="mt-2">
                   Advertising on this site comes from Monetag, a third-party
                   advertising network, as clearly labelled surfaces: sponsor
-                  cards inside the page (&ldquo;Sponsored · Ad&rdquo;), an
-                  in-page banner that renders inside a fixed-size frame in the
-                  page body, and a rate-limited partner offer that can open in a
+                  cards inside the page (&ldquo;Sponsored · Ad&rdquo;) and a
+                  rate-limited partner offer that can open in a
                   background tab — on the first interaction of a visit, and on a
                   paste, submit or download click (at most one per 90 seconds and
                   ten per day). A started download is handed to the browser
@@ -194,14 +191,12 @@ export default function PrivacyPage() {
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">One ad tag, and no advertising cookie of ours.</strong>{" "}
-                      The sponsor cards are ordinary links. The banner is the
-                      only ad script: it loads from Monetag after the page has
-                      painted, inside a frame whose size is fixed before it
-                      arrives, so it can neither move the layout nor cover the
-                      tool, and blocking it does not affect a download. Monetag
-                      receives the page address and may set its own cookie or
-                      identifier for frequency capping and fraud detection; this
+                      <strong className="text-[var(--text)]">No ad script, and no advertising cookie of ours.</strong>{" "}
+                      The sponsor cards are ordinary links: nothing third-party
+                      is mounted on the page, so blocking cookies or scripts
+                      does not affect a download. Monetag receives information
+                      only when you open a partner page, and may set its own
+                      cookie or identifier there under its own policy; this
                       site writes none and cannot read it. The
                       Monetag Web Push worker is served at <code className="text-[var(--text)]">/sw.js</code>{" "}
                       but no page registers it, so it never runs. Your Accept
@@ -284,10 +279,10 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">Advertising cookies: none written by this site.</strong>{" "}
-                      The sponsor cards are links, and the in-page banner frame
-                      is a request to Monetag, which may set its own cookie or
-                      identifier under its own policy; this site writes no
-                      advertising cookie and cannot read Monetag&apos;s. The
+                      The sponsor cards are links; Monetag may set its own cookie
+                      or identifier only after you follow one to its page, under
+                      its own policy; this site writes no advertising cookie and
+                      cannot read Monetag&apos;s. The
                       sponsor cards are links: cookies only enter the picture
                       if you follow one to Monetag&apos;s page, and that
                       page&apos;s own policy governs them from then on. The Google Tag Manager
@@ -312,8 +307,8 @@ export default function PrivacyPage() {
                       <code className="text-[var(--text)]">_clck</code> and{" "}
                       <code className="text-[var(--text)]">_clsk</code> cookies.
                       There is no fingerprinting and no tracking
-                      pixel beyond these tags and the banner frame described
-                      above; the sponsor cards themselves are links.
+                      pixel beyond these tags; the sponsor cards themselves are
+                      links.
                     </span>
                   </li>
                 </ul>

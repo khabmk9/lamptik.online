@@ -14,14 +14,14 @@
  *   no side rails.
  *
  * Current stack (2026-12-02): the Direct Link/Smartlink rotation below, the
- * in-page banner in `bannerZone` (mounted by `VisualAdSlot` inside a reserved
- * frame, after first paint), and the Web Push service worker at `/sw.js` (zone
- * 12293328). The Monetag MultiTag (zone 312113) stays removed: its 105 KB
+ * house partner cards in `VisualAdSlot` (Smartlink anchors inside reserved
+ * frames, no third-party script), and the Web Push service worker at `/sw.js`
+ * (zone 12293328). The Monetag MultiTag (zone 312113) stays removed: its 105 KB
  * loader ran on every visit and its ad hosts (`quge5.com`, `6opo.com`, and the
  * `ekhay.com` vignette the zone injected) competed with first paint and froze
- * the UI on mobile while a creative hung. The banner is the one ad script left,
- * and it is mounted inside a box whose size is fixed before the request, so a
- * blocked, slow or hung creative cannot move the page or cover the tool.
+ * the UI on mobile while a creative hung. No ad script is mounted at all;
+ * Monetag's only "banner" format is In-Page Push, a self-placed notification,
+ * so the reserved frames carry only the house cards.
  *
  * Design rules (non-negotiable):
  *   1. The download is never delayed by an ad. The Smartlink opens alongside
