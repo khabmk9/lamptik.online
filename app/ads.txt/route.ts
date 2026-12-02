@@ -30,11 +30,13 @@ const EZOIC_ADS_TXT_URL = "https://srv.adstxtmanager.com/19390/lamptik.online";
 const CONTENT_TYPE = "text/plain; charset=utf-8";
 
 /**
- * A day, expressed once. The upstream read is uncached so a not-yet-generated
- * file (Ezoic's `404`) is never remembered for 24 hours — the moment the
- * manager starts serving records, the next request publishes them. The day of
- * caching lives in the `s-maxage` below, where it also survives the cold starts
- * a serverless runtime would otherwise pay for.
+ * A day, expressed once: the fetch below asks Next to keep Ezoic's file for
+ * this long, and the `200` response is cached at the edge for the same period,
+ * so a buyer's crawl is served from cache and a partner change reaches every
+ * edge within a day. Next stores a fetch only when it answered `200`, which is
+ * the behaviour this file needs: a not-yet-generated `404` is retried on the
+ * next request instead of being remembered for 24 hours, while a real file is
+ * read from the manager at most once a day.
  */
 const ONE_DAY_SECONDS = 86_400;
 
@@ -42,7 +44,7 @@ async function fetchEzoicRecords(): Promise<string[]> {
   try {
     const response = await fetch(EZOIC_ADS_TXT_URL, {
       headers: { accept: "text/plain" },
-      cache: "no-store",
+      next: { revalidate: ONE_DAY_SECONDS },
     });
 
     if (!response.ok) return [];
