@@ -179,7 +179,7 @@ const nextConfig: NextConfig = {
         // response that served it, and Monetag's worker importScripts from
         // 5gvci.com. The page policy would block that import and the worker
         // would fail to install with a bare "evaluation failed" error.
-        source: "/((?!api/|sw\\.js$).*)",
+        source: "/((?!api/|ads\\.txt$|sw\\.js$).*)",
         headers: [
           // Content Security Policy — permissive on ad-carrying directives
           // (see the module header), strict everywhere else. 'unsafe-inline'
@@ -284,6 +284,15 @@ const nextConfig: NextConfig = {
             value: "max-age=63072000; includeSubDomains; preload",
           },
         ],
+      },
+      {
+        // `ads.txt` is a machine-read declaration, not a page: none of the
+        // document hardening above applies, and its own day-long `s-maxage`
+        // must survive (the blanket rule's `max-age=0, must-revalidate` would
+        // override it and make every ad buyer's crawl a cold read). Only the
+        // anti-sniffing header is kept.
+        source: "/ads.txt",
+        headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
       },
       {
         // Hashed build assets: safe to cache forever. This was the mobile

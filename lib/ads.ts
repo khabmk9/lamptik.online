@@ -36,8 +36,13 @@ export const adsContactEmail =
  *
  * Empty when unset — `/ads.txt` then answers 404 rather than advertising a
  * publisher we do not run.
+ *
+ * Exported because the route applies the same validation to the file Ezoic's
+ * ads.txt manager serves: a manager that has not generated the domain's file
+ * yet answers with an empty body, and that must not be published as a valid
+ * declaration.
  */
-function parseAdsTxt(raw: string): string[] {
+export function parseAdsTxt(raw: string): string[] {
   const cleaned = raw
     .split(/[;\n\r]+/)
     .map((line) => line.replace(/\s+/g, " ").trim())
