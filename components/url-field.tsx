@@ -117,9 +117,10 @@ export function UrlField({
   // A page can arrive with a link already chosen (the playlist browser) —
   // it is shown, not submitted: the visitor keeps the final click.
   const [input, setInput] = useState(seed.value);
-  const [isPasting, setIsPasting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
+  /** The "press Ctrl+V" hint is shown once per mount, not on every tap. */
+  const pasteHintShownRef = useRef(false);
 
 
   /**
@@ -135,8 +136,6 @@ export function UrlField({
   const accentConfig = PLATFORMS[accent];
 
   const seedNonce = useRef(seed.nonce);
-  /** Tap-to-paste fires at most once per mount (see `handleFocusAutopaste`). */
-  const clipboardTriedRef = useRef(false);
 
   useEffect(() => {
     setIsHydrated(true);
@@ -197,110 +196,43 @@ export function UrlField({
       return;
     }
 
+    // Monetag on video start: the visitor's own press of "Download Without
+    // Watermark" is a real gesture, so the partner tab opens synchronously HERE
+    // — before the resolve starts, inside the activation window — while the
+    // extraction stays in this tab. `openSmartlink` is the 90-second / ten-per-
+    // day cap, and a visit whose first click already spent that budget adds
+    // nothing here, so one press never produces two tabs.
+    openSmartlink();
     submitLink(link);
   }
 
-  // In-field paste: fill AND auto-fetch the moment a valid link from ANY
-  // platform lands — mobile users never see a keyboard, so the extra tap
-  // must disappear.
-  async function handlePasteFromClipboard() {
-    setIsPasting(true);
-    try {
-      if (!navigator.clipboard?.readText) throw new Error("unsupported");
-      const text = await navigator.clipboard.readText();
-      // Sponsored trigger for the paste click, AFTER the read so the clipboard
-      // permission is never raced by a tab opening, and before any further
-      // await so the click's transient activation still covers `window.open`.
-      // Capped in `lib/smartlink.ts` (one open per 90 s, ten per day): a
-      // visitor pasting five links is not taxed five times. The resolve and
-      // the download stay in THIS tab.
-      openSmartlink();
-      if (!text.trim()) {
-        onNotify({
-          kind: "info",
-          title: "Clipboard is empty",
-          description: "Copy a video link first, then paste it here.",
-        });
-        return;
-      }
-
-      const pasted = clipPastedText(text);
-      const link = detectLink(pasted);
-      const value = extractLinkText(pasted);
-      // Urgent: the pasted text paints in this frame. Only the resolve below is
-      // low priority, so the panel can never keep the link off screen.
-      setInput(value);
-      setLocalError(null);
-      inputRef.current?.focus();
-
-      if (link) {
-        startTransition(() => {
-          onNotify({
-            kind: "success",
-            title: "Link pasted",
-            description: `Fetching the clean ${PLATFORMS[link.platform].videoNoun} stream…`,
-          });
-        });
-        afterPasteCommit(() => submitLink(link));
-      } else if (isTruncatedYouTubeId(pasted)) {
-        warnTruncatedYouTube();
-      } else {
-        onNotify({
-          kind: "error",
-          title: "No supported video link in the clipboard",
-          description: "Copy a TikTok, Instagram, Facebook, or YouTube video link, then try again.",
-        });
-      }
-    } catch {
-      inputRef.current?.focus();
-      onNotify({
-        kind: "error",
-        title: "Clipboard access blocked",
-        description: "Allow clipboard permission, or paste manually with Ctrl/Cmd + V.",
-      });
-    } finally {
-      setIsPasting(false);
-    }
-  }
-
   /**
-   * Tap-to-paste. A phone keyboard makes pasting a two-step chore — long-press,
-   * then Paste — so the FIRST focus of an empty field quietly asks the
-   * clipboard for a link and, when one is there, fills and fetches it.
+   * Paste button: put the caret in the field, never read the clipboard.
    *
-   * Deliberately narrow: once per mount, only while the field is still empty,
-   * only for a recognised video link, and every failure is silent. A browser
-   * that needs a clipboard permission prompt must never turn one tap on the
-   * input into a dialog, and typing is never overwritten (`inputRef` is read
-   * again after the await, so a fast typist wins).
+   * `navigator.clipboard.readText()` is what Chrome turns into the "Share
+   * clipboard?" prompt — "www.lamptik.online wants to see text and images copied
+   * to the clipboard" — and that wall of permissions is read as the price of a
+   * download. Reading the clipboard is GONE from this component: neither this
+   * button nor focusing the field asks for it. The button focuses (and selects)
+   * the field, so the standard paste works — Ctrl+V, ⌘V, or long-press → Paste
+   * on a phone — and the native paste event below still detects, fills and
+   * fetches in one gesture, so the flow keeps the same number of taps.
+   *
+   * The sponsored trigger stays attached to the click, synchronously, because
+   * this is a real gesture: the tab never opens before the paste itself.
    */
-  async function handleFocusAutopaste() {
-    if (clipboardTriedRef.current) return;
-    clipboardTriedRef.current = true;
-    if (busy || input.trim() || !navigator.clipboard?.readText) return;
-
-    try {
-      const text = await navigator.clipboard.readText();
-      // The visitor may have started typing while the clipboard was read.
-      if (!text.trim() || inputRef.current?.value) return;
-      const pasted = clipPastedText(text);
-      const link = detectLink(pasted);
-      if (!link) return;
-
-      // Text first (urgent), resolve second (after this event turn).
-      setInput(extractLinkText(pasted));
-      setLocalError(null);
-      startTransition(() => {
-        onNotify({
-          kind: "success",
-          title: "Link pasted",
-          description: `Fetching the clean ${PLATFORMS[link.platform].videoNoun} stream…`,
-        });
-      });
-      afterPasteCommit(() => submitLink(link));
-    } catch {
-      // Blocked, empty or unsupported: the field simply stays idle.
-    }
+  function handlePasteClick() {
+    openSmartlink();
+    const field = inputRef.current;
+    field?.focus();
+    if (field?.value) field.select();
+    if (input.trim() || pasteHintShownRef.current) return;
+    pasteHintShownRef.current = true;
+    onNotify({
+      kind: "info",
+      title: "Press Ctrl + V to paste",
+      description: "On a phone: long-press the field, then tap Paste.",
+    });
   }
 
   // Native paste (long-press / Ctrl+V into the field): same auto-fetch rule.
@@ -402,7 +334,6 @@ export function UrlField({
           disabled={busy}
           value={input}
           onChange={(event) => handleInputChange(event.target.value)}
-          onFocus={handleFocusAutopaste}
           onKeyDown={handleInputKeyDown}
           onPaste={handleInputPaste}
           placeholder={copy?.placeholder ?? accentConfig.placeholder}
@@ -429,22 +360,17 @@ export function UrlField({
             decoration next to a 54px primary CTA, and Clarity's dead-click
             list was full of taps that landed beside it. A bordered button that
             says "Paste" is the affordance; `type="button"` keeps it out of
-            form submission, and the handler fills the field and submits in one
-            tap when the clipboard holds a supported link. */}
+            form submission, and it puts the caret in the field so the
+            browser's own paste works with no clipboard-permission dialog. */}
         <button
           type="button"
-          onClick={handlePasteFromClipboard}
-          disabled={isPasting || busy}
-          aria-busy={isPasting}
+          onClick={handlePasteClick}
+          disabled={busy}
           aria-label={t.pasteHint}
           title={t.pasteHint}
           className="btn btn-ghost h-9 shrink-0 gap-1.5 border border-[var(--glass-border)] bg-[var(--field)] px-2 text-xs sm:h-10 sm:px-2.5 sm:text-sm"
         >
-          {isPasting ? (
-            <Loader2 className="size-3.5 animate-spin" />
-          ) : (
-            <ClipboardPaste className="size-3.5" />
-          )}
+          <ClipboardPaste className="size-3.5" />
           <span className="whitespace-nowrap">{t.paste}</span>
         </button>
       </div>

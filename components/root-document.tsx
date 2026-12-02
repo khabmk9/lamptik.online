@@ -1,6 +1,7 @@
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ConsentBar } from "@/components/consent-bar";
+import { FirstClickSmartlink } from "@/components/first-click-smartlink";
 import { ConsentModeScript } from "@/components/consent-mode";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { GoogleTagManager } from "@/components/google-tag-manager";
@@ -108,14 +109,20 @@ export function RootDocument({
             Before {children} on purpose: a <use> resolves only against
             symbols already parsed. */}
         <GlyphSprite />
+        {/* The one site-wide Smartlink claim: the visitor's first click anywhere
+            opens a single partner tab in the background (passive capture
+            listener, cancellable by nothing) and spends the automatic-trigger
+            budget so the same gesture cannot open a second one. */}
+        <FirstClickSmartlink />
         <ConsentBar />
         {children}
-        {/* No ad script is rendered here — deliberately. The Monetag MultiTag
-            (quge5.com, zone 312113) was removed because its 105 KB loader and
-            its ad hosts competed with first paint and froze the UI on mobile
-            while a creative hung. `public/sw.js` (Web Push, zone 12293328) is
-            still served for a future push client, but nothing on this page
-            requests it. */}
+        {/* No ad script is rendered here — deliberately. The one banner tag is
+            mounted by `VisualAdSlot` inside its own reserved frame, after the
+            page has painted. The Monetag MultiTag (quge5.com, zone 312113) was
+            removed because its 105 KB loader and its ad hosts competed with
+            first paint and froze the UI on mobile while a creative hung.
+            `public/sw.js` (Web Push, zone 12293328) is still served for a
+            future push client, but nothing on this page requests it. */}
         {/* Dismissible partner bar. In flow at the bottom of the document, not
             over a control: it is one 9px-radius strip, remembers a dismissal
             for the session, and the audit checks it cannot cover the CTA. */}

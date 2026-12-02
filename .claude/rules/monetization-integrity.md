@@ -9,11 +9,13 @@ alwaysApply: true
 
 Adapted from ECC's monetization rules. This site pays for itself with ONE
 network: Monetag — the click-triggered Smartlink (Direct Link) behind the
-`VisualAdSlot` partner cards. There is no Adsterra, no HilltopAds, no AdSense,
-no ad frame and no banner script on page load (state as of 2026-11-29; see
-`lib/monetization.ts` for the measurements behind that decision). Every one of
-these invariants was learned from a production failure — a blocked button, a
-lost impression, a download that died or a page that froze on a phone.
+`VisualAdSlot` partner cards, plus one in-page banner tag mounted inside that
+component's reserved frame. There is no Adsterra, no HilltopAds, no AdSense and
+no ad frame, and the banner script is never mounted on page load (state as of
+2026-12-02; see `lib/monetization.ts` for the measurements behind that
+decision). Every one of these invariants was learned from a production failure
+— a blocked button, a lost impression, a download that died or a page that
+froze on a phone.
 
 ## 1. The ad never blocks the tool
 
@@ -22,25 +24,35 @@ lost impression, a download that died or a page that froze on a phone.
   ad-network modal — not even after a download. 2026-11-12: the post-download
   dialog, the submit-time video gate (10 s on the first three videos of a
   session, 30 s on every one after) and the auto-opened sponsor tab were all
-  removed. On a phone the flow had become a sequence of waits and pop-ups, and
-  the owner's own report was the clearest signal available. A completed
-  hand-off is now one in-flow line in `result-panel.tsx`, and every button
-  stays live.
+  removed. A completed hand-off is one in-flow line in `result-panel.tsx`.
+  2026-12-02 (owner request, competitor parity): the NEXT download is held for
+  `DOWNLOAD_COOLDOWN_MS` (10 s) after a hand-off, shown as an in-flow countdown
+  with a labelled partner button. The hold starts only after the iframe/anchor
+  has been dispatched — the current file is never delayed — and it covers
+  nothing.
 - **The Monetag Vignette script and the Adsterra Social Bar are banned.** Both
   inject invisible `position: fixed; inset: 0; z-index: 2147483647` layers whose
   tap-through depends on a remote creative rendering; when it hangs, the layer
   swallows every tap and scroll on mobile (the "site frozen" production
-  failure). Do not re-add them to `AdScripts.tsx` or `lib/monetization.ts`, and
-  do not add any other script that paints a viewport-covering layer.
-- The only sanctioned monetization surfaces are the `VisualAdSlot` partner
-  cards (`under-tool`, `in-content`, `result`, `sticky-bottom`) — each a single
+  failure). Neither is a banner. Do not re-add them to `AdScripts.tsx` or
+  `lib/monetization.ts`, and do not add any other script that paints a
+  viewport-covering layer.
+- **A banner script is allowed only inside a reserved frame.**
+  `VisualAdSlot` appends the tag (`bannerZone`, `bannerLoaderUrl`) to the host
+  element inside the box that `--ad-ratio` already sized, after first paint, so
+  a slow, blocked or hung creative cannot move the page or cover a control. Do
+  not move that mount to `RootDocument`, to a `<Script>` in a layout, or to
+  page load.
+- The sanctioned monetization surfaces are the `VisualAdSlot` partner cards
+  (`under-tool`, `in-content`, `result`, `sticky-bottom`) — each a single
   labelled "Sponsored · Ad" anchor that opens a Monetag Smartlink in a new tab
-  — plus the click-triggered Smartlink in the result panel. Nothing timed,
-  nothing that has to be waited out, and no network script of any kind.
+  — plus the click-triggered Smartlink in the result panel and the banner tag
+  inside those frames. Nothing timed, nothing that has to be waited out, and no
+  network script outside a reserved frame.
 - Ads are visible DURING the one natural wait — CDN resolving (`LoadingConsole`,
-  `downloader.tsx`) — but neither the resolve nor the file hand-off is ever
-  gated, awaited or delayed by an ad. There is no countdown in the flow and no
-  gate in front of a submission.
+  `downloader.tsx`) — and while the post-hand-off hold counts down. Neither the
+  resolve nor the file hand-off is ever gated, awaited or delayed by an ad, and
+  there is no gate in front of a submission.
 - `data-ad-guard="tool"` / `data-ad-guard="result"` mark the protected regions;
   keep them on the downloader and result panel.
 
@@ -93,9 +105,11 @@ lost impression, a download that died or a page that froze on a phone.
   2. *t = 0ms+:* one in-flow line confirms the hand-off ("✅ … is in your
      Downloads tray") with the raw-CDN fallback link and a re-resolve action, so
      a silent bodyless 502 never impersonates a successful download.
-  3. No timer runs, no button is disabled and no tab opens: the visitor can
-     start the next download immediately, and the banners above and below the
-     button stack are the panel's whole ad surface.
+  3. *t = 0ms+:* `DOWNLOAD_COOLDOWN_MS` (10 s) holds the download buttons —
+     the next-download loop — with the countdown and a labelled partner button
+     in flow. Keep it AFTER the hand-off, keep it out of an overlay, and let
+     the timer itself re-enable the buttons: a hold that never releases is the
+     failure mode to avoid.
 - A real user gesture must exist for the initial click; do not auto-start
   downloads on mount.
 

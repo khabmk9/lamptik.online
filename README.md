@@ -78,17 +78,22 @@ declares the others as translations of the same topic:
 
 One network: Monetag. Visual partner cards sit under the tool, between content sections,
 in the result panel and in a dismissible bottom bar; each is labelled *Sponsored · Ad*
-and opens a Smartlink in a new tab. No ad script loads on page load: the MultiTag
-(`quge5.com`, zone `312113`) was removed, so a cold visit requests nothing an ad
-network serves and nothing third-party can block parsing, first paint or typing. The
-one path an ad tag can still take is the GTM container (`GTM-PF5KDMW4`), which starts
+and opens a Smartlink in a new tab. One ad script does load: a Monetag in-page banner
+(zone `12181860`) that `VisualAdSlot` mounts inside its own 728×90 / 300×250 reserved
+frame after first paint, so it cannot shift layout or cover the tool. The MultiTag
+(`quge5.com`, zone `312113`) stays removed, so a cold visit requests no other ad asset
+and nothing third-party can block parsing, first paint or typing. The
+other path an ad tag can take is the GTM container (`GTM-PF5KDMW4`), which starts
 after `load` and only once the visitor accepts, and can carry advertising or
 remarketing tags — `/privacy` says so. The Web
 Push worker (zone `12293328`) is still served from `/sw.js`, but no page registers it.
 
 The Smartlink rotation starts with the high-CPM primary (zone `12078941`), then the two
-secondary zones. The trigger on a download or paste click is capped in `localStorage` at
-one open per 90 seconds and ten per day. A click on a labelled partner button is never
+secondary zones. The automatic trigger — a visit's first interaction anywhere, plus a
+paste, submit or download click — is capped in `localStorage` at one open per 90 seconds
+and ten per day, so a single click never opens two tabs. A started file is handed to the
+browser immediately; the result panel then holds the next download for ten seconds, in
+flow. A click on a labelled partner button is never
 capped.
 The input, Paste and Fetch controls are never covered by this site's own UI.
 

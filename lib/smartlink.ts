@@ -124,6 +124,44 @@ export function openSmartlink(now = Date.now()): boolean {
 }
 
 /**
+ * Site-wide first-click claim: ONE background partner tab per browser.
+ *
+ * The first interaction anywhere on the site (a nav link, a card, the input, the
+ * bare background) opens the primary Smartlink in a new tab. Two rules make it
+ * safe to ship:
+ *
+ *   1. It runs inside the real gesture (a capture-phase click listener), so the
+ *      popup blocker honours it and the visitor's own tap is never delayed — the
+ *      listener is passive and cancels nothing.
+ *   2. It stamps the automatic-trigger budget. The paste / submit / download
+ *      trigger that usually follows that first click therefore finds the
+ *      90-second window closed and stays quiet: one click, one tab.
+ *
+ * The claim is recorded only after the tab actually opened, so a blocked popup
+ * is retried on the next click instead of burning the visitor's only chance.
+ * Storage blocked (private mode) means no claim at all: a tab on every click is
+ * the failure mode worth avoiding, not a missed impression.
+ */
+const FIRST_CLICK_KEY = "lamptik:first-click:v1";
+
+export function claimFirstClickSmartlink(now = Date.now()): boolean {
+  if (typeof window === "undefined" || !smartlinkUrl) return false;
+  try {
+    if (window.localStorage.getItem(FIRST_CLICK_KEY) === "1") return false;
+  } catch {
+    return false;
+  }
+  if (!openFreshTab(smartlinkUrl)) return false;
+  try {
+    window.localStorage.setItem(FIRST_CLICK_KEY, "1");
+  } catch {
+    // Claimed for this pageview only.
+  }
+  writeStamps([...readStamps(now), now]);
+  return true;
+}
+
+/**
  * Record that a labelled partner unit was clicked, for rotation parity.
  *
  * Explicit partner/in-content/sticky clicks are never capped — the visitor

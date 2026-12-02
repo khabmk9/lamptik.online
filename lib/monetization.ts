@@ -13,26 +13,37 @@
  *   the only line that paid. So: no Adsterra, no HilltopAds, no banner frames,
  *   no side rails.
  *
- * Current stack (2026-11-18): the Direct Link/Smartlink rotation below, plus
- * the Web Push service worker at `/sw.js` (zone 12293328). There is NO ad
- * script on page load: the Monetag MultiTag (zone 312113) was removed because
- * its 105 KB loader and its ad hosts (`quge5.com`, `6opo.com`, and the
+ * Current stack (2026-12-02): the Direct Link/Smartlink rotation below, the
+ * in-page banner in `bannerZone` (mounted by `VisualAdSlot` inside a reserved
+ * frame, after first paint), and the Web Push service worker at `/sw.js` (zone
+ * 12293328). The Monetag MultiTag (zone 312113) stays removed: its 105 KB
+ * loader ran on every visit and its ad hosts (`quge5.com`, `6opo.com`, and the
  * `ekhay.com` vignette the zone injected) competed with first paint and froze
- * the UI on mobile while a creative hung. A cold visit now makes zero
- * requests to any ad network — every monetized surface is a click the visitor
- * makes, on an action button that already exists for its own sake.
+ * the UI on mobile while a creative hung. The banner is the one ad script left,
+ * and it is mounted inside a box whose size is fixed before the request, so a
+ * blocked, slow or hung creative cannot move the page or cover the tool.
  *
  * Design rules (non-negotiable):
  *   1. The download is never delayed by an ad. The Smartlink opens alongside
  *      the click, after the file hand-off has been dispatched.
  *   2. Our own UI never paints over the page: no vignette element, no social
- *      bar, no overlay of our own — and no third-party script that can paint
- *      one for us.
+ *      bar, no overlay of our own. The banner script is mounted inside its
+ *      reserved frame — never at document level — so it cannot paint one
+ *      either.
  *   3. Capped for automatic triggers only. The Smartlink is rate-limited in
  *      `lib/smartlink.ts` — one auto-trigger per 90 seconds and ten per day per
  *      browser — so a burst of five format clicks is not taxed five times.
  *      Explicit clicks on a labelled partner unit are never capped: the visitor
  *      asked for that tab.
+ *   4. One tab, never two. A visit's first interaction anywhere claims ONE
+ *      background partner tab (`claimFirstClickSmartlink`), and that open spends
+ *      the automatic-trigger budget — so the paste, submit or download trigger
+ *      that follows in the same gesture is suppressed by the 90-second cap
+ *      instead of opening a second tab on one click.
+ *   5. The NEXT download waits ten seconds; the current one never does. The
+ *      hand-off is dispatched at 0 ms and only then does `DOWNLOAD_COOLDOWN_MS`
+ *      hold the panel's download buttons. It is an in-flow timer, not an
+ *      overlay: it covers nothing, delays no file, and unlocks by itself.
  *
  * Every env read below is a static `process.env.NEXT_PUBLIC_*` member
  * expression — Next.js inlines those at build time.
@@ -83,11 +94,35 @@ export function adAspect(format: AdFormatId): string {
   return `${width} / ${height}`;
 }
 
-/** Monetag domain-verification token, emitted as `<meta name="monetag">`. */
+/**
+ * Monetag domain-verification token, emitted as `<meta name="monetag">`.
+ */
 export const monetagVerification = process.env.NEXT_PUBLIC_MONETAG_META?.trim() || null;
 
+/**
+ * The one ad SCRIPT this site loads: Monetag's in-page banner tag.
+ *
+ * Zone 12181860 is the banner line on the account. It is NOT loaded on page
+ * load — `components/ads/visual-ad-slot.tsx` mounts the tag into the host
+ * element of a box whose height `--ad-ratio` already fixed (728×90 leaderboard
+ * on desktop, 300×250 in the result panel), after the page has painted. That
+ * is the whole difference from the retired MultiTag: the request happens
+ * inside a reserved rectangle, so a slow, blocked or hung creative cannot move
+ * the layout or paint over a control.
+ *
+ * The Vignette line on the account (zone 12078929) is deliberately absent: it
+ * is a full-viewport interstitial, not a banner, and a `position: fixed;
+ * inset: 0` layer from a hung creative is the failure that froze the site on
+ * mobile.
+ */
+export const bannerZone = process.env.NEXT_PUBLIC_MONETAG_BANNER_ZONE?.trim() || "12181860";
+
+/** Loader the banner zone is served from. */
+export const bannerLoaderUrl =
+  process.env.NEXT_PUBLIC_MONETAG_BANNER_LOADER?.trim() || "https://nap5k.com/tag.min.js";
+
 /** True when at least one Monetag surface is configured. */
-export const adsConfigured = Boolean(smartlinkUrl);
+export const adsConfigured = Boolean(smartlinkUrl || bannerZone);
 
 /**
  * Frequency cap for the click-triggered Smartlink.
@@ -98,6 +133,18 @@ export const adsConfigured = Boolean(smartlinkUrl);
  * One open per 90 seconds, at most ten per day, keeps a burst of format clicks
  * event instead of a tax on repeat use.
  */
+/**
+ * How long the result panel holds its download buttons after a hand-off.
+ *
+ * The download itself is never delayed: the hidden same-origin iframe starts at
+ * 0 ms, and this window begins afterwards. What it gates is the SECOND click —
+ * the "next video" loop every competitor monetizes — rendered as an in-flow
+ * countdown in `components/result-panel.tsx` with a labelled partner button
+ * beside it. Ten seconds, because that is the shortest window that is still
+ * long enough for the confirmation line to be read on a phone.
+ */
+export const DOWNLOAD_COOLDOWN_MS = 10_000;
+
 export const SMARTLINK_WINDOW_MS = 90 * 1000;
 export const SMARTLINK_MAX_PER_WINDOW = 1;
 export const SMARTLINK_DAY_MS = 24 * 60 * 60 * 1000;

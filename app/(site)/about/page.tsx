@@ -233,8 +233,9 @@ export default function AboutPage() {
                   Monetag through clearly labelled sponsor cards inside the
                   page, plus a rate-limited offer on a download or paste click —
                   never
-                  a fake download button, never a forced redirect, and no
-                  Monetag script or ad frame on the page — and our{" "}
+                  a fake download button, never a forced redirect, and the only
+                  ad script is a Monetag banner that lives inside a fixed-size
+                  frame in the page body — and our{" "}
                   <Link
                     href="/privacy"
                     className="text-[var(--accent-text)] underline underline-offset-4"

@@ -58,10 +58,17 @@ npm run verify         # typecheck + lint + build: run this before every commit
   already exist — extend them.
 - Downloads are handed to the browser's own download manager. Do not
   reintroduce in-page `fetch()`/Blob/IndexedDB buffering of media bytes.
+- Ad scripts are allowed only in flow. The one banner tag the site loads is
+  mounted by `components/ads/visual-ad-slot.tsx` inside its own reserved
+  `--ad-ratio` frame, after the page has painted, with the zone coming from
+  `lib/monetization.ts` — never at document level, never on page load.
 - Monetization never covers the tool while it is being used. The Monetag
   Vignette script and the Adsterra Social Bar are banned: both paint invisible
   `position: fixed; inset: 0` layers that freeze taps/scrolls on mobile when
-  their creative hangs. Allowed: in-flow banners, the click-triggered Direct
-  Link, and one post-download dialog that opens only after a file hand-off and
-  closes on Escape, backdrop click, ✕ or its CTA without waiting on a creative.
+  their creative hangs, and neither is a banner. Any other script that paints a
+  viewport-covering layer is equally out. Allowed: in-flow banners inside
+  reserved frames, the click-triggered Direct Link, one background partner tab
+  on a visit's first interaction, and a ten-second in-flow hold on the NEXT
+  download after a hand-off — the hand-off itself is dispatched at 0 ms and the
+  hold covers nothing.
 - Never commit `.env*`, `.next/` or `.scratch/`.

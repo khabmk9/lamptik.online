@@ -1,8 +1,9 @@
 /**
  * Non-AdSense advertising configuration.
  *
- * Ad delivery itself is the Monetag Smartlink in `lib/monetization.ts`; there
- * is no banner or push stack left to configure. This module only holds the
+ * Ad delivery is the Monetag Smartlink and the in-page banner in
+ * `lib/monetization.ts`; the push stack is still unregistered, so there is
+ * nothing to configure. This module only holds the
  * small bits of static config the crawler files need — plus `ads.txt`, which
  * an ad network uses to verify that we are allowed to sell its inventory on
  * this domain.
