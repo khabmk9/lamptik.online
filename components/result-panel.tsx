@@ -490,9 +490,8 @@ export function ResultPanel({
           <div className="min-w-0">
             <p className="text-sm font-semibold">✅ {started.kind} is in your Downloads tray</p>
             <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-3)]">
-              {cooling
-                ? `Your next download unlocks in ${cooldownRemaining}s — this file is unaffected.`
-                : "Every button below works right now, for this video or the next one."}
+              This file is unaffected — the timer below only spaces out the next
+              download.
             </p>
           </div>
           <button
@@ -550,8 +549,9 @@ export function ResultPanel({
            begins only after the file above was handed to the browser, so
            nothing the visitor already pressed is waiting on it. */
         <div
-          role="status"
-          aria-live="polite"
+          /* `timer` carries an implicit `aria-live="off"`: the number changes
+             every second, and a polite region would announce all ten ticks. */
+          role="timer"
           className="order-4 mt-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 sm:order-5"
         >
           <p className="text-sm font-semibold tabular-nums">
