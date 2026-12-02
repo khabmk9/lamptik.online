@@ -100,15 +100,11 @@ export function adAspect(format: AdFormatId): string {
 export const monetagVerification = process.env.NEXT_PUBLIC_MONETAG_META?.trim() || null;
 
 /**
- * The one ad SCRIPT this site loads: Monetag's in-page banner tag.
- *
- * Zone 12181860 is the banner line on the account. It is NOT loaded on page
- * load — `components/ads/visual-ad-slot.tsx` mounts the tag into the host
- * element of a box whose height `--ad-ratio` already fixed (728×90 leaderboard
- * on desktop, 300×250 in the result panel), after the page has painted. That
- * is the whole difference from the retired MultiTag: the request happens
- * inside a reserved rectangle, so a slow, blocked or hung creative cannot move
- * the layout or paint over a control.
+ * Monetag zone id historically labelled the "banner" line (12181860). It is an
+ * In-Page Push zone: Monetag serves it as a self-placed corner notification,
+ * not as an inline creative, so `VisualAdSlot` no longer mounts it — the
+ * reserved frame carries the house partner card only. The export stays as the
+ * config seam (env-gated) in case a true inline format is ever wired up.
  *
  * The Vignette line on the account (zone 12078929) is deliberately absent: it
  * is a full-viewport interstitial, not a banner, and a `position: fixed;

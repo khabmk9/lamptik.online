@@ -78,8 +78,9 @@ declares the others as translations of the same topic:
 
 One network: Monetag. Visual partner cards sit under the tool, between content sections,
 in the result panel and in a dismissible bottom bar; each is labelled *Sponsored · Ad*
-and opens a Smartlink in a new tab. One ad script does load: a Monetag in-page banner
-(zone `12181860`) that `VisualAdSlot` mounts inside its own 728×90 / 300×250 reserved
+and opens a Smartlink in a new tab. No Monetag ad script loads: Monetag's only
+"banner" format is In-Page Push, a self-placed notification, so the reserved
+frames carry only the house partner cards.
 frame after first paint, so it cannot shift layout or cover the tool. The MultiTag
 (`quge5.com`, zone `312113`) stays removed, so a cold visit requests no other ad asset
 and nothing third-party can block parsing, first paint or typing. The

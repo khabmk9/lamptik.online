@@ -116,13 +116,15 @@ export function RootDocument({
         <FirstClickSmartlink />
         <ConsentBar />
         {children}
-        {/* No ad script is rendered here — deliberately. The one banner tag is
-            mounted by `VisualAdSlot` inside its own reserved frame, after the
-            page has painted. The Monetag MultiTag (quge5.com, zone 312113) was
-            removed because its 105 KB loader and its ad hosts competed with
-            first paint and froze the UI on mobile while a creative hung.
-            `public/sw.js` (Web Push, zone 12293328) is still served for a
-            future push client, but nothing on this page requests it. */}
+        {/* No ad script is rendered here — deliberately. The Monetag MultiTag
+            (quge5.com, zone 312113) was removed because its 105 KB loader and
+            its ad hosts competed with first paint and froze the UI on mobile
+            while a creative hung. `VisualAdSlot` now carries only the house
+            partner card (a Smartlink anchor) — Monetag's only "banner" format
+            is In-Page Push, a self-placed notification, so no third-party
+            script is mounted in the reserved frame. `public/sw.js` (Web Push,
+            zone 12293328) is still served for a future push client, but nothing
+            on this page requests it. */}
         {/* Dismissible partner bar. In flow at the bottom of the document, not
             over a control: it is one 9px-radius strip, remembers a dismissal
             for the session, and the audit checks it cannot cover the CTA. */}

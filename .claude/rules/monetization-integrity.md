@@ -9,11 +9,11 @@ alwaysApply: true
 
 Adapted from ECC's monetization rules. This site pays for itself with ONE
 network: Monetag — the click-triggered Smartlink (Direct Link) behind the
-`VisualAdSlot` partner cards, plus one in-page banner tag mounted inside that
-component's reserved frame. There is no Adsterra, no HilltopAds, no AdSense and
-no ad frame, and the banner script is never mounted on page load (state as of
-2026-12-02; see `lib/monetization.ts` for the measurements behind that
-decision). Every one of these invariants was learned from a production failure
+`VisualAdSlot` partner cards. There is no Adsterra, no HilltopAds, no AdSense,
+no ad frame and no Monetag ad script anywhere on the page: Monetag's only
+"banner" format is In-Page Push, a self-placed notification, so `VisualAdSlot`
+carries only the house partner card (state as of 2026-12-02; see
+`lib/monetization.ts`). Every one of these invariants was learned from a production failure
 — a blocked button, a lost impression, a download that died or a page that
 froze on a phone.
 
@@ -37,18 +37,17 @@ froze on a phone.
   failure). Neither is a banner. Do not re-add them to `AdScripts.tsx` or
   `lib/monetization.ts`, and do not add any other script that paints a
   viewport-covering layer.
-- **A banner script is allowed only inside a reserved frame.**
-  `VisualAdSlot` appends the tag (`bannerZone`, `bannerLoaderUrl`) to the host
-  element inside the box that `--ad-ratio` already sized, after first paint, so
-  a slow, blocked or hung creative cannot move the page or cover a control. Do
-  not move that mount to `RootDocument`, to a `<Script>` in a layout, or to
-  page load.
+- **No Monetag ad script is mounted anywhere.** `VisualAdSlot` carries only
+  the house partner card (a Smartlink anchor). Monetag's only "banner" format
+  is In-Page Push, a self-placed notification, which is neither an inline
+  creative nor a sanctioned surface here; do not reintroduce a `bannerZone`
+  mount in `VisualAdSlot`, `RootDocument`, a layout `<Script>`, or on page
+  load.
 - The sanctioned monetization surfaces are the `VisualAdSlot` partner cards
   (`under-tool`, `in-content`, `result`, `sticky-bottom`) — each a single
   labelled "Sponsored · Ad" anchor that opens a Monetag Smartlink in a new tab
-  — plus the click-triggered Smartlink in the result panel and the banner tag
-  inside those frames. Nothing timed, nothing that has to be waited out, and no
-  network script outside a reserved frame.
+  — plus the click-triggered Smartlink in the result panel. Nothing timed,
+  nothing that has to be waited out, and no network script on the page.
 - Ads are visible DURING the one natural wait — CDN resolving (`LoadingConsole`,
   `downloader.tsx`) — and while the post-hand-off hold counts down. Neither the
   resolve nor the file hand-off is ever gated, awaited or delayed by an ad, and

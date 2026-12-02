@@ -1,13 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
 import {
   AD_FORMATS,
   adAspect,
-  bannerLoaderUrl,
-  bannerZone,
   smartlinkUrl,
   smartlinkUrl2,
   type AdFormatId,
@@ -39,12 +37,11 @@ import { nextSmartlinkUrl, notePartnerClick } from "@/lib/smartlink";
  * deliberately not tagged as a display slot — the audit measures display
  * units, and a fixed bar cannot honour the rectangle pin.
  *
- * Inside those two banner ratios the box also carries the network creative:
- * the Monetag in-page tag is appended to a host element *inside* the reserved
- * rectangle, so the ad paints where the space was already reserved and the
- * house card underneath stays as the fallback when the network has nothing to
- * serve. Nothing is mounted at document level, so a creative cannot paint over
- * the tool.
+ * These ratios describe the reserved house-card box only. Monetag's only
+ * "banner-ish" format (In-Page Push) is a self-placed notification, not an
+ * inline creative, so no network script is mounted here and the house card is
+ * the whole unit. The reserved ratio is kept so the box never shifts the page
+ * (CLS stays 0) and `npm run check:ads` keeps asserting it.
  */
 export type VisualAdVariant = "under-tool" | "in-content" | "sticky-bottom" | "result";
 
@@ -98,106 +95,6 @@ function hrefFor(secondary: boolean): string {
   return secondary ? smartlinkUrl2 || smartlinkUrl : smartlinkUrl;
 }
 
-/**
- * Whether the frame currently in force is the phone one.
- *
- * `null` until the first effect runs, because the banner tag is not mounted
- * before the real breakpoint is known: `--ad-ratio-mobile` swaps a 728×90
- * leaderboard for a 320×50 strip below 640px, and a phone should not request a
- * creative it would only clip. It also keeps server-rendered HTML free of any
- * third-party request.
- */
-function usePhoneFrame(): boolean | null {
-  const [phone, setPhone] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 639px)");
-    const sync = () => setPhone(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, []);
-
-  return phone;
-}
-
-/**
- * The network creative, mounted inside the reserved rectangle.
- *
- * The tag is appended to this host — not to `document.body` — so whatever it
- * renders starts inside a box whose size was fixed before the request:
- * `data-ad-reserve` + `--ad-ratio` already pinned the height, so a creative
- * that arrives late, fails or hangs shifts nothing. `[contain:paint]` keeps a
- * creative's own fixed positioning local to the frame.
- *
- * The script is created directly and appended to the frame body, never through
- * `next/script` or an HTML injection:
- *   - `async` so it never blocks the frame that is already painted;
- *   - `data-cfasync="false"` so Cloudflare Rocket Loader leaves it alone (it
- *     otherwise defers and rewrites the tag, and an ad loader that runs after
- *     a rewritten `window` cannot find its own config);
- *   - `data-zone` set through the attribute so the tag reads the same zone
- *     whether it looks at `dataset` or `getAttribute`.
- *
- * `onFill` fires once if the network actually inserts a sized element. The
- * frame then drops the house card underneath, so the reserved box shows the
- * creative instead of the fallback card behind it — and a blocked, empty or
- * silent zone keeps the fallback, with the height `--ad-ratio` already fixed
- * (CLS stays 0 either way).
- *
- * The host is `pointer-events-none` and only its children opt back in, so an
- * empty frame still lets a tap through to the partner card. The script is never
- * removed once inserted: pulling a live tag aborts its request mid-flight and
- * leaves the frame blank until the next mount.
- */
-function BannerCreative({ zone, onFill }: { zone: string; onFill: () => void }) {
-  const host = useRef<HTMLDivElement | null>(null);
-  /** Latest callback without re-running (and so re-inserting) the tag. */
-  const fillRef = useRef(onFill);
-  fillRef.current = onFill;
-
-  useEffect(() => {
-    const node = host.current;
-    if (!node) return;
-    if (!node.querySelector("script[data-zone]")) {
-      const script = document.createElement("script");
-      script.async = true;
-      script.setAttribute("data-cfasync", "false");
-      script.setAttribute("data-zone", zone);
-      script.src = bannerLoaderUrl;
-      node.appendChild(script);
-    }
-
-    /** A real creative: any non-script child with a painted size. */
-    const hasCreative = (): boolean =>
-      [...node.children].some((child) => {
-        if (child.tagName === "SCRIPT") return false;
-        const rect = child.getBoundingClientRect();
-        return rect.width > 1 && rect.height > 1;
-      });
-
-    const observer = new MutationObserver(() => {
-      if (!hasCreative()) return;
-      observer.disconnect();
-      fillRef.current();
-    });
-    // `subtree` covers a creative that is inserted empty and then populated,
-    // which is how every iframe-based loader behaves.
-    observer.observe(node, { childList: true, subtree: true, attributes: true });
-    if (hasCreative()) fillRef.current();
-
-    return () => observer.disconnect();
-  }, [zone]);
-
-  return (
-    <div
-      ref={host}
-      data-ad-creative="monetag"
-      className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center overflow-hidden [contain:paint] [&>*]:pointer-events-auto"
-    />
-  );
-}
-
 /** Four bars that read as a live stream, not a static icon. */
 function StreamBars({ className = "" }: { className?: string }) {
   return (
@@ -227,9 +124,6 @@ export function VisualAdSlot({
   const [href, setHref] = useState(hrefFor(secondary));
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
-  /** The network painted a creative into the frame — the house card steps aside. */
-  const [filled, setFilled] = useState(false);
-  const phoneFrame = usePhoneFrame();
 
   // Rotation between the two account links. Initial href is the primary, so
   // SSR/hydration match; after mount the next trigger's link is chosen from the
@@ -331,12 +225,6 @@ export function VisualAdSlot({
 
   const videoFrame = variant === "under-tool" || variant === "result";
   const format = FORMAT[variant];
-  // The two frame shapes the banner zone serves: 300×250 at every width, and
-  // the 728×90 leaderboard above 640px. The 320×50 phone strip is too small for
-  // the tag, so there the house card is the whole unit.
-  const showBanner =
-    Boolean(bannerZone) && (variant === "result" || phoneFrame === false);
-
   return (
     <div
       data-ad-slot={variant}
@@ -359,17 +247,7 @@ export function VisualAdSlot({
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
         onClick={onPartnerClick}
-        aria-hidden={filled || undefined}
-        tabIndex={filled ? -1 : undefined}
-        /* Once the network has really painted, the house card must not sit
-           behind it: an iframe creative is often transparent, so the fallback
-           copy shows through and the frame reads as "the ad never loaded".
-           `invisible` keeps the box (the ratio is on the parent) and
-           `pointer-events-none` stops a tap from opening the partner link
-           under the creative. */
-        className={`group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4 ${
-          filled ? "invisible pointer-events-none" : ""
-        }`}
+        className="group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4"
       >
         {videoFrame ? (
           <>
@@ -450,9 +328,6 @@ export function VisualAdSlot({
           </>
         )}
       </a>
-      {showBanner && (
-        <BannerCreative zone={bannerZone} onFill={() => setFilled(true)} />
-      )}
     </div>
   );
 }
