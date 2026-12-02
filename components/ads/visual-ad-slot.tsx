@@ -130,24 +130,63 @@ function usePhoneFrame(): boolean | null {
  * that arrives late, fails or hangs shifts nothing. `[contain:paint]` keeps a
  * creative's own fixed positioning local to the frame.
  *
- * The host itself is `pointer-events-none` and only its children opt back in,
- * so an empty frame still lets a tap through to the partner card underneath.
- * The script is never removed once inserted: pulling a live tag aborts its
- * request mid-flight and leaves the frame blank until the next mount.
+ * The script is created directly and appended to the frame body, never through
+ * `next/script` or an HTML injection:
+ *   - `async` so it never blocks the frame that is already painted;
+ *   - `data-cfasync="false"` so Cloudflare Rocket Loader leaves it alone (it
+ *     otherwise defers and rewrites the tag, and an ad loader that runs after
+ *     a rewritten `window` cannot find its own config);
+ *   - `data-zone` set through the attribute so the tag reads the same zone
+ *     whether it looks at `dataset` or `getAttribute`.
+ *
+ * `onFill` fires once if the network actually inserts a sized element. The
+ * frame then drops the house card underneath, so the reserved box shows the
+ * creative instead of the fallback card behind it — and a blocked, empty or
+ * silent zone keeps the fallback, with the height `--ad-ratio` already fixed
+ * (CLS stays 0 either way).
+ *
+ * The host is `pointer-events-none` and only its children opt back in, so an
+ * empty frame still lets a tap through to the partner card. The script is never
+ * removed once inserted: pulling a live tag aborts its request mid-flight and
+ * leaves the frame blank until the next mount.
  */
-function BannerCreative({ zone }: { zone: string }) {
+function BannerCreative({ zone, onFill }: { zone: string; onFill: () => void }) {
   const host = useRef<HTMLDivElement | null>(null);
+  /** Latest callback without re-running (and so re-inserting) the tag. */
+  const fillRef = useRef(onFill);
+  fillRef.current = onFill;
 
   useEffect(() => {
     const node = host.current;
     if (!node) return;
-    if (node.querySelector("script[data-zone]")) return;
-    const script = document.createElement("script");
-    script.async = true;
-    script.setAttribute("data-cfasync", "false");
-    script.dataset.zone = zone;
-    script.src = bannerLoaderUrl;
-    node.appendChild(script);
+    if (!node.querySelector("script[data-zone]")) {
+      const script = document.createElement("script");
+      script.async = true;
+      script.setAttribute("data-cfasync", "false");
+      script.setAttribute("data-zone", zone);
+      script.src = bannerLoaderUrl;
+      node.appendChild(script);
+    }
+
+    /** A real creative: any non-script child with a painted size. */
+    const hasCreative = (): boolean =>
+      [...node.children].some((child) => {
+        if (child.tagName === "SCRIPT") return false;
+        const rect = child.getBoundingClientRect();
+        return rect.width > 1 && rect.height > 1;
+      });
+
+    const observer = new MutationObserver(() => {
+      if (!hasCreative()) return;
+      observer.disconnect();
+      fillRef.current();
+    });
+    // `subtree` covers a creative that is inserted empty and then populated,
+    // which is how every iframe-based loader behaves.
+    observer.observe(node, { childList: true, subtree: true, attributes: true });
+    if (hasCreative()) fillRef.current();
+
+    return () => observer.disconnect();
   }, [zone]);
 
   return (
@@ -188,6 +227,8 @@ export function VisualAdSlot({
   const [href, setHref] = useState(hrefFor(secondary));
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
+  /** The network painted a creative into the frame — the house card steps aside. */
+  const [filled, setFilled] = useState(false);
   const phoneFrame = usePhoneFrame();
 
   // Rotation between the two account links. Initial href is the primary, so
@@ -318,7 +359,17 @@ export function VisualAdSlot({
         target="_blank"
         rel="sponsored nofollow noopener noreferrer"
         onClick={onPartnerClick}
-        className="group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4"
+        aria-hidden={filled || undefined}
+        tabIndex={filled ? -1 : undefined}
+        /* Once the network has really painted, the house card must not sit
+           behind it: an iframe creative is often transparent, so the fallback
+           copy shows through and the frame reads as "the ad never loaded".
+           `invisible` keeps the box (the ratio is on the parent) and
+           `pointer-events-none` stops a tap from opening the partner link
+           under the creative. */
+        className={`group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4 ${
+          filled ? "invisible pointer-events-none" : ""
+        }`}
       >
         {videoFrame ? (
           <>
@@ -399,7 +450,9 @@ export function VisualAdSlot({
           </>
         )}
       </a>
-      {showBanner && <BannerCreative zone={bannerZone} />}
+      {showBanner && (
+        <BannerCreative zone={bannerZone} onFill={() => setFilled(true)} />
+      )}
     </div>
   );
 }
