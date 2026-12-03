@@ -60,19 +60,32 @@ npm run verify         # typecheck + lint + build: run this before every commit
   reintroduce in-page `fetch()`/Blob/IndexedDB buffering of media bytes.
 - Ad scripts: the inline 300×250 unit and the Social Bar. The 300×250 is
   mounted by `components/ads/visual-ad-slot.tsx` inside its own reserved
-  `--ad-ratio` frame, after the page has painted, with the key and loader
-  coming from `lib/monetization.ts`. The Social Bar is one script in the
-  shared `<head>` (`components/root-document.tsx`) with
-  `strategy="afterInteractive"` and `data-cfasync="false"`; it paints its
+  `--ad-ratio` frame, after the page has painted, inside a same-origin
+  about:blank frame that placement creates (the invoke loader writes
+  its creative into the document it runs in), with the key and loader
+  coming from `lib/monetization.ts`. The Social Bar is one script mounted by
+  `components/adsterra-social-bar.tsx` with `strategy="afterInteractive"`
+  and `data-cfasync="false"`, and only after the visitor accepts: the
+  consent bar is fixed in the same bottom corner on a first visit, so
+  loading it earlier put two strips on top of each other. It paints its
   own fixed bottom strip, so the site's own `sticky-bottom` bar is not
-  mounted while it runs (two bottom strips would overlap). Neither script is
-  added twice, and no third ad script is added.
-- Monetization never covers the tool while it is being used. The Vignette and
-  any `position: fixed; inset: 0` viewport-covering layer stay banned: those
-  freeze taps/scrolls on mobile when their creative hangs. Allowed: the
-  in-flow 300×250 banner inside its reserved frame, the Social Bar's own
-  bottom strip, the click-triggered Adsterra Direct Smartlink (link-field
-  focus, partner cards, paste/submit/download), and a ten-second in-flow hold
-  on the NEXT download after a hand-off — the hand-off itself is dispatched
-  at 0 ms and the hold covers nothing.
+  mounted while it runs. Neither script is added twice, and no third ad
+  script is added.
+- Monetization never covers the tool while it is being used, and a fixed
+  ad layer is not a permission. The Social Bar is allowed only as its own
+  bottom strip: a fixed element of strip height, not a viewport-sized
+  one. The banned shape is `position: fixed; inset: 0` that accepts
+  pointer events — the removed Vignette's layer, which froze taps and
+  scrolls on mobile when its creative hung. The ban is the shape, not the
+  network, so it covers the Social Bar's own script too and is enforced
+  at runtime: `components/ad-overlay-guard.tsx` hides and disarms any
+  fixed layer covering 90%+ of the viewport that accepts pointer events
+  (`display: none`, `pointer-events: none`), while leaving a
+  `pointer-events: none` wrapper alone so a network's container-plus-strip
+  pattern keeps its strip. Neutralised, never removed: a removed node a
+  network owns gets painted again. Also allowed: the in-flow 300×250
+  banner inside its reserved frame, the click-triggered Adsterra Direct
+  Smartlink (link-field focus, partner cards, paste/submit/download), and
+  a ten-second in-flow hold on the NEXT download after a hand-off — the
+  hand-off itself is dispatched at 0 ms and the hold covers nothing.
 - Never commit `.env*`, `.next/` or `.scratch/`.

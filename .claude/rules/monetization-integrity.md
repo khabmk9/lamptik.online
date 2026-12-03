@@ -10,7 +10,8 @@ alwaysApply: true
 Adapted from ECC's monetization rules. This site pays for itself with ONE
 network: Adsterra — one inline 300×250 iframe banner (zone `31840967`,
 mounted by `components/ads/visual-ad-slot.tsx`), the Social Bar (zone
-`31823106`, one `afterInteractive` script in the shared `<head>`) and the
+`31823106`, one `afterInteractive` script mounted by
+`components/adsterra-social-bar.tsx` only after the visitor accepts) and the
 click-triggered Direct Smartlink (zone `32636242`) behind the link field,
 the partner cards and the paste / submit / download triggers. No Monetag
 script or worker, no Ezoic route, no AdSense, no HilltopAds, no Vignette
@@ -31,16 +32,30 @@ or a page that froze on a phone.
   with a labelled partner button. The hold starts only after the iframe/anchor
   has been dispatched — the current file is never delayed — and it covers
   nothing.
-- **No viewport-covering ad layer.** The old Monetag Vignette injected an
-  invisible `position: fixed; inset: 0; z-index: 2147483647` layer whose
-  tap-through depended on a remote creative rendering; when it hung, the layer
-  swallowed every tap and scroll on mobile (the "site frozen" production
-  failure). Do not re-add it, and do not add any other `inset: 0` overlay.
-- **Exactly two Adsterra scripts.** The 300×250 loader is appended by
-  `VisualAdSlot` inside its own reserved frame — never at document level, never
-  on page load, never as a second unit in one box. The Social Bar is mounted
-  once in the shared `<head>` (`components/root-document.tsx`) with
-  `strategy="afterInteractive"` and `data-cfasync="false"`. The legacy
+- **No viewport-covering ad layer — enforced, not only banned.** The old
+  Monetag Vignette injected an invisible `position: fixed; inset: 0;
+  z-index: 2147483647` layer whose tap-through depended on a remote
+  creative rendering; when it hung, the layer swallowed every tap and
+  scroll on mobile (the "site frozen" production failure). Do not re-add
+  it, and do not add any other `inset: 0` overlay. A fixed layer is
+  permitted only as the Social Bar's own bottom strip (strip height, not
+  viewport height); the ban is the shape, not the network, so it covers
+  the Social Bar's own script as well. `components/ad-overlay-guard.tsx`
+  runs in every document and hides and disarms any `fixed` layer covering
+  90%+ of the viewport that accepts pointer events — whichever script
+  painted it. A layer rooted at `pointer-events: none` is left alone
+  (the ambient backdrop, and a network's container-plus-strip pattern).
+  It is neutralised with `display: none` / `pointer-events: none`, never
+  removed: removing a node the network owns makes it paint another.
+- **Exactly two Adsterra scripts.** The 300×250 loader runs in a
+  same-origin about:blank frame that `VisualAdSlot` creates inside its own
+  reserved frame — the invoke script writes its creative into the document it
+  runs in, so it owns that document — never at document level, never on page
+  load, never as a second unit in one box. The Social Bar is mounted
+  once by `components/adsterra-social-bar.tsx` with
+  `strategy="afterInteractive"` and `data-cfasync="false"`, and only after
+  the consent bar has been answered — both are fixed in the same bottom
+  corner, so loading it earlier stacked them. The legacy
   Monetag MultiTag and its `/sw.js` Web Push worker were removed
   (2026-12-03) and must not return.
 - The sanctioned monetization surfaces are the `VisualAdSlot` in-flow

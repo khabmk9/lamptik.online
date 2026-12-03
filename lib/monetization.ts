@@ -5,11 +5,14 @@
  *
  *   1. An inline 300×250 iframe banner (zone 31840967), mounted by
  *      `components/ads/visual-ad-slot.tsx` inside its own reserved
- *      `--ad-ratio` frame after first paint — never at document level,
- *      never on page load.
- *   2. The Social Bar (zone 31823106), one script in the shared `<head>`
- *      with `strategy="afterInteractive"`; its fixed bottom strip is the
- *      only fixed element the site's advertising paints.
+ *      `--ad-ratio` frame after first paint. The loader runs in a
+ *      same-origin frame that placement creates for it, because the
+ *      invoke script writes its creative into the document it runs in —
+ *      never at document level, never on page load.
+ *   2. The Social Bar (zone 31823106), one `afterInteractive` script
+ *      mounted by `components/adsterra-social-bar.tsx` only after the
+ *      visitor accepts; its fixed bottom strip is the only fixed element
+ *      the site's advertising paints, and the consent bar is gone by then.
  *   3. The Direct Smartlink (zone 32636242) behind the house partner cards
  *      and behind the click triggers (input focus, paste, submit, download)
  *      — a tab that opens only on a real gesture, capped in
@@ -105,10 +108,13 @@ export function adAspect(format: AdFormatId): string {
 /**
  * The Adsterra Social Bar (zone 31823106).
  *
- * One script, mounted once per document from the shared `<head>` with
- * `strategy="afterInteractive"` and `data-cfasync="false"`, so it starts
- * only after the page is interactive and Cloudflare's email/JS rewriting
- * cannot touch the request. It paints its own fixed strip at the bottom of
+ * One script, mounted once per document by
+ * `components/adsterra-social-bar.tsx` with `strategy="afterInteractive"`
+ * and `data-cfasync="false"`, so it starts only after the page is
+ * interactive and Cloudflare's email/JS rewriting cannot touch the request.
+ * It is mounted only after an Accept: the consent bar is fixed in the same
+ * bottom corner on a first visit, and two fixed bottom strips are a UI
+ * conflict, so the ad strip waits for the answer. It paints its own fixed strip at the bottom of
  * the viewport; that is the whole unit, and it is why the site's own
  * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
  * UI conflict, not a second impression. It is labelled by the network, not

@@ -1,5 +1,3 @@
-import Script from "next/script";
-
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
 import { ConsentBar } from "@/components/consent-bar";
 import { ConsentModeScript } from "@/components/consent-mode";
@@ -8,7 +6,8 @@ import { GoogleTagManager } from "@/components/google-tag-manager";
 import { JsonLd, siteEntityGraph } from "@/components/seo/JsonLd";
 import { GlyphSprite } from "@/components/glyph";
 import { WebVitals } from "@/components/web-vitals";
-import { ADSTERRA_SOCIAL_BAR } from "@/lib/monetization";
+import { AdOverlayGuard } from "@/components/ad-overlay-guard";
+import { SocialBarAd } from "@/components/adsterra-social-bar";
 
 import "@/app/globals.css";
 
@@ -72,8 +71,8 @@ export function RootDocument({
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         {/* No ad origin is warmed and no service worker is registered. The
-            Adsterra 300×250 loader is appended by `VisualAdSlot` inside its
-            reserved frame after paint, so the document ships with zero
+            Adsterra 300×250 loader runs in a frame `VisualAdSlot` creates inside
+            the reserved box after paint, so the document ships with zero
             third-party hints and the first connection a visitor makes is to
             our own font. No `manifest.json` link and no install-prompt code
             either: the PWA shell was retired when the real Chrome extension
@@ -102,21 +101,6 @@ export function RootDocument({
         {/* Ahrefs Web Analytics: cookieless page counts, verified by the
             data-key attribute on this tag. Loaded once per document. */}
         <AhrefsAnalytics />
-        {/* Adsterra Social Bar (zone 31823106). One script, once per
-            document: `afterInteractive` starts it only after hydration, and
-            `data-cfasync="false"` keeps Cloudflare's JS rewriting off the
-            request (a rewritten src serves a broken script). It paints its
-            own fixed strip at the bottom of the viewport — which is why the
-            site's own `sticky-bottom` house bar is no longer mounted
-            below: two bottom strips would overlap. */}
-        {ADSTERRA_SOCIAL_BAR.src ? (
-          <Script
-            id="adsterra-social-bar"
-            src={ADSTERRA_SOCIAL_BAR.src}
-            strategy="afterInteractive"
-            data-cfasync="false"
-          />
-        ) : null}
       </head>
       <body className="min-h-dvh">
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
@@ -124,9 +108,14 @@ export function RootDocument({
             symbols already parsed. */}
         <GlyphSprite />
         <ConsentBar />
+        {/* Social Bar (zone 31823106): mounted only after an Accept, so
+            a first visit shows one fixed bottom strip (the consent bar)
+            instead of two on top of each other. */}
+        <SocialBarAd />
+        <AdOverlayGuard />
         {children}
-        {/* The one ad script on the page is mounted by `VisualAdSlot` inside
-            its reserved 300×250 frame after paint — never here, never at
+        {/* The one ad script on the page runs in a frame `VisualAdSlot` creates
+            inside its reserved 300×250 box after paint — never here, never at
             document level. The legacy Monetag MultiTag (105 KB) and its Web
             Push worker are gone: they competed with first paint and froze the
             UI on mobile while a creative hung. Nothing third-party loads from

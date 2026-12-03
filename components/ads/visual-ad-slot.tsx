@@ -17,7 +17,8 @@ import { notePartnerClick } from "@/lib/smartlink";
  *
  * Every tagged placement reserves the network's only display format (a
  * 300×250 rectangle) in a box pinned to that ratio at every width, and the
- * Adsterra loader is appended inside that box after the page has painted.
+ * Adsterra loader runs inside a same-origin frame created in that box after
+ * the page has painted.
  * The house partner card stays underneath as the fallback: it is the whole
  * unit while the script is loading or if an ad-blocker blocks it, and it is
  * replaced by the creative once one paints. Three rules keep that honest:
@@ -31,8 +32,10 @@ import { notePartnerClick } from "@/lib/smartlink";
  *     applies here: an explicit click on a labelled partner unit is not an
  *     automatic trigger.
  *
- * The script is mounted client-side into `adHostRef` — never at document
- * level, never from a layout `<Script>`, never on page load. The box keeps
+ * The loader is never mounted in our own document: `adHostRef` holds a
+ * same-origin about:blank frame and the loader is appended to that frame's
+ * document — never at document level, never from a layout `<Script>`, never
+ * on page load. The box keeps
  * `--ad-ratio` / `--ad-ratio-mobile` so `app/globals.css` pins it before
  * paint (0 CLS), and `npm run check:ads` measures the rendered box against
  * it. The sticky bar is a 320×50-class bar and is deliberately not tagged
@@ -125,10 +128,53 @@ export function VisualAdSlot({
     if (variant === "sticky-bottom") return;
     const host = adHostRef.current;
     if (!host) return;
+    setFilled(false);
 
-    // `atOptions` must exist before the loader runs; it is the whole
-    // configuration the network's panel prints.
-    window.atOptions = {
+    // Adsterra's loader is an invoke script: it reads `atOptions` from the
+    // window of the document it runs in, then writes the 300×250 creative
+    // into that same document. Appending it straight into our page is what
+    // left the reserved box on its fallback card — in a document that has
+    // already been parsed the loader's own write does not reliably mount the
+    // creative.
+    //
+    // So the loader gets a document it owns: a same-origin about:blank
+    // frame, created here and sized exactly like the reserved box.
+    // `atOptions` is attached to that frame's window and the loader
+    // `<script>` is appended to that frame's document — everything the
+    // network's panel prints, attached directly to the frame's own document
+    // object, and nothing in our document.
+    const frame = document.createElement("iframe");
+    frame.title = "Sponsored advertisement";
+    frame.setAttribute("scrolling", "no");
+    frame.setAttribute("frameborder", "0");
+    frame.style.border = "0";
+    frame.style.display = "block";
+    frame.style.width = "100%";
+    frame.style.height = "100%";
+    frame.style.background = "transparent";
+    host.appendChild(frame);
+
+    const frameWindow = frame.contentWindow;
+    const frameDoc = frame.contentDocument;
+    if (!frameWindow || !frameDoc) {
+      // about:blank is same-origin, so this is a document that refused the
+      // frame; the house card stays the unit.
+      frame.remove();
+      return;
+    }
+
+    // Flush, transparent, no scrollbars: the creative sits exactly in the
+    // reserved box instead of inset by the frame document's body margin.
+    frameDoc.documentElement.style.cssText =
+      "margin:0;padding:0;overflow:hidden;background:transparent";
+    if (frameDoc.body) {
+      frameDoc.body.style.cssText =
+        "margin:0;padding:0;overflow:hidden;background:transparent";
+    }
+
+    // The whole configuration the network's panel prints, on the window the
+    // loader reads it from.
+    frameWindow.atOptions = {
       key: ADSTERRA_BANNER.key,
       format: "iframe",
       height: ADSTERRA_BANNER.height,
@@ -136,28 +182,30 @@ export function VisualAdSlot({
       params: {},
     };
 
-    // The box is "filled" only when a creative exists: until then (or when
-    // an ad-blocker stops the loader) the house card is the unit and stays
-    // tappable. Watching the container is the only honest signal — the
-    // loader does not call back into our code.
+    // The box is "filled" only when a creative exists in the frame: until
+    // then (or when an ad-blocker stops the loader) the house card is the
+    // unit and stays tappable. Watching the frame's document is the only
+    // honest signal — the loader does not call back into our code, and our
+    // own wrapper frame is not itself a creative.
     const observer = new MutationObserver(() => {
-      if (host.querySelector("iframe")) setFilled(true);
+      if (frameDoc.querySelector("iframe, img, ins")) setFilled(true);
     });
-    observer.observe(host, { childList: true, subtree: true });
+    observer.observe(frameDoc, { childList: true, subtree: true });
 
-    const script = document.createElement("script");
+    const script = frameDoc.createElement("script");
     script.type = "text/javascript";
     script.async = true;
     // Adsterra's own attribute: Cloudflare's email/JS rewriting must not
     // touch this request.
     script.setAttribute("data-cfasync", "false");
     script.src = ADSTERRA_BANNER.loader;
-    host.appendChild(script);
+    (frameDoc.body ?? frameDoc.documentElement).appendChild(script);
 
     return () => {
       observer.disconnect();
       // StrictMode's dev double-mount must not leave two creatives in one
-      // box; production mounts once.
+      // box; production mounts once. Removing the frame tears the loader's
+      // own document and timers down with it.
       host.replaceChildren();
     };
   }, [variant]);

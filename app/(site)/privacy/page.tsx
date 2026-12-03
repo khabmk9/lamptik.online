@@ -198,22 +198,24 @@ export default function PrivacyPage() {
                       The 300×250 loader is appended after first paint
                       inside a reserved box, so it cannot shift the layout or
                       cover the tool, and blocking it leaves the sponsor card
-                      in its place. The Social Bar script loads from the
-                      document head after the page is interactive and paints
-                      its own fixed strip at the bottom of the viewport;
-                      while it runs, the site&apos;s own bottom partner bar is
-                      not mounted. Their creatives run in their own cross-origin
+                      in its place. The Social Bar script loads after the
+                      page is interactive, and only once you press Accept:
+                      until then it is not requested, and the privacy bar is
+                      the only strip at the bottom of the viewport. It paints
+                      its own fixed strip there; while it runs, the
+                      site&apos;s own bottom partner bar is not mounted. Their creatives run in their own cross-origin
                       frames, and only those frames and a partner page you
                       open send anything to Adsterra, which may set its own
                       cookie or identifier there under its own policy; this
                       site writes none and cannot read it. No service worker
-                      is served or registered. Your Accept
-                      choice does not change any of that: it sets Google Consent
-                      Mode to granted for analytics and advertising storage on
-                      the Google tags, and Decline keeps it denied, so Google
-                      Analytics 4 runs cookieless. It is also the switch for
-                      Clarity: the container that carries it does not load until
-                      you press Accept.
+                      is served or registered. Your Accept choice does not
+                      change the banner or the partner links: it sets Google
+                      Consent Mode to granted for analytics and advertising
+                      storage on the Google tags, and Decline keeps it denied,
+                      so Google Analytics 4 runs cookieless. It is also the
+                      switch for Clarity, whose container does not load until
+                      you press Accept, and for the Social Bar, which is not
+                      requested until then.
                     </span>
                   </li>
                   <li className="flex gap-3">

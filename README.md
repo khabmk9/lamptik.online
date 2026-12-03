@@ -77,14 +77,17 @@ declares the others as translations of the same topic:
 ## Ads, stated plainly
 
 One network: Adsterra, three surfaces. The inline 300×250 banner (zone `31840967`)
-sits inside its reserved frame under the tool; its loader is appended after first
-paint, so it cannot shift layout (0 CLS) or cover the tool. The Social Bar (zone
-`31823106`) is one script in the shared `<head>` with `strategy="afterInteractive"`
-and `data-cfasync="false"`; it paints its own fixed bottom strip, which is why the
-site's own sticky bottom bar is no longer mounted. Visual partner cards sit under
+sits inside its reserved frame under the tool; its loader runs in a same-origin
+frame created in that box after first paint, so it cannot shift layout (0 CLS) or
+cover the tool. The Social Bar (zone
+`31823106`) is one script mounted by `components/adsterra-social-bar.tsx` with
+`strategy="afterInteractive"` and `data-cfasync="false"`, and only after the
+visitor accepts — the consent bar is fixed in the same bottom corner, so loading
+it earlier stacked two strips. It paints its own fixed bottom strip, which is why
+the site's own sticky bottom bar is no longer mounted. Visual partner cards sit under
 the tool, between content sections and in the result panel; each is labelled
 *Sponsored · Ad* and opens the Adsterra Direct Smartlink (zone `32636242`) in a
-new tab. `window.atOptions`, the loader and all three zone ids come from
+new tab. The `atOptions` key/format, the loader and all three zone ids come from
 `lib/monetization.ts`.
 
 No legacy ad stack is left: the Monetag MultiTag and its Web Push worker (`/sw.js`) are
