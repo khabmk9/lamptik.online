@@ -1,16 +1,19 @@
 /**
  * Monetization engine — one network, one banner, one Smartlink: Adsterra.
  *
- * Two surfaces, both Adsterra, and nothing else:
+ * Three surfaces, all Adsterra, and nothing else:
  *
  *   1. An inline 300×250 iframe banner (zone 31840967), mounted by
  *      `components/ads/visual-ad-slot.tsx` inside its own reserved
- *      `--ad-ratio` frame after first paint. Adsterra is the only
- *      third-party script on the page and it lives inside that frame —
- *      never at document level, never on page load.
- *   2. The Direct Smartlink (zone 32636242) behind the house partner cards
- *      and behind the click triggers (paste, submit, download) — a tab that
- *      opens only on a real gesture, capped in `lib/smartlink.ts`.
+ *      `--ad-ratio` frame after first paint — never at document level,
+ *      never on page load.
+ *   2. The Social Bar (zone 31823106), one script in the shared `<head>`
+ *      with `strategy="afterInteractive"`; its fixed bottom strip is the
+ *      only fixed element the site's advertising paints.
+ *   3. The Direct Smartlink (zone 32636242) behind the house partner cards
+ *      and behind the click triggers (input focus, paste, submit, download)
+ *      — a tab that opens only on a real gesture, capped in
+ *      `lib/smartlink.ts`.
  *
  * What was removed (2026-12-03), and why it must not come back:
  *
@@ -99,8 +102,31 @@ export function adAspect(format: AdFormatId): string {
   return `${width} / ${height}`;
 }
 
+/**
+ * The Adsterra Social Bar (zone 31823106).
+ *
+ * One script, mounted once per document from the shared `<head>` with
+ * `strategy="afterInteractive"` and `data-cfasync="false"`, so it starts
+ * only after the page is interactive and Cloudflare's email/JS rewriting
+ * cannot touch the request. It paints its own fixed strip at the bottom of
+ * the viewport; that is the whole unit, and it is why the site's own
+ * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
+ * UI conflict, not a second impression. It is labelled by the network, not
+ * by us, so `/privacy` names it explicitly instead of implying only the
+ * banner and the cards exist.
+ */
+export const ADSTERRA_SOCIAL_BAR = {
+  zone:
+    process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ZONE?.trim() || "31823106",
+  src:
+    process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
+    "https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea",
+} as const;
+
 /** True when at least one Adsterra surface is configured. */
-export const adsConfigured = Boolean(smartlinkUrl || ADSTERRA_BANNER.key);
+export const adsConfigured = Boolean(
+  smartlinkUrl || ADSTERRA_BANNER.key || ADSTERRA_SOCIAL_BAR.src,
+);
 
 /**
  * Frequency cap for the click-triggered Smartlink.

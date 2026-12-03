@@ -19,7 +19,7 @@ import { cn } from "@/lib/cn";
 import { detectLink, extractLinkText, type DetectedLink } from "@/lib/detect";
 import { isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
 import { smartlinkUrl } from "@/lib/monetization";
-import { openSmartlink } from "@/lib/smartlink";
+import { openInputFocusSmartlink, openSmartlink } from "@/lib/smartlink";
 import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -121,6 +121,20 @@ export function UrlField({
   const [isHydrated, setIsHydrated] = useState(false);
   /** The "press Ctrl+V" hint is shown once per mount, not on every tap. */
   const pasteHintShownRef = useRef(false);
+
+  /**
+   * First focus/click on the field — the visitor's own signal that they are
+   * about to paste a link. `openInputFocusSmartlink` claims it once per
+   * browser inside that gesture; the guard here only stops a second call in
+   * one pageview (focus then click fire both).
+   */
+  const inputFocusClaimed = useRef(false);
+
+  function claimInputFocus() {
+    if (inputFocusClaimed.current) return;
+    inputFocusClaimed.current = true;
+    openInputFocusSmartlink();
+  }
 
 
   /**
@@ -334,6 +348,8 @@ export function UrlField({
           disabled={busy}
           value={input}
           onChange={(event) => handleInputChange(event.target.value)}
+          onFocus={claimInputFocus}
+          onClick={claimInputFocus}
           onKeyDown={handleInputKeyDown}
           onPaste={handleInputPaste}
           placeholder={copy?.placeholder ?? accentConfig.placeholder}

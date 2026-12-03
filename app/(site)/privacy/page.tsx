@@ -109,10 +109,11 @@ export default function PrivacyPage() {
                   or your IP. The only data stored about you lives in your own
                   browser (theme and privacy choices). Our own advertising is
                   labelled Adsterra: one inline 300×250 banner in a reserved
-                  frame and rate-limited partner links. The links are ordinary
-                  anchors, the banner runs in its own frame, and Adsterra only
-                  receives data through those two surfaces, under its own
-                  policy; this site writes no advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
+                  frame, a Social Bar strip and rate-limited partner links.
+                  The links are ordinary anchors, the banner runs in its own
+                  frame, and Adsterra only receives data through those three
+                  surfaces, under its own policy; this site writes no
+                  advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
                   pressing Accept also starts a Google Tag Manager container,
                   which carries Clarity and can carry advertising tags. All of
                   them are listed below.
@@ -178,12 +179,14 @@ export default function PrivacyPage() {
                 </h2>
                 <p className="mt-2">
                   Advertising on this site comes from Adsterra, a third-party
-                  advertising network, in exactly two labelled places: one
-                  inline 300×250 banner inside its reserved frame on the page,
-                  and sponsor cards (&ldquo;Sponsored · Ad&rdquo;). A paste,
-                  submit or download click can open a partner page in a
-                  background tab (at most one per 90 seconds and ten per
-                  day). A started download is handed to the browser
+                  advertising network, in three labelled places: one inline
+                  300×250 banner inside its reserved frame, the Social Bar
+                  strip at the bottom of the viewport, and sponsor cards
+                  (&ldquo;Sponsored · Ad&rdquo;). The first focus or click on
+                  the link field, a paste, submit or download click can open
+                  a partner page in a background tab (one per 90 seconds and
+                  ten per day; the field&apos;s own offer is once per
+                  browser). A started download is handed to the browser
                   immediately; the next one unlocks after a ten-second countdown
                   shown in the result panel.
                 </p>
@@ -191,17 +194,20 @@ export default function PrivacyPage() {
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">One ad script, inside its own frame.</strong>{" "}
-                      The Adsterra loader is the only third-party script on
-                      the page: it is appended after first paint inside a
-                      reserved 300×250 box, so it cannot shift the layout or
+                      <strong className="text-[var(--text)]">Two ad scripts, both Adsterra.</strong>{" "}
+                      The 300×250 loader is appended after first paint
+                      inside a reserved box, so it cannot shift the layout or
                       cover the tool, and blocking it leaves the sponsor card
-                      in its place. The creative runs in its own cross-origin
-                      frame, and only that frame and a partner page you open
-                      send anything to Adsterra, which may set its own cookie
-                      or identifier there under its own policy; this site
-                      writes none and cannot read it. No service worker is
-                      served or registered. Your Accept
+                      in its place. The Social Bar script loads from the
+                      document head after the page is interactive and paints
+                      its own fixed strip at the bottom of the viewport;
+                      while it runs, the site&apos;s own bottom partner bar is
+                      not mounted. Their creatives run in their own cross-origin
+                      frames, and only those frames and a partner page you
+                      open send anything to Adsterra, which may set its own
+                      cookie or identifier there under its own policy; this
+                      site writes none and cannot read it. No service worker
+                      is served or registered. Your Accept
                       choice does not change any of that: it sets Google Consent
                       Mode to granted for analytics and advertising storage on
                       the Google tags, and Decline keeps it denied, so Google

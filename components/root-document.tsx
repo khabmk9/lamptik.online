@@ -1,5 +1,6 @@
+import Script from "next/script";
+
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
-import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ConsentBar } from "@/components/consent-bar";
 import { ConsentModeScript } from "@/components/consent-mode";
 import { GoogleAnalytics } from "@/components/google-analytics";
@@ -7,6 +8,7 @@ import { GoogleTagManager } from "@/components/google-tag-manager";
 import { JsonLd, siteEntityGraph } from "@/components/seo/JsonLd";
 import { GlyphSprite } from "@/components/glyph";
 import { WebVitals } from "@/components/web-vitals";
+import { ADSTERRA_SOCIAL_BAR } from "@/lib/monetization";
 
 import "@/app/globals.css";
 
@@ -100,6 +102,21 @@ export function RootDocument({
         {/* Ahrefs Web Analytics: cookieless page counts, verified by the
             data-key attribute on this tag. Loaded once per document. */}
         <AhrefsAnalytics />
+        {/* Adsterra Social Bar (zone 31823106). One script, once per
+            document: `afterInteractive` starts it only after hydration, and
+            `data-cfasync="false"` keeps Cloudflare's JS rewriting off the
+            request (a rewritten src serves a broken script). It paints its
+            own fixed strip at the bottom of the viewport — which is why the
+            site's own `sticky-bottom` house bar is no longer mounted
+            below: two bottom strips would overlap. */}
+        {ADSTERRA_SOCIAL_BAR.src ? (
+          <Script
+            id="adsterra-social-bar"
+            src={ADSTERRA_SOCIAL_BAR.src}
+            strategy="afterInteractive"
+            data-cfasync="false"
+          />
+        ) : null}
       </head>
       <body className="min-h-dvh">
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
@@ -114,10 +131,6 @@ export function RootDocument({
             Push worker are gone: they competed with first paint and froze the
             UI on mobile while a creative hung. Nothing third-party loads from
             this document. */}
-        {/* Dismissible partner bar. In flow at the bottom of the document, not
-            over a control: it is one 9px-radius strip, remembers a dismissal
-            for the session, and the audit checks it cannot cover the CTA. */}
-        <VisualAdSlot variant="sticky-bottom" />
         {/* One Google tag for the whole site, configured for both GA4
             destinations (G-TLNZNDJD4J and G-8YQHV877RV). Rendered here so it
             exists exactly once per document, after the Consent Mode defaults

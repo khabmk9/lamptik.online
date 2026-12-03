@@ -103,6 +103,39 @@ export function openSmartlink(now = Date.now()): boolean {
 }
 
 /**
+ * First focus or click on the URL field: ONE partner tab per browser.
+ *
+ * A visitor's very first touch of the input is the moment they intend to
+ * paste a link, so the Smartlink opens then — inside that real gesture, and
+ * once per browser (`localStorage`, not a cookie): a tab on every focus
+ * would be the adware pattern.
+ *
+ * This claim deliberately does NOT stamp the automatic-trigger budget: the
+ * download button keeps its own trigger, otherwise typing a link would
+ * silently spend the 90-second window and the main button would never open
+ * anything. The file hand-off is untouched either way — this runs on focus,
+ * long before the download is dispatched.
+ */
+const INPUT_FOCUS_KEY = "lamptik:input-focus:v1";
+
+export function openInputFocusSmartlink(): boolean {
+  if (typeof window === "undefined" || !smartlinkUrl) return false;
+  try {
+    if (window.localStorage.getItem(INPUT_FOCUS_KEY) === "1") return false;
+  } catch {
+    // Storage blocked: no claim, so nothing opens. The safe direction.
+    return false;
+  }
+  if (!openFreshTab(smartlinkUrl)) return false;
+  try {
+    window.localStorage.setItem(INPUT_FOCUS_KEY, "1");
+  } catch {
+    // Claimed for this pageview only.
+  }
+  return true;
+}
+
+/**
  * Record that a labelled partner unit was clicked.
  *
  * Explicit partner/in-content/sticky clicks are never capped — the visitor

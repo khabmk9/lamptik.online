@@ -58,17 +58,21 @@ npm run verify         # typecheck + lint + build: run this before every commit
   already exist — extend them.
 - Downloads are handed to the browser's own download manager. Do not
   reintroduce in-page `fetch()`/Blob/IndexedDB buffering of media bytes.
-- Ad scripts are allowed only in flow. The one banner tag the site loads is
-  Adsterra's 300×250 unit, mounted by `components/ads/visual-ad-slot.tsx`
-  inside its own reserved `--ad-ratio` frame, after the page has painted, with
-  the key and loader coming from `lib/monetization.ts` — never at document
-  level, never on page load.
-- Monetization never covers the tool while it is being used. No Vignette, no
-  Social Bar, no viewport-covering layer of any kind: those paint invisible
-  `position: fixed; inset: 0` layers that freeze taps/scrolls on mobile when
-  their creative hangs, and none of them is a banner. Allowed: the in-flow
-  300×250 banner inside its reserved frame, the click-triggered Adsterra Direct
-  Smartlink behind the partner cards, and a ten-second in-flow hold on the NEXT
-  download after a hand-off — the hand-off itself is dispatched at 0 ms and the
-  hold covers nothing.
+- Ad scripts: the inline 300×250 unit and the Social Bar. The 300×250 is
+  mounted by `components/ads/visual-ad-slot.tsx` inside its own reserved
+  `--ad-ratio` frame, after the page has painted, with the key and loader
+  coming from `lib/monetization.ts`. The Social Bar is one script in the
+  shared `<head>` (`components/root-document.tsx`) with
+  `strategy="afterInteractive"` and `data-cfasync="false"`; it paints its
+  own fixed bottom strip, so the site's own `sticky-bottom` bar is not
+  mounted while it runs (two bottom strips would overlap). Neither script is
+  added twice, and no third ad script is added.
+- Monetization never covers the tool while it is being used. The Vignette and
+  any `position: fixed; inset: 0` viewport-covering layer stay banned: those
+  freeze taps/scrolls on mobile when their creative hangs. Allowed: the
+  in-flow 300×250 banner inside its reserved frame, the Social Bar's own
+  bottom strip, the click-triggered Adsterra Direct Smartlink (link-field
+  focus, partner cards, paste/submit/download), and a ten-second in-flow hold
+  on the NEXT download after a hand-off — the hand-off itself is dispatched
+  at 0 ms and the hold covers nothing.
 - Never commit `.env*`, `.next/` or `.scratch/`.
