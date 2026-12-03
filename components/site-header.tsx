@@ -65,10 +65,10 @@ export function SiteHeader() {
    * consent bar lifts above a bottom strip. With no such strip it keeps
    * `pt-3 sm:pt-4`.
    *
-   * Padding, not `top`: the offset has to hold at scroll 0, where a sticky
-   * element has not started sticking yet. Padding puts the gap inside the box
-   * the scrim covers, so the strip sits on the fade instead of on the
-   * content, and no margin can collapse out through `body`.
+   * Padding, not `top`: the offset has to hold at scroll 0, where the sticky
+   * element has not started sticking yet, and while it is pinned. One padding
+   * value gives both, and the scrim grows with the box, so the strip sits on
+   * the fade instead of on the content.
    */
   const [clearance, setClearance] = useState(0);
 

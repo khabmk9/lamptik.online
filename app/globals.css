@@ -220,8 +220,12 @@ html:not(.dark) {
     -webkit-tap-highlight-color: transparent;
     /* Belt-and-braces: no page may ever scroll sideways. `clip` (unlike
        `hidden`) does not create a scroll container, so sticky headers and
-       scroll-margin anchors keep working. */
+       scroll-margin anchors keep working. `overflow-y: visible` is explicit
+       because the body's vertical overflow propagates to the viewport, and an
+       `auto` there makes the viewport itself a scroll container — which is
+       exactly what stopped the sticky header from pinning. */
     overflow-x: clip;
+    overflow-y: visible;
   }
 
   body {
@@ -229,9 +233,12 @@ html:not(.dark) {
     text-rendering: optimizeLegibility;
     /* Native vertical scrolling, momentum on iOS; nothing may lock
        scroll or pointer-events globally. Horizontal overflow is clipped, so
-       one wide element can never freeze the whole page. */
-    overflow-y: auto;
+       one wide element can never freeze the whole page. The vertical axis
+       stays `visible` on purpose: `auto` here makes the body a scroll
+       container, and a sticky header then pins to it instead of to the
+       viewport, so it scrolled away with the page. */
     overflow-x: clip;
+    overflow-y: visible;
     -webkit-overflow-scrolling: touch;
     font-feature-settings: "cv11" 0, "ss01" 0;
   }
@@ -980,7 +987,10 @@ html:not(.dark) {
   @media (max-width: 767px) {
     html,
     body {
-      overflow-x: hidden;
+      /* `clip`, not `hidden`: `hidden` makes these a scroll container, and
+         a sticky header then pins to that instead of the viewport, so it
+         scrolled away with the page. */
+      overflow-x: clip;
       touch-action: pan-y pinch-zoom;
     }
 
