@@ -188,7 +188,7 @@ export function VisualAdSlot({
     // honest signal — the loader does not call back into our code, and our
     // own wrapper frame is not itself a creative.
     const observer = new MutationObserver(() => {
-      if (frameDoc.querySelector("iframe, img, ins")) setFilled(true);
+      if (frameDoc.querySelector("iframe, img, ins, a[href], div")) setFilled(true);
     });
     observer.observe(frameDoc, { childList: true, subtree: true });
 
@@ -199,7 +199,9 @@ export function VisualAdSlot({
     // touch this request.
     script.setAttribute("data-cfasync", "false");
     script.src = ADSTERRA_BANNER.loader;
-    (frameDoc.body ?? frameDoc.documentElement).appendChild(script);
+    (frameDoc.body ?? frameDoc.head ?? frameDoc.documentElement).appendChild(
+      script,
+    );
 
     return () => {
       observer.disconnect();

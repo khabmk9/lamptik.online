@@ -70,13 +70,13 @@ export function RootDocument({
           element inside a layout file, which a shared component is not. */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
-        {/* No ad origin is warmed and no service worker is registered. The
-            Adsterra 300×250 loader runs in a frame `VisualAdSlot` creates inside
-            the reserved box after paint, so the document ships with zero
-            third-party hints and the first connection a visitor makes is to
-            our own font. No `manifest.json` link and no install-prompt code
-            either: the PWA shell was retired when the real Chrome extension
-            and Android app landed (/apps). */}
+        {/* No ad origin is preconnected and no service worker is registered.
+            The Adsterra 300×250 loader runs in a frame `VisualAdSlot` creates
+            inside the reserved box after paint. The one third-party tag in this
+            head is the Social Bar, below: it is parsed with the document, so it
+            mounts on load without waiting for hydration, and `async` keeps it
+            from blocking the parser or the font. The PWA shell was retired
+            when the real Chrome extension and Android app landed (/apps). */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-title" content="LAMP TIK" />
         <link
@@ -101,6 +101,10 @@ export function RootDocument({
         {/* Ahrefs Web Analytics: cookieless page counts, verified by the
             data-key attribute on this tag. Loaded once per document. */}
         <AhrefsAnalytics />
+        {/* Adsterra Social Bar (zone 31823106): one script tag in the head,
+            parsed with the document, so it mounts on load instead of waiting
+            for hydration or an Accept; `async` keeps the parser free. */}
+        <SocialBarAd />
       </head>
       <body className="min-h-dvh">
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
@@ -108,18 +112,15 @@ export function RootDocument({
             symbols already parsed. */}
         <GlyphSprite />
         <ConsentBar />
-        {/* Social Bar (zone 31823106): mounted only after an Accept, so
-            a first visit shows one fixed bottom strip (the consent bar)
-            instead of two on top of each other. */}
-        <SocialBarAd />
+        {/* The Social Bar is one script tag in the head, above. */}
         <AdOverlayGuard />
         {children}
         {/* The one ad script on the page runs in a frame `VisualAdSlot` creates
             inside its reserved 300×250 box after paint — never here, never at
             document level. The legacy Monetag MultiTag (105 KB) and its Web
             Push worker are gone: they competed with first paint and froze the
-            UI on mobile while a creative hung. Nothing third-party loads from
-            this document. */}
+            UI on mobile while a creative hung. The Social Bar tag in the
+            head, above, is the only third-party script this document loads. */}
         {/* One Google tag for the whole site, configured for both GA4
             destinations (G-TLNZNDJD4J and G-8YQHV877RV). Rendered here so it
             exists exactly once per document, after the Consent Mode defaults

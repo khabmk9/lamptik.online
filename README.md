@@ -80,10 +80,11 @@ One network: Adsterra, three surfaces. The inline 300×250 banner (zone `3184096
 sits inside its reserved frame under the tool; its loader runs in a same-origin
 frame created in that box after first paint, so it cannot shift layout (0 CLS) or
 cover the tool. The Social Bar (zone
-`31823106`) is one script mounted by `components/adsterra-social-bar.tsx` with
-`strategy="afterInteractive"` and `data-cfasync="false"`, and only after the
-visitor accepts — the consent bar is fixed in the same bottom corner, so loading
-it earlier stacked two strips. It paints its own fixed bottom strip, which is why
+`31823106`) is one `<script>` in the document head, rendered by
+`components/adsterra-social-bar.tsx` with
+`data-cfasync="false"` and `async`, with no consent gate (owner request:
+2026-12-03); the consent bar is still in the same bottom corner, so the two
+can overlap on a first visit. It paints its own fixed bottom strip, which is why
 the site's own sticky bottom bar is no longer mounted. Visual partner cards sit under
 the tool, between content sections and in the result panel; each is labelled
 *Sponsored · Ad* and opens the Adsterra Direct Smartlink (zone `32636242`) in a

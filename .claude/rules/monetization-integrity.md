@@ -10,8 +10,8 @@ alwaysApply: true
 Adapted from ECC's monetization rules. This site pays for itself with ONE
 network: Adsterra — one inline 300×250 iframe banner (zone `31840967`,
 mounted by `components/ads/visual-ad-slot.tsx`), the Social Bar (zone
-`31823106`, one `afterInteractive` script mounted by
-`components/adsterra-social-bar.tsx` only after the visitor accepts) and the
+`31823106`, one `<script>` in the document head rendered by
+`components/adsterra-social-bar.tsx`, with no consent gate) and the
 click-triggered Direct Smartlink (zone `32636242`) behind the link field,
 the partner cards and the paste / submit / download triggers. No Monetag
 script or worker, no Ezoic route, no AdSense, no HilltopAds, no Vignette
@@ -53,9 +53,9 @@ or a page that froze on a phone.
   runs in, so it owns that document — never at document level, never on page
   load, never as a second unit in one box. The Social Bar is mounted
   once by `components/adsterra-social-bar.tsx` with
-  `strategy="afterInteractive"` and `data-cfasync="false"`, and only after
-  the consent bar has been answered — both are fixed in the same bottom
-  corner, so loading it earlier stacked them. The legacy
+  `data-cfasync="false"` and `async`, in the document head, with no consent
+  gate (owner request 2026-12-03) — the consent bar is still in the same bottom
+  corner, so the two strips can overlap on a first visit. The legacy
   Monetag MultiTag and its `/sw.js` Web Push worker were removed
   (2026-12-03) and must not return.
 - The sanctioned monetization surfaces are the `VisualAdSlot` in-flow

@@ -9,9 +9,9 @@
  *      same-origin frame that placement creates for it, because the
  *      invoke script writes its creative into the document it runs in —
  *      never at document level, never on page load.
- *   2. The Social Bar (zone 31823106), one `afterInteractive` script
- *      mounted by `components/adsterra-social-bar.tsx` only after the
- *      visitor accepts; its fixed bottom strip is the only fixed element
+ *   2. The Social Bar (zone 31823106), one `<script>` in the head,
+ *      rendered by `components/adsterra-social-bar.tsx` with `async`
+ *      and no consent gate; its fixed bottom strip is the only fixed element
  *      the site's advertising paints, and the consent bar is gone by then.
  *   3. The Direct Smartlink (zone 32636242) behind the house partner cards
  *      and behind the click triggers (input focus, paste, submit, download)
@@ -108,13 +108,13 @@ export function adAspect(format: AdFormatId): string {
 /**
  * The Adsterra Social Bar (zone 31823106).
  *
- * One script, mounted once per document by
- * `components/adsterra-social-bar.tsx` with `strategy="afterInteractive"`
- * and `data-cfasync="false"`, so it starts only after the page is
- * interactive and Cloudflare's email/JS rewriting cannot touch the request.
- * It is mounted only after an Accept: the consent bar is fixed in the same
- * bottom corner on a first visit, and two fixed bottom strips are a UI
- * conflict, so the ad strip waits for the answer. It paints its own fixed strip at the bottom of
+ * One script, rendered once per document by
+ * `components/adsterra-social-bar.tsx` as a `<script>` in the document
+ * head, with `data-cfasync="false"` and `async`: it is parsed with the
+ * document, so it mounts on load without waiting for hydration, and
+ * Cloudflare's email/JS rewriting cannot touch the request. The consent
+ * gate was removed at the owner's request (2026-12-03): the consent bar is
+ * still rendered beside it, so the two strips can overlap. It paints its own fixed strip at the bottom of
  * the viewport; that is the whole unit, and it is why the site's own
  * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
  * UI conflict, not a second impression. It is labelled by the network, not

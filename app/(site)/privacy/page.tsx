@@ -198,10 +198,10 @@ export default function PrivacyPage() {
                       The 300×250 loader is appended after first paint
                       inside a reserved box, so it cannot shift the layout or
                       cover the tool, and blocking it leaves the sponsor card
-                      in its place. The Social Bar script loads after the
-                      page is interactive, and only once you press Accept:
-                      until then it is not requested, and the privacy bar is
-                      the only strip at the bottom of the viewport. It paints
+                      in its place. The Social Bar script is in the document
+                      head, so it is requested on every visit and does not
+                      wait for an Accept; the privacy bar is still there, so
+                      on a first visit the two bottom strips can overlap. It
                       its own fixed strip there; while it runs, the
                       site&apos;s own bottom partner bar is not mounted. Their creatives run in their own cross-origin
                       frames, and only those frames and a partner page you
@@ -214,8 +214,8 @@ export default function PrivacyPage() {
                       storage on the Google tags, and Decline keeps it denied,
                       so Google Analytics 4 runs cookieless. It is also the
                       switch for Clarity, whose container does not load until
-                      you press Accept, and for the Social Bar, which is not
-                      requested until then.
+                      you press Accept. The Social Bar is not gated by it: that
+                      script is in the document head and loads on every visit.
                     </span>
                   </li>
                   <li className="flex gap-3">

@@ -63,11 +63,11 @@ npm run verify         # typecheck + lint + build: run this before every commit
   `--ad-ratio` frame, after the page has painted, inside a same-origin
   about:blank frame that placement creates (the invoke loader writes
   its creative into the document it runs in), with the key and loader
-  coming from `lib/monetization.ts`. The Social Bar is one script mounted by
-  `components/adsterra-social-bar.tsx` with `strategy="afterInteractive"`
-  and `data-cfasync="false"`, and only after the visitor accepts: the
-  consent bar is fixed in the same bottom corner on a first visit, so
-  loading it earlier put two strips on top of each other. It paints its
+  coming from `lib/monetization.ts`. The Social Bar is one `<script>` in the
+  document head, rendered by `components/adsterra-social-bar.tsx` with
+  `data-cfasync="false"` and `async`, and no consent gate (owner request
+  2026-12-03): the consent bar is still rendered in the same bottom
+  corner, so the two strips can overlap on a first visit. It paints its
   own fixed bottom strip, so the site's own `sticky-bottom` bar is not
   mounted while it runs. Neither script is added twice, and no third ad
   script is added.

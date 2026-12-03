@@ -1,56 +1,35 @@
-"use client";
-
-import Script from "next/script";
-import { useEffect, useState } from "react";
-
-import {
-  CONSENT_EVENT,
-  readConsent,
-  type ConsentDecision,
-} from "@/components/consent-mode";
 import { ADSTERRA_SOCIAL_BAR } from "@/lib/monetization";
 
 /**
- * Adsterra Social Bar (zone 31823106) — mounted only once the visitor
- * has answered the consent bar.
+ * Adsterra Social Bar (zone 31823106) — one script tag, in the document head.
  *
- * The Social Bar paints its own fixed strip at the bottom of the viewport,
- * and the consent bar is fixed in the same corner on a first visit. Loading
- * this script at document level left the visitor answering a privacy
- * question through an ad strip: two fixed bottom elements, one on top of
- * the other. Holding the mount until the decision is stored means the
- * consent bar is the only fixed strip before the answer, and the ad strip
- * is the only one after it — the two can never share the viewport.
+ * Rendered by `RootDocument` inside `<head>`, so the browser parses the tag
+ * with the rest of the document and the network's strip mounts on load. The
+ * previous mount was a `next/script` element with
+ * `strategy="afterInteractive"`, held back until the visitor pressed Accept:
+ * on a cold visit that meant hydration had to finish and a consent decision
+ * had to be stored before the script was even requested, so the site could
+ * show no ad at all.
  *
  * Everything else about the script is unchanged: one copy per document,
- * `afterInteractive` so it starts only after the page is interactive,
- * `data-cfasync="false"` so Cloudflare's email/JS rewriting cannot serve
- * a broken request, and nothing at all when storage is blocked
- * (`readConsent` returns `null`, so the visitor gets no ad script).
+ * `data-cfasync="false"` so Cloudflare's email/JS rewriting cannot serve a
+ * broken request, and nothing at all when the src is not configured.
+ * `async` on purpose: the tag sits in the head, but its fetch and execute
+ * never block the parser, the font or the first paint.
+ *
+ * The strip it paints is a fixed element of strip height, not a
+ * viewport-sized layer: `components/ad-overlay-guard.tsx` still hides and
+ * disarms any `inset: 0` layer that accepts pointer events, from whichever
+ * script painted it.
  */
 export function SocialBarAd() {
-  const [granted, setGranted] = useState(false);
-
-  useEffect(() => {
-    if (readConsent() === "granted") setGranted(true);
-
-    function onConsent(event: Event) {
-      const decision = (event as CustomEvent<ConsentDecision>).detail;
-      setGranted(decision === "granted");
-    }
-
-    window.addEventListener(CONSENT_EVENT, onConsent);
-    return () => window.removeEventListener(CONSENT_EVENT, onConsent);
-  }, []);
-
-  if (!granted || !ADSTERRA_SOCIAL_BAR.src) return null;
+  if (!ADSTERRA_SOCIAL_BAR.src) return null;
 
   return (
-    <Script
-      id="adsterra-social-bar"
+    <script
       src={ADSTERRA_SOCIAL_BAR.src}
-      strategy="afterInteractive"
       data-cfasync="false"
+      async
     />
   );
 }
