@@ -4,7 +4,7 @@ import type { NextConfig } from "next";
  * Ad-network Content-Security-Policy.
  *
  * Adsterra serves its 300×250 creative from a rotating set of real-time-
- * bidding domains (`bellnewyork.org` for the loader, plus per-auction
+ * bidding domains (`www.highperformanceformat.com` for the loader, plus per-auction
  * creative CDNs) that cannot be enumerated ahead of time — a tight origin
  * whitelist silently kills live creatives in production. The page policy is
  * therefore deliberately permissive on the five ad-carrying directives

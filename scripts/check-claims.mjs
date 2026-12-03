@@ -790,8 +790,9 @@ async function listAppRoutes() {
 
 /**
  * These hosts, loaders and networks must never come back. Adsterra is the one
- * allowed network now (its banner loader is `bellnewyork.org`, so that host is
- * deliberately absent here); everything below is a legacy mount that was
+ * allowed network now (its loader host is `www.highperformanceformat.com`, so
+ * that host is deliberately absent here); everything below is a legacy mount
+ * that was
  * removed on purpose. Comments are stripped before the scan so history can
  * still be explained in prose without tripping the guard.
  *

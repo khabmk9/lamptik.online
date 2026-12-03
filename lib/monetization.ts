@@ -65,9 +65,17 @@ export const smartlinkUrl =
 /**
  * The display unit: Adsterra's 300×250 iframe banner, zone 31840967.
  *
- * The key and loader are what the network's panel prints. The loader is
- * appended by `components/ads/visual-ad-slot.tsx` (never at document
- * level) after `window.atOptions` is set. Adsterra's creative is served
+ * The key and zone are what the network's panel prints. The loader is
+ * never appended to our own document: the placement frames `app/ad-frame`, a
+ * same-origin page that carries `atOptions` and the loader. That page has to
+ * be a real URL — Adsterra answers a request with no referer (an about:blank
+ * frame) with an empty script. Its host is deliberately
+ * `www.highperformanceformat.com`, not the assigned `bellnewyork.org`:
+ * measured from the site's own network on 2026-12-03, `bellnewyork.org`
+ * completes no TLS handshake at all (`Recv failure: Connection was
+ * reset`, IPv4 and IPv6) while this same key's `.../<key>/invoke.js`
+ * answers `200` with the 50 KB loader on the other host. On the assigned
+ * host the reserved box could never leave its fallback card. Adsterra's creative is served
  * into an iframe sized exactly 300×250, which is why the reserved box is
  * pinned to that ratio at every width — a 728×90 or a phone banner would
  * need a second creative and a second request.
@@ -79,7 +87,7 @@ export const ADSTERRA_BANNER = {
   zone: process.env.NEXT_PUBLIC_ADSTERRA_BANNER_ZONE?.trim() || "31840967",
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_BANNER_LOADER?.trim() ||
-    "https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b",
+    "https://www.highperformanceformat.com/f0075be743457b9b238d0d701fbd9d8b/invoke.js",
   width: 300,
   height: 250,
 } as const;
@@ -119,14 +127,18 @@ export function adAspect(format: AdFormatId): string {
  * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
  * UI conflict, not a second impression. It is labelled by the network, not
  * by us, so `/privacy` names it explicitly instead of implying only the
- * banner and the cards exist.
+ * banner and the cards exist. Its src uses the same reachable host as
+ * the banner loader (`www.highperformanceformat.com`, `.../<key>/invoke.js`)
+ * and for the same measured reason: the assigned `bellnewyork.org` resets
+ * the TLS handshake from this network, so a tag pointed there is a script
+ * that never arrives and a strip that never paints.
  */
 export const ADSTERRA_SOCIAL_BAR = {
   zone:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ZONE?.trim() || "31823106",
   src:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
-    "https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea",
+    "https://www.highperformanceformat.com/aa5970551494e27bff8ab691d97650ea/invoke.js",
 } as const;
 
 /** True when at least one Adsterra surface is configured. */

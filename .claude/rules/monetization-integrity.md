@@ -48,10 +48,12 @@ or a page that froze on a phone.
   It is neutralised with `display: none` / `pointer-events: none`, never
   removed: removing a node the network owns makes it paint another.
 - **Exactly two Adsterra scripts.** The 300×250 loader runs in a
-  same-origin about:blank frame that `VisualAdSlot` creates inside its own
-  reserved frame — the invoke script writes its creative into the document it
-  runs in, so it owns that document — never at document level, never on page
-  load, never as a second unit in one box. The Social Bar is mounted
+  frame that `VisualAdSlot` creates inside its own reserved box and points at
+  `app/ad-frame`, a same-origin page carrying `atOptions` and the loader. The
+  invoke script writes its creative into the document it runs in, and Adsterra
+  answers an about:blank frame with an empty script, so the framed document has
+  to be a real URL of ours — never at document level, never on page load,
+  never as a second unit in one box. The Social Bar is mounted
   once by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, in the document head, with no consent
   gate (owner request 2026-12-03) — the consent bar is still in the same bottom

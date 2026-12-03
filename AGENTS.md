@@ -18,7 +18,7 @@ link itself — and editing it does not affect the site build, so treat the web
 app as the product and this folder as a convenience.
 
 ```
-app/                 routes; app/api/{fetch,youtube,download,ad-frame} are the edge/node endpoints
+app/                 routes; app/api/{fetch,youtube,download} are the edge/node endpoints and app/ad-frame serves the ad iframe
 components/          UI; ads live in components/ads/
 lib/                 resolvers, security, monetization, platform config
 ```
@@ -60,10 +60,11 @@ npm run verify         # typecheck + lint + build: run this before every commit
   reintroduce in-page `fetch()`/Blob/IndexedDB buffering of media bytes.
 - Ad scripts: the inline 300×250 unit and the Social Bar. The 300×250 is
   mounted by `components/ads/visual-ad-slot.tsx` inside its own reserved
-  `--ad-ratio` frame, after the page has painted, inside a same-origin
-  about:blank frame that placement creates (the invoke loader writes
-  its creative into the document it runs in), with the key and loader
-  coming from `lib/monetization.ts`. The Social Bar is one `<script>` in the
+  `--ad-ratio` frame, after the page has painted, inside a frame that
+  points at `app/ad-frame` (a same-origin page carrying `atOptions` and the
+  loader, because Adsterra answers an about:blank frame with an empty
+  script, so that only ever showed the fallback card), with the key and
+  loader coming from `lib/monetization.ts`. The Social Bar is one `<script>` in the
   document head, rendered by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, and no consent gate (owner request
   2026-12-03): the consent bar is still rendered in the same bottom

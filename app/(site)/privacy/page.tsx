@@ -195,8 +195,9 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">Two ad scripts, both Adsterra.</strong>{" "}
-                      The 300×250 loader is appended after first paint
-                      inside a reserved box, so it cannot shift the layout or
+                      The 300×250 loader is requested inside a same-origin
+                      frame in its reserved box after first paint, so it cannot
+                      shift the layout or
                       cover the tool, and blocking it leaves the sponsor card
                       in its place. The Social Bar script is in the document
                       head, so it is requested on every visit and does not
