@@ -1,4 +1,4 @@
-import { ADSTERRA_BANNER } from "@/lib/monetization";
+import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
 
 /**
  * The document Adsterra's 300×250 invoke loader runs in.
@@ -14,9 +14,13 @@ import { ADSTERRA_BANNER } from "@/lib/monetization";
  * creative into this document.
  *
  * Everything about the placement is the network's own snippet: `atOptions`
- * with the key, format and 300×250 size from `lib/monetization.ts`, then the
+ * with the key, format and size from `lib/monetization.ts`, then the
  * loader. It is inline (not appended by script) so it runs while this document
  * is parsed, which is how the invoke script expects to be mounted.
+ *
+ * `?unit=leaderboard` serves the desktop 728×90 zone instead of the 300×250
+ * rectangle; each placement frames this route with its own unit, so the
+ * `atOptions` size always matches the box that frames it.
  *
  * No content is cached and nothing is indexed: it is a frame document, not a
  * page. The site-wide security headers still apply to it (`script-src` allows
@@ -26,12 +30,26 @@ import { ADSTERRA_BANNER } from "@/lib/monetization";
 export const dynamic = "force-dynamic";
 
 /** A dev-only CSP nonce is not needed: the site allows inline scripts. */
-export function GET() {
+export function GET(request: Request) {
+  const unit =
+    new URL(request.url).searchParams.get("unit") === "leaderboard"
+      ? ADSTERRA_LEADERBOARD
+      : ADSTERRA_BANNER;
+
+  // No key, no document: an unconfigured zone is never framed, so this
+  // route can never print an empty creative.
+  if (!unit.key) {
+    return new Response("", {
+      status: 404,
+      headers: { "cache-control": "no-store", "x-robots-tag": "noindex" },
+    });
+  }
+
   const atOptions = JSON.stringify({
-    key: ADSTERRA_BANNER.key,
+    key: unit.key,
     format: "iframe",
-    height: ADSTERRA_BANNER.height,
-    width: ADSTERRA_BANNER.width,
+    height: unit.height,
+    width: unit.width,
     params: {},
   });
 
@@ -45,7 +63,7 @@ export function GET() {
 </head>
 <body>
 <script type="text/javascript">atOptions = ${atOptions};</script>
-<script type="text/javascript" data-cfasync="false" src=${JSON.stringify(ADSTERRA_BANNER.loader)}></script>
+<script type="text/javascript" data-cfasync="false" src=${JSON.stringify(unit.loader)}></script>
 </body>
 </html>`;
 

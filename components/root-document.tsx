@@ -71,8 +71,9 @@ export function RootDocument({
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         {/* No ad origin is preconnected and no service worker is registered.
-            The Adsterra 300×250 loader runs in a frame `VisualAdSlot` creates
-            inside the reserved box after paint. The one third-party tag in this
+            The Adsterra display loaders — the 300×250 units and the
+            desktop-only 728×90 leaderboard — run in frames `VisualAdSlot`
+            creates inside their reserved boxes after paint. The one third-party tag in this
             head is the Social Bar, below: it is parsed with the document, so it
             mounts on load without waiting for hydration, and `async` keeps it
             from blocking the parser or the font. The PWA shell was retired

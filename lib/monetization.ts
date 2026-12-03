@@ -1,14 +1,19 @@
 /**
  * Monetization engine — one network, one banner, one Smartlink: Adsterra.
  *
- * Three surfaces, all Adsterra, and nothing else:
+ * Four surfaces, all Adsterra, and nothing else:
  *
- *   1. An inline 300×250 iframe banner (zone 31840967), mounted by
- *      `components/ads/visual-ad-slot.tsx` inside its own reserved
+ *   1. Display banners: two inline 300×250 units (zone 31840967) — one
+ *      under the tool, one in a guide's opening section — and a
+ *      desktop-only 728×90 leaderboard below the tool, from its own zone
+ *      and only when that zone's key is configured. Every one is mounted
+ *      by `components/ads/visual-ad-slot.tsx` inside its own reserved
  *      `--ad-ratio` frame after first paint. The loader runs in a
- *      same-origin frame that placement creates for it, because the
- *      invoke script writes its creative into the document it runs in —
- *      never at document level, never on page load.
+ *      same-origin `app/ad-frame` page that placement frames for it,
+ *      because the invoke script writes its creative into the document it
+ *      runs in — never at document level, never on page load. Each unit
+ *      sits in its own section, spaced from the next, so two tagged
+ *      units never share one container.
  *   2. The Social Bar (zone 31823106), one `<script>` in the head,
  *      rendered by `components/adsterra-social-bar.tsx` with `async`
  *      and no consent gate; its own fixed strip (measured 2026-12-03 at
@@ -78,8 +83,9 @@ export const smartlinkUrl =
  * answers `200` with the 50 KB loader on the other host. On the assigned
  * host the reserved box could never leave its fallback card. Adsterra's creative is served
  * into an iframe sized exactly 300×250, which is why the reserved box is
- * pinned to that ratio at every width — a 728×90 or a phone banner would
- * need a second creative and a second request.
+ * pinned to that ratio at every width. A 728×90 creative has to come from
+ * a zone sized for it, which is why the leaderboard is a second zone
+ * (`ADSTERRA_LEADERBOARD` below) instead of the rectangle stretched.
  */
 export const ADSTERRA_BANNER = {
   key:
@@ -94,6 +100,38 @@ export const ADSTERRA_BANNER = {
 } as const;
 
 /**
+ * The desktop leaderboard: a 728×90 display zone, mounted only at 1024px+.
+ *
+ * It is a SEPARATE zone on purpose. The account has one display format (a
+ * 300×250 rectangle), and a 728×90 creative has to come from a zone sized
+ * for it — reusing the rectangle's key would print a 300×250 creative into a
+ * leaderboard box. There is no default key here, because inventing one would
+ * render an empty box on every desktop page: until the owner creates the zone
+ * and sets `NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY`, `VisualAdSlot` returns
+ * `null` and reserves nothing, exactly like the Smartlink-gated surface.
+ *
+ * The loader is derived from the key on the same reachable host as the
+ * banner (`www.highperformanceformat.com`, `.../<key>/invoke.js`), for the
+ * same measured reason: the assigned `bellnewyork.org` completes no TLS
+ * handshake from this network.
+ */
+const leaderboardKey =
+  process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY?.trim() || "";
+
+export const ADSTERRA_LEADERBOARD = {
+  key: leaderboardKey,
+  zone:
+    process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_ZONE?.trim() || "",
+  loader:
+    process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER?.trim() ||
+    (leaderboardKey
+      ? `https://www.highperformanceformat.com/${leaderboardKey}/invoke.js`
+      : ""),
+  width: 728,
+  height: 90,
+} as const;
+
+/**
  * Reserved creative formats, as one source of truth.
  *
  * There is exactly one display format on the account — Adsterra's 300×250
@@ -104,6 +142,7 @@ export const ADSTERRA_BANNER = {
  */
 export const AD_FORMATS = {
   rectangle: { width: 300, height: 250, label: "300×250" },
+  leaderboard: { width: 728, height: 90, label: "728×90" },
 } as const;
 
 export type AdFormatId = keyof typeof AD_FORMATS;

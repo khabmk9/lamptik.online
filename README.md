@@ -76,11 +76,14 @@ declares the others as translations of the same topic:
 
 ## Ads, stated plainly
 
-One network: Adsterra, three surfaces. The inline 300×250 banner (zone `31840967`)
-sits inside its reserved frame under the tool; its loader runs in `app/ad-frame`,
-a same-origin page that box frames after first paint, so it cannot shift layout
-(0 CLS) or cover the tool. The framed page has to be a real URL, because Adsterra
-answers an about:blank frame with an empty script. The Social Bar (zone
+One network: Adsterra, display banners and the Social Bar. Two inline 300×250
+units (zone `31840967`) sit inside their reserved frames — under the tool and in
+a guide's opening section — and a desktop-only 728×90 leaderboard sits below the
+tool from a separate zone, rendered only when its key is configured. Each loader
+runs in `app/ad-frame`, a same-origin page that box frames after first paint, so
+none can shift layout (0 CLS) or cover the tool. The framed page has to be a
+real URL, because Adsterra answers an about:blank frame with an empty script.
+Every placement keeps its own section, spaced from the next. The Social Bar (zone
 `31823106`) is one `<script>` in the document head, rendered by
 `components/adsterra-social-bar.tsx` with
 `data-cfasync="false"` and `async`, with no consent gate (owner request:

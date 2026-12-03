@@ -1302,6 +1302,16 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         ad link must never be counted as one of them. In flow on every page that
         mounts the downloader (home, platform, locale, sub-tool). */}
     <VisualAdSlot variant="under-tool" className="mt-3" />
+
+    {/* Desktop leaderboard (728×90), below the tool and its own section: 32px
+        clear of the under-tool rectangle, so two tagged units never share one
+        container. At 1024px+ the box reserves its ratio from first paint; at
+        phone widths it is `display: none`, reserves nothing and requests
+        nothing. It sits outside the `data-ad-guard` region, so it can never
+        count as one of the download controls the tap audit protects. */}
+    <div className="mt-8 hidden lg:block">
+      <VisualAdSlot variant="under-tool-desktop" />
+    </div>
     </>
   );
 }

@@ -191,8 +191,11 @@ export default async function GuidePage({
                 </p>
               </header>
 
-              {/* In-article leaderboard — below the intro, above the body. */}
+              {/* Second in-content partner unit — below the intro, above the
+                  body. It is spaced from the in-content unit after the last
+                  section, so two tagged units never share one container. */}
               <div className="mt-8">
+                <VisualAdSlot variant="in-article" />
               </div>
 
               <div className="mt-11 space-y-11">

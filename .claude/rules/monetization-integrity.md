@@ -64,11 +64,16 @@ or a page that froze on a phone.
   Monetag MultiTag and its `/sw.js` Web Push worker were removed
   (2026-12-03) and must not return.
 - The sanctioned monetization surfaces are the `VisualAdSlot` in-flow
-  placements (`under-tool`, `in-content`, `result`) — each reserves the
-  Adsterra 300×250 and keeps a labelled "Sponsored · Ad" house card as the
-  fallback while the script loads or when an ad-blocker stops it — plus the
-  Social Bar strip, and the click-triggered Smartlink on the link field's first
-  focus, the partner cards and the paste / submit / download buttons. Nothing
+  placements (`under-tool`, `under-tool-desktop`, `in-content`,
+  `in-article`, `result`) — each reserves its own creative (the Adsterra
+  300×250 rectangle, or the 728×90 leaderboard below the tool at 1024px+,
+  which renders only when its separate zone key is configured) and keeps a
+  labelled "Sponsored · Ad" house card as the fallback while the script
+  loads or when an ad-blocker stops it — plus the Social Bar strip, and the
+  click-triggered Smartlink on the link field's first focus, the partner
+  cards and the paste / submit / download buttons. Every placement sits in
+  its own section, spaced from the next; never two tagged units in one
+  container. Nothing
   timed, nothing that has to be waited out. `sticky-bottom` is not mounted
   while the Social Bar runs.
 - Ads are visible DURING the one natural wait — CDN resolving

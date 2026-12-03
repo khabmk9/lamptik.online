@@ -196,9 +196,11 @@ export default function PrivacyPage() {
                     <span>
                       <strong className="text-[var(--text)]">Two ad scripts, both Adsterra.</strong>{" "}
                       The 300×250 loader is requested inside a same-origin
-                      frame in its reserved box after first paint, so it cannot
-                      shift the layout or
-                      cover the tool, and blocking it leaves the sponsor card
+                      frame in each reserved box after first paint — under the
+                      tool and in a guide&apos;s opening section — plus, at
+                      desktop widths, a 728×90 leaderboard below the tool
+                      from its own zone; none of them can shift the layout or
+                      cover the tool, and blocking one leaves the sponsor card
                       in its place. The Social Bar script is in the document
                       head, so it is requested on every visit and does not
                       wait for an Accept. It paints its own fixed strip (351×150

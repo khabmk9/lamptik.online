@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Glyph } from "@/components/glyph";
 import {
   AD_FORMATS,
+  ADSTERRA_LEADERBOARD,
   adAspect,
   smartlinkUrl,
   type AdFormatId,
@@ -12,10 +13,11 @@ import {
 import { notePartnerClick } from "@/lib/smartlink";
 
 /**
- * Visual partner placements — one Adsterra 300×250, in flow.
+ * Visual partner placements — Adsterra display banners, in flow.
  *
- * Every tagged placement reserves the network's only display format (a
- * 300×250 rectangle) in a box pinned to that ratio at every width, and the
+ * Each tagged placement reserves its own creative — the account's 300×250
+ * rectangle, or the desktop-only 728×90 leaderboard below the tool — in a
+ * box pinned to that ratio at every width, and the
  * Adsterra loader runs inside `app/ad-frame`, a same-origin page framed in that
  * box after the page has painted. The framed page has to be a real URL:
  * Adsterra answers a request with no referer (an about:blank frame) with an
@@ -43,7 +45,13 @@ import { notePartnerClick } from "@/lib/smartlink";
  * as a display slot — the audit measures display units, and a fixed bar
  * cannot honour the rectangle pin.
  */
-export type VisualAdVariant = "under-tool" | "in-content" | "sticky-bottom" | "result";
+export type VisualAdVariant =
+  | "under-tool"
+  | "under-tool-desktop"
+  | "in-content"
+  | "in-article"
+  | "sticky-bottom"
+  | "result";
 
 const COPY = {
   "under-tool": {
@@ -51,6 +59,18 @@ const COPY = {
     headline: "Fast stream partner",
     body: "Same public link, a partner player with its own queue — opens in a new tab.",
     cta: "Watch / Open Fast Stream Partner",
+  },
+  "under-tool-desktop": {
+    eyebrow: "Sponsored · Ad",
+    headline: "Fast stream partner",
+    body: "Same public link, a partner player with its own queue — opens in a new tab.",
+    cta: "Watch / Open Fast Stream Partner",
+  },
+  "in-article": {
+    eyebrow: "Sponsored · Ad",
+    headline: "One partner player for the same link",
+    body: "The partner tool runs its own queue on the link this guide is about.",
+    cta: "Open partner player",
   },
   "in-content": {
     eyebrow: "Sponsored · Ad",
@@ -73,12 +93,17 @@ const COPY = {
 } as const;
 
 /**
- * Reserved format for each tagged placement. There is one display format on
- * the account (a 300×250 rectangle), so every in-flow unit reserves it and
- * publishes the same ratio on the box root. The sticky bar is not a display
- * slot and reserves nothing.
+ * Reserved format for a tagged placement.
+ *
+ * Every in-flow unit reserves a real creative's ratio on its box root, so the
+ * page cannot be shifted when the ad paints. The account's display zone is a
+ * 300×250 rectangle; the desktop leaderboard is a second zone (728×90), so it
+ * reserves its own ratio instead of stretching the rectangle. The sticky bar
+ * is not a display slot and reserves nothing.
  */
-const FORMAT = "rectangle" satisfies AdFormatId;
+function formatFor(variant: VisualAdVariant): AdFormatId {
+  return variant === "under-tool-desktop" ? "leaderboard" : "rectangle";
+}
 
 /** Four bars that read as a live stream, not a static icon. */
 function StreamBars({ className = "" }: { className?: string }) {
@@ -103,6 +128,9 @@ export function VisualAdSlot({
   className?: string;
 }) {
   const copy = COPY[variant];
+  const format = formatFor(variant);
+  /** True while the viewport is wide enough to paint the desktop placement. */
+  const [desktop, setDesktop] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
   /** True once Adsterra's creative exists in the reserved box. */
@@ -110,7 +138,19 @@ export function VisualAdSlot({
   const adHostRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (variant !== "under-tool-desktop") return;
+    const query = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setDesktop(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, [variant]);
+
+  useEffect(() => {
     if (variant === "sticky-bottom") return;
+    // A frame that is `display: none` still fetches the loader, so the
+    // desktop placement mounts nothing on a phone, where its box is hidden.
+    if (variant === "under-tool-desktop" && !desktop) return;
     const host = adHostRef.current;
     if (!host) return;
     setFilled(false);
@@ -159,7 +199,8 @@ export function VisualAdSlot({
     };
 
     frame.addEventListener("load", onLoad);
-    frame.src = "/ad-frame";
+    frame.src =
+      format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
     return () => {
       frame.removeEventListener("load", onLoad);
@@ -169,7 +210,7 @@ export function VisualAdSlot({
       // own document and timers down with it.
       host.replaceChildren();
     };
-  }, [variant]);
+  }, [desktop, format, variant]);
 
   useEffect(() => {
     if (variant !== "sticky-bottom") return;
@@ -205,6 +246,10 @@ export function VisualAdSlot({
   }, [variant]);
 
   if (!smartlinkUrl) return null;
+  // A leaderboard needs its own zone key: until that zone exists, the
+  // placement returns null and reserves nothing rather than framing a size
+  // the account cannot fill.
+  if (format === "leaderboard" && !ADSTERRA_LEADERBOARD.key) return null;
   if (variant === "sticky-bottom" && (dismissed || guardVisible)) return null;
 
   // No preventDefault anywhere: the anchor opens the tab. Recording the
@@ -268,14 +313,16 @@ export function VisualAdSlot({
       data-ad-reserve={variant}
       data-ad-unit={variant}
       data-ad-state={filled ? "filled" : "pending"}
-      data-ad-format={AD_FORMATS[FORMAT].label}
+      data-ad-format={AD_FORMATS[format].label}
       style={
         {
-          "--ad-ratio": adAspect(FORMAT),
-          "--ad-ratio-mobile": adAspect(FORMAT),
+          "--ad-ratio": adAspect(format),
+          "--ad-ratio-mobile": adAspect(format),
         } as React.CSSProperties
       }
-      className={`ad-reserve relative mx-auto w-full max-w-[300px] overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${className}`}
+      className={`ad-reserve relative mx-auto w-full overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
+        format === "leaderboard" ? "hidden max-w-[728px] lg:block" : "max-w-[300px]"
+      } ${className}`}
       aria-label="Sponsored partner"
     >
       {/* Adsterra's 300×250 creative mounts here. It stays
