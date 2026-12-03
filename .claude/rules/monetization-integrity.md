@@ -57,7 +57,8 @@ or a page that froze on a phone.
   once by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, in the document head, with no consent
   gate (owner request 2026-12-03) — the consent bar is still in the same bottom
-  corner, so the two strips can overlap on a first visit. The legacy
+  corner, and it measures a bottom-anchored strip and lifts above it, so the
+  two never overlap (checked at 390px). The legacy
   Monetag MultiTag and its `/sw.js` Web Push worker were removed
   (2026-12-03) and must not return.
 - The sanctioned monetization surfaces are the `VisualAdSlot` in-flow

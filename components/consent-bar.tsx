@@ -14,7 +14,11 @@ import {
  * until they explicitly choose; stores the decision locally and never
  * blocks the page. Styling follows the design system (hairline panel).
  *
- * It is server-rendered on purpose. Mounting it from an effect made it the
+ * It is server-rendered on purpose and it lifts itself above a bottom-anchored
+ * ad strip (the Adsterra Social Bar paints its own fixed unit; see the measure
+ * effect below), so the privacy question is never answered through an ad.
+ *
+ * Mounting it from an effect made it the
  * largest paint of the whole cold load: at 390px wide its paragraph covers
  * ~28,400px², twice the hero paragraph, and it only appeared when hydration
  * finished — measured 11.0s (and up to 27.8s) after navigation, which is the
@@ -32,9 +36,58 @@ import {
  */
 export function ConsentBar() {
   const [hidden, setHidden] = useState(false);
+  /** Pixels to lift the bar by, so it never sits under a bottom ad strip. */
+  const [lift, setLift] = useState(0);
 
   useEffect(() => {
     if (readConsent()) setHidden(true);
+  }, []);
+
+  /**
+   * Keep this bar clear of a bottom-anchored network strip.
+   *
+   * The Adsterra Social Bar is not ours to move: its script appends a fixed
+   * iframe to `<html>` and decides the corner (measured 2026-12-03: 351×150
+   * at `top: 10` on a 390px phone, 527×150 at `top: 10` on desktop). A
+   * bottom-anchored placement would land on this bar, so the bar measures any
+   * bottom-anchored fixed element that is a strip rather than a viewport
+   * layer and lifts itself above it. With no such strip it stays at
+   * `bottom-3` exactly as before; the strip can paint late, so the measure
+   * also runs on document mutations, on resize and once a second for the
+   * first 20 s.
+   */
+  useEffect(() => {
+    const measure = () => {
+      const vh = window.innerHeight;
+      let clearance = 0;
+      for (const el of Array.from(document.documentElement.children)) {
+        if (!(el instanceof HTMLElement)) continue;
+        if (el === document.body || el === document.head) continue;
+        const style = getComputedStyle(el);
+        if (style.position !== "fixed" || style.visibility === "hidden") continue;
+        const box = el.getBoundingClientRect();
+        // A strip, not a layer: taller than a hairline, shorter than half the
+        // screen, and touching the bottom edge.
+        if (box.height < 24 || box.height > vh / 2) continue;
+        if (box.bottom < vh - 8) continue;
+        clearance = Math.max(clearance, Math.round(vh - box.top) + 8);
+      }
+      setLift(clearance);
+    };
+
+    measure();
+    const observer = new MutationObserver(measure);
+    observer.observe(document.documentElement, { childList: true });
+    window.addEventListener("resize", measure);
+    const scan = window.setInterval(measure, 1000);
+    const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.clearTimeout(stop);
+      window.clearInterval(scan);
+    };
   }, []);
 
   function decide(decision: ConsentDecision) {
@@ -62,6 +115,9 @@ export function ConsentBar() {
         role="region"
         aria-label="Privacy choices"
         className="consent-bar fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm sm:inset-x-auto sm:bottom-5 sm:right-5"
+        style={
+          lift ? { bottom: `calc(${lift}px + env(safe-area-inset-bottom))` } : undefined
+        }
       >
         <div className="panel p-2.5 sm:p-3.5">
           {/* Phones get one line so the bar stays short enough to clear the

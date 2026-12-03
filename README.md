@@ -84,8 +84,8 @@ answers an about:blank frame with an empty script. The Social Bar (zone
 `31823106`) is one `<script>` in the document head, rendered by
 `components/adsterra-social-bar.tsx` with
 `data-cfasync="false"` and `async`, with no consent gate (owner request:
-2026-12-03); the consent bar is still in the same bottom corner, so the two
-can overlap on a first visit. It paints its own fixed bottom strip, which is why
+2026-12-03); the consent bar is still rendered and lifts itself above a strip
+that sits on the bottom edge, so the two never overlap. It paints its own fixed bottom strip, which is why
 the site's own sticky bottom bar is no longer mounted. Visual partner cards sit under
 the tool, between content sections and in the result panel; each is labelled
 *Sponsored · Ad* and opens the Adsterra Direct Smartlink (zone `32636242`) in a

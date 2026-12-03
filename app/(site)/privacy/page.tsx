@@ -201,8 +201,9 @@ export default function PrivacyPage() {
                       cover the tool, and blocking it leaves the sponsor card
                       in its place. The Social Bar script is in the document
                       head, so it is requested on every visit and does not
-                      wait for an Accept; the privacy bar is still there, so
-                      on a first visit the two bottom strips can overlap. It
+                      wait for an Accept; the privacy bar is still there, and it
+                      lifts itself above a strip that sits on the bottom edge, so
+                      the two never overlap. It
                       its own fixed strip there; while it runs, the
                       site&apos;s own bottom partner bar is not mounted. Their creatives run in their own cross-origin
                       frames, and only those frames and a partner page you

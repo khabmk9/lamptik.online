@@ -122,7 +122,8 @@ export function adAspect(format: AdFormatId): string {
  * document, so it mounts on load without waiting for hydration, and
  * Cloudflare's email/JS rewriting cannot touch the request. The consent
  * gate was removed at the owner's request (2026-12-03): the consent bar is
- * still rendered beside it, so the two strips can overlap. It paints its own fixed strip at the bottom of
+ * still rendered, and it lifts itself above a bottom-anchored ad strip, so
+ * the two never share the same pixels. It paints its own fixed strip at the bottom of
  * the viewport; that is the whole unit, and it is why the site's own
  * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
  * UI conflict, not a second impression. It is labelled by the network, not

@@ -67,8 +67,9 @@ npm run verify         # typecheck + lint + build: run this before every commit
   loader coming from `lib/monetization.ts`. The Social Bar is one `<script>` in the
   document head, rendered by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, and no consent gate (owner request
-  2026-12-03): the consent bar is still rendered in the same bottom
-  corner, so the two strips can overlap on a first visit. It paints its
+  2026-12-03): the consent bar is still rendered, and it measures a
+  bottom-anchored strip and lifts itself above it, so the two never
+  overlap (checked at 390px). It paints its
   own fixed bottom strip, so the site's own `sticky-bottom` bar is not
   mounted while it runs. Neither script is added twice, and no third ad
   script is added.
