@@ -13,7 +13,7 @@ import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
-import { DOWNLOAD_COOLDOWN_MS, smartlinkUrl, smartlinkUrl2 } from "@/lib/monetization";
+import { DOWNLOAD_COOLDOWN_MS, smartlinkUrl } from "@/lib/monetization";
 import { openPartnerLink, openSmartlink } from "@/lib/smartlink";
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -99,10 +99,10 @@ export function ResultPanel({
   copy,
 }: ResultPanelProps) {
   const t = copy ?? ENGLISH_DOWNLOADER_COPY;
-  /** The only paid surface left: the Monetag Smartlink, shown as a visible
+  /** The paid surface: the Adsterra Smartlink, shown as a visible
    *  sponsored card and also opened (within its cap) on a download click. */
   const sponsorUrl = smartlinkUrl;
-  const partnerUrl = smartlinkUrl2 || smartlinkUrl;
+  const partnerUrl = smartlinkUrl;
   const [previewFailed, setPreviewFailed] = useState(false);
   const [previewStarted, setPreviewStarted] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -347,7 +347,7 @@ export function ResultPanel({
     frame.src = href;
     document.body.appendChild(frame);
     openSmartlink();
-    // Monetag, intent-gated: the hand-off above is already dispatched, so the
+    // Adsterra, intent-gated: the hand-off above is already dispatched, so the
     // Smartlink opens alongside the file rather than before it. `openSmartlink`
     // is the rate limiter — one auto-open per 90 seconds, ten per day, recorded in
     // localStorage — so a session that saves five formats is not taxed five
@@ -755,7 +755,7 @@ export function ResultPanel({
             </a>
           ) : null}
 
-          <VisualAdSlot variant="result" secondary className="mt-1" />
+          <VisualAdSlot variant="result" className="mt-1" />
 
           {sponsorUrl ? (
             <a

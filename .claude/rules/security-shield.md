@@ -44,9 +44,9 @@ is a bug even if it "works".
   Log ids and status codes only.
 - `.env`, `.env.local` and `.scratch/` stay out of git (`.gitignore`); never
   `git add -f` them.
-- Ad zone ids and the Monetag smartlink live in `lib/monetization.ts`, sourced
-  from env with public defaults. Do not add a hardcoded new vendor id inline in
-  a component.
+- Adsterra zone ids, the banner key/loader and the Smartlink live in
+  `lib/monetization.ts`, sourced from env with public defaults. Do not add a
+  hardcoded new vendor id inline in a component.
 
 ## 4. Response and transport headers stay intact
 

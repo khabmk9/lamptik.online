@@ -1,7 +1,6 @@
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ConsentBar } from "@/components/consent-bar";
-import { FirstClickSmartlink } from "@/components/first-click-smartlink";
 import { ConsentModeScript } from "@/components/consent-mode";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { GoogleTagManager } from "@/components/google-tag-manager";
@@ -70,15 +69,13 @@ export function RootDocument({
           element inside a layout file, which a shared component is not. */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
-        {/* No ad origin is warmed any more. The Adsterra preconnect to
-            `bellnewyork.org` opened a socket to a network that serves nothing
-            on this site; with the display stack gone, the document ships with
-            zero third-party hints and the first connection a visitor makes is
-            to our own font. */}
-        {/* No `manifest.json` link and no install-prompt code: the PWA shell
-            was retired when the real Chrome extension and Android app landed
-            (/apps). The one service worker, `/sw.js`, is Monetag's Web Push /
-            MultiTag worker — not a PWA stub. */}
+        {/* No ad origin is warmed and no service worker is registered. The
+            Adsterra 300×250 loader is appended by `VisualAdSlot` inside its
+            reserved frame after paint, so the document ships with zero
+            third-party hints and the first connection a visitor makes is to
+            our own font. No `manifest.json` link and no install-prompt code
+            either: the PWA shell was retired when the real Chrome extension
+            and Android app landed (/apps). */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-title" content="LAMP TIK" />
         <link
@@ -109,22 +106,14 @@ export function RootDocument({
             Before {children} on purpose: a <use> resolves only against
             symbols already parsed. */}
         <GlyphSprite />
-        {/* The one site-wide Smartlink claim: the visitor's first click anywhere
-            opens a single partner tab in the background (passive capture
-            listener, cancellable by nothing) and spends the automatic-trigger
-            budget so the same gesture cannot open a second one. */}
-        <FirstClickSmartlink />
         <ConsentBar />
         {children}
-        {/* No ad script is rendered here — deliberately. The Monetag MultiTag
-            (quge5.com, zone 312113) was removed because its 105 KB loader and
-            its ad hosts competed with first paint and froze the UI on mobile
-            while a creative hung. `VisualAdSlot` now carries only the house
-            partner card (a Smartlink anchor) — Monetag's only "banner" format
-            is In-Page Push, a self-placed notification, so no third-party
-            script is mounted in the reserved frame. `public/sw.js` (Web Push,
-            zone 12293328) is still served for a future push client, but nothing
-            on this page requests it. */}
+        {/* The one ad script on the page is mounted by `VisualAdSlot` inside
+            its reserved 300×250 frame after paint — never here, never at
+            document level. The legacy Monetag MultiTag (105 KB) and its Web
+            Push worker are gone: they competed with first paint and froze the
+            UI on mobile while a creative hung. Nothing third-party loads from
+            this document. */}
         {/* Dismissible partner bar. In flow at the bottom of the document, not
             over a control: it is one 9px-radius strip, remembers a dismissal
             for the session, and the audit checks it cannot cover the CTA. */}

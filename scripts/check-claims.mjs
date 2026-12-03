@@ -789,26 +789,35 @@ async function listAppRoutes() {
 }
 
 /**
- * These hosts and loaders must never come back: Adsterra's Social Bar and
- * HilltopAds' popunder both hijack the page. Comments are stripped before the
- * scan so history can still be explained in prose without tripping the guard.
+ * These hosts, loaders and networks must never come back. Adsterra is the one
+ * allowed network now (its banner loader is `bellnewyork.org`, so that host is
+ * deliberately absent here); everything below is a legacy mount that was
+ * removed on purpose. Comments are stripped before the scan so history can
+ * still be explained in prose without tripping the guard.
  *
- * Monetag is the one allowed network. Its MultiTag loader
- * (`https://quge5.com/88/tag.min.js`) is NOT on this list either: the tag was
- * retired from the app on 2026-11-18, so nothing loads it, and listing the
- * domain here would misdescribe a merely-unused host as a bad actor.
- *
- * Clickadu was removed on purpose (its meta tag and verification file are
- * gone); the token is listed so neither can be reintroduced unnoticed.
+ *   - Monetag (MultiTag `quge5.com`, Web Push worker `/sw.js`, ad host
+ *     `5gvci.com`, Smartlink `uplcm.com`) was removed 2026-12-03: its loader
+ *     froze the UI on mobile and its "banner" was a self-placed notification.
+ *   - Ezoic's ads.txt manager (`srv.adstxtmanager.com`) answered `404` for the
+ *     domain; its route and header rule went with it.
+ *   - Adsterra's own Social Bar (`quarrelsomebitter.com`,
+ *     `idealistic-revenue.com`) and HilltopAds' popunder hijack the page.
+ *   - Clickadu was removed on purpose; the token is listed so its meta tag and
+ *     verification file cannot be reintroduced unnoticed.
  */
 const BANNED_AD_STRINGS = [
-  "bellnewyork.org",
+  "monetag",
+  "ezoic",
+  "adstxtmanager",
   "quarrelsomebitter.com",
   "idealistic-revenue.com",
-  "adsterra",
   "hilltopads",
   "clickadu",
   "clckd",
+  "quge5.com",
+  "5gvci.com",
+  "uplcm.com",
+  "nap5k.com",
 ];
 
 async function checkBannedAds() {
@@ -840,7 +849,7 @@ async function checkBannedAds() {
       failures.push({
         kind: "banned-ad",
         file: rel(path.join(root, file)),
-        message: `references ${banned}, which was removed on purpose (one ad network: Monetag)`,
+        message: `references ${banned}, which was removed on purpose (one ad network: Adsterra)`,
       });
     }
   }

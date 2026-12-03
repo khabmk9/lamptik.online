@@ -107,12 +107,12 @@ export default function PrivacyPage() {
                   per download is an anonymous counter — which platform, and
                   whether the transfer started — never the link, the file name
                   or your IP. The only data stored about you lives in your own
-                  browser (theme and privacy choices). Our own advertising is a
-                  set of clearly labelled Monetag surfaces: sponsor cards and a
-                  rate-limited partner link. The cards are ordinary links, so
-                  Monetag only sees a request when you choose to open a partner
-                  page, and that page follows its own policy; this site writes
-                  no advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
+                  browser (theme and privacy choices). Our own advertising is
+                  labelled Adsterra: one inline 300×250 banner in a reserved
+                  frame and rate-limited partner links. The links are ordinary
+                  anchors, the banner runs in its own frame, and Adsterra only
+                  receives data through those two surfaces, under its own
+                  policy; this site writes no advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
                   pressing Accept also starts a Google Tag Manager container,
                   which carries Clarity and can carry advertising tags. All of
                   them are listed below.
@@ -177,13 +177,13 @@ export default function PrivacyPage() {
                   Advertising and cookies
                 </h2>
                 <p className="mt-2">
-                  Advertising on this site comes from Monetag, a third-party
-                  advertising network, as clearly labelled surfaces: sponsor
-                  cards inside the page (&ldquo;Sponsored · Ad&rdquo;) and a
-                  rate-limited partner offer that can open in a
-                  background tab — on the first interaction of a visit, and on a
-                  paste, submit or download click (at most one per 90 seconds and
-                  ten per day). A started download is handed to the browser
+                  Advertising on this site comes from Adsterra, a third-party
+                  advertising network, in exactly two labelled places: one
+                  inline 300×250 banner inside its reserved frame on the page,
+                  and sponsor cards (&ldquo;Sponsored · Ad&rdquo;). A paste,
+                  submit or download click can open a partner page in a
+                  background tab (at most one per 90 seconds and ten per
+                  day). A started download is handed to the browser
                   immediately; the next one unlocks after a ten-second countdown
                   shown in the result panel.
                 </p>
@@ -191,15 +191,17 @@ export default function PrivacyPage() {
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">No ad script, and no advertising cookie of ours.</strong>{" "}
-                      The sponsor cards are ordinary links: nothing third-party
-                      is mounted on the page, so blocking cookies or scripts
-                      does not affect a download. Monetag receives information
-                      only when you open a partner page, and may set its own
-                      cookie or identifier there under its own policy; this
-                      site writes none and cannot read it. The
-                      Monetag Web Push worker is served at <code className="text-[var(--text)]">/sw.js</code>{" "}
-                      but no page registers it, so it never runs. Your Accept
+                      <strong className="text-[var(--text)]">One ad script, inside its own frame.</strong>{" "}
+                      The Adsterra loader is the only third-party script on
+                      the page: it is appended after first paint inside a
+                      reserved 300×250 box, so it cannot shift the layout or
+                      cover the tool, and blocking it leaves the sponsor card
+                      in its place. The creative runs in its own cross-origin
+                      frame, and only that frame and a partner page you open
+                      send anything to Adsterra, which may set its own cookie
+                      or identifier there under its own policy; this site
+                      writes none and cannot read it. No service worker is
+                      served or registered. Your Accept
                       choice does not change any of that: it sets Google Consent
                       Mode to granted for analytics and advertising storage on
                       the Google tags, and Decline keeps it denied, so Google
@@ -226,9 +228,9 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">A sponsor click opens a partner page.</strong>{" "}
-                      So can the automatic trigger described above, without a
-                      click on a sponsor card. It loads in a new tab on
-                      Monetag&apos;s own domain, which
+                      The same partner link opens it, without a click on a
+                      sponsor card. It loads in a new tab on
+                      Adsterra&apos;s own domain, which
                       is a different site: it may set its own cookies or
                       identifiers, under its own privacy policy. We neither see
                       nor receive that data, and no file exists behind it.
@@ -279,12 +281,12 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">Advertising cookies: none written by this site.</strong>{" "}
-                      The sponsor cards are links; Monetag may set its own cookie
-                      or identifier only after you follow one to its page, under
-                      its own policy; this site writes no advertising cookie and
-                      cannot read Monetag&apos;s. The
-                      sponsor cards are links: cookies only enter the picture
-                      if you follow one to Monetag&apos;s page, and that
+                      The banner is a cross-origin frame and the sponsor
+                      cards are ordinary links; Adsterra may set its own cookie
+                      or identifier only inside that frame or after you follow
+                      one to its page, under its own policy; this site writes
+                      no advertising cookie and cannot read Adsterra&apos;s.
+                      Cookies only enter the picture there, and that
                       page&apos;s own policy governs them from then on. The Google Tag Manager
                       container can also run advertising or remarketing tags,
                       configured in Google&apos;s dashboard; those would write

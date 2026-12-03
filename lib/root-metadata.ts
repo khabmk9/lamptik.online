@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 
 import { googleSiteVerification } from "@/lib/ads";
 import { ahrefsSiteVerification } from "@/lib/analytics";
-import { monetagVerification } from "@/lib/monetization";
 import { siteConfig, siteUrl } from "@/lib/site";
 import { bingSiteVerification } from "@/lib/verification";
 
@@ -62,14 +61,13 @@ export const rootMetadata: Metadata = {
   verification: {
     ...(googleSiteVerification ? { google: googleSiteVerification } : {}),
     // One `other` map, not two keys: a second `other` in this literal would
-    // replace this one, silently dropping the Ahrefs tag whenever the Monetag
+    // replace this one, silently dropping the Ahrefs tag whenever the Bing
     // token is configured. Both must survive together.
     other: {
       "ahrefs-site-verification": ahrefsSiteVerification,
       // Bing's HTML-tag method. Same `other` map for the same reason: a second
       // `other` key would replace this one and drop the Ahrefs tag.
       ...(bingSiteVerification ? { "msvalidate.01": bingSiteVerification } : {}),
-      ...(monetagVerification ? { monetag: monetagVerification } : {}),
     },
   },
 };

@@ -8,14 +8,14 @@ alwaysApply: true
 # monetization-integrity
 
 Adapted from ECC's monetization rules. This site pays for itself with ONE
-network: Monetag — the click-triggered Smartlink (Direct Link) behind the
-`VisualAdSlot` partner cards. There is no Adsterra, no HilltopAds, no AdSense,
-no ad frame and no Monetag ad script anywhere on the page: Monetag's only
-"banner" format is In-Page Push, a self-placed notification, so `VisualAdSlot`
-carries only the house partner card (state as of 2026-12-02; see
-`lib/monetization.ts`). Every one of these invariants was learned from a production failure
-— a blocked button, a lost impression, a download that died or a page that
-froze on a phone.
+network: Adsterra — one inline 300×250 iframe banner (zone `31840967`,
+mounted by `components/ads/visual-ad-slot.tsx`) and the click-triggered
+Direct Smartlink (zone `32636242`) behind the partner cards and the paste /
+submit / download triggers. No Monetag tag or worker, no Ezoic route, no
+AdSense, no HilltopAds, no Social Bar, no Vignette (state as of 2026-12-03;
+see `lib/monetization.ts`). Every one of these invariants was learned from a
+production failure — a blocked button, a lost impression, a download that died
+or a page that froze on a phone.
 
 ## 1. The ad never blocks the tool
 
@@ -30,28 +30,27 @@ froze on a phone.
   with a labelled partner button. The hold starts only after the iframe/anchor
   has been dispatched — the current file is never delayed — and it covers
   nothing.
-- **The Monetag Vignette script and the Adsterra Social Bar are banned.** Both
-  inject invisible `position: fixed; inset: 0; z-index: 2147483647` layers whose
-  tap-through depends on a remote creative rendering; when it hangs, the layer
-  swallows every tap and scroll on mobile (the "site frozen" production
-  failure). Neither is a banner. Do not re-add them to `AdScripts.tsx` or
-  `lib/monetization.ts`, and do not add any other script that paints a
-  viewport-covering layer.
-- **No Monetag ad script is mounted anywhere.** `VisualAdSlot` carries only
-  the house partner card (a Smartlink anchor). Monetag's only "banner" format
-  is In-Page Push, a self-placed notification, which is neither an inline
-  creative nor a sanctioned surface here; do not reintroduce a `bannerZone`
-  mount in `VisualAdSlot`, `RootDocument`, a layout `<Script>`, or on page
-  load.
-- The sanctioned monetization surfaces are the `VisualAdSlot` partner cards
-  (`under-tool`, `in-content`, `result`, `sticky-bottom`) — each a single
-  labelled "Sponsored · Ad" anchor that opens a Monetag Smartlink in a new tab
-  — plus the click-triggered Smartlink in the result panel. Nothing timed,
-  nothing that has to be waited out, and no network script on the page.
-- Ads are visible DURING the one natural wait — CDN resolving (`LoadingConsole`,
-  `downloader.tsx`) — and while the post-hand-off hold counts down. Neither the
-  resolve nor the file hand-off is ever gated, awaited or delayed by an ad, and
-  there is no gate in front of a submission.
+- **No viewport-covering ad layer of any kind.** The old Monetag Vignette and
+  Adsterra Social Bar both injected invisible `position: fixed; inset: 0;
+  z-index: 2147483647` layers whose tap-through depended on a remote creative
+  rendering; when it hung, the layer swallowed every tap and scroll on mobile
+  (the "site frozen" production failure). Neither is a banner. Do not re-add
+  them to any component or to `lib/monetization.ts`.
+- **The only ad script is Adsterra's 300×250 loader**, and it is appended by
+  `VisualAdSlot` inside its own reserved frame — never at document level, never
+  from a layout `<Script>`, never on page load, and never as a second unit in
+  one box. The legacy Monetag MultiTag and its `/sw.js` Web Push worker were
+  removed (2026-12-03) and must not return.
+- The sanctioned monetization surfaces are the `VisualAdSlot` placements
+  (`under-tool`, `in-content`, `result`, `sticky-bottom`) — the three in-flow
+  ones reserve the Adsterra 300×250 and keep a labelled "Sponsored · Ad"
+  house card as the fallback while the script loads or when an ad-blocker
+  stops it — plus the click-triggered Smartlink in the result panel and on the
+  paste / submit buttons. Nothing timed, nothing that has to be waited out.
+- Ads are visible DURING the one natural wait — CDN resolving
+  (`LoadingConsole`, `downloader.tsx`) — and while the post-hand-off hold
+  counts down. Neither the resolve nor the file hand-off is ever gated,
+  awaited or delayed by an ad, and there is no gate in front of a submission.
 - `data-ad-guard="tool"` / `data-ad-guard="result"` mark the protected regions;
   keep them on the downloader and result panel.
 
@@ -65,13 +64,16 @@ froze on a phone.
 - Never serve a creative behind an opaque backdrop, and never mount one inside
   a dialog: no overlay is left that could hide an impression.
 - Reserve space, don't shift it: every tagged slot carries `data-ad-slot`,
-  `data-ad-reserve` and a `--ad-ratio`, and `.ad-reserve` in `app/globals.css`
-  pins `aspect-ratio: var(--ad-ratio)` (300/250 under 640px). CLS from the
-  placements must stay 0 — never remove the class or the ratio.
+  `data-ad-reserve` and both `--ad-ratio` / `--ad-ratio-mobile` (300 / 250 on
+  every placement, because the account has one display format), and
+  `.ad-reserve` in `app/globals.css` pins `aspect-ratio`. CLS from the
+  placements must stay 0 — never remove the class or the ratio, and never let
+  the box size itself from the creative.
 - Never render an ad above the tool card on mobile; the below-tool, in-content
   and result units are the sanctioned positions. The dismissible
-  `sticky-bottom` card is the only fixed element allowed, and it must stay
-  hidden while any `[data-ad-guard]` region is on screen.
+  `sticky-bottom` card is the only fixed element allowed, it carries only the
+  partner link (no ad script), and it must stay hidden while any
+  `[data-ad-guard]` region is on screen.
 - Rendering is env-gated: no Smartlink URL → `VisualAdSlot` returns `null` and
   reserves nothing. Keep that behaviour.
 
@@ -81,8 +83,8 @@ froze on a phone.
   top of the download click handler, **before any `await`** — popup blockers
   only honour `window.open` while the user activation is alive
   (`components/result-panel.tsx`, `startDownload`).
-- It is fire-and-forget and session-capped (`lamptik_dl_direct_ts`, 30 s).
-  Never `await` it.
+- It is fire-and-forget and session-capped (`lamptik:smartlink:v1`, one open
+  per 90 s, ten per day). Never `await` it.
 - **The unified click flow (all 4 platforms, identical) — download FIRST,
   theater SECOND:**
   1. *t = 0ms:* `triggerDownloadDirectLink()` fires synchronously, and IN THE
@@ -145,13 +147,10 @@ froze on a phone.
 
 ## 5. Keys, caps, and measurement
 
-- Zone ids/scripts come from `lib/monetization.ts` env values; no new hardcoded
-  vendor ids in components.
-- `data-cfasync="false"` on network scripts stays.
-- `refreshKey`-driven banner refreshes are throttled to one reload per slot
-  per 20 s AND one reload page-wide per 20 s (`AdSlot`) — rapid same-size
-  re-requests would count as invalid traffic. Do not lower those windows.
-- Don't change cap windows (`DIRECT_LINK_CAP_MS` 30 s, refresh 20 s) or the
-  ad script load strategy without a measurement showing the trade — the
-  current numbers exist to stop tab spam and invalid traffic while keeping
-  repeat downloads monetizable and LCP clean.
+- Zone ids, the banner key/loader and the Smartlink come from
+  `lib/monetization.ts` env values; no new hardcoded vendor ids in components.
+- `data-cfasync="false"` on the Adsterra loader stays.
+- Don't change cap windows (`SMARTLINK_WINDOW_MS` 90 s, day cap 10,
+  `DOWNLOAD_COOLDOWN_MS` 10 s) or the ad script load strategy without a
+  measurement showing the trade — the current numbers exist to stop tab spam
+  and invalid traffic while keeping repeat downloads monetizable and LCP clean.

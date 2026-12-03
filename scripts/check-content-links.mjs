@@ -559,11 +559,9 @@ for (const file of hygieneSources) {
     }
   }
 
-  // The domain must sit in the *host* to be our own origin: Ezoic's ads.txt
-  // endpoint names the site as a path segment
-  // (`https://srv.adstxtmanager.com/19390/lamptik.online`), which is a partner
-  // URL that redirects nowhere. Excluding `/` from the prefix confines the
-  // match to the authority.
+  // The domain must sit in the *host* to be our own origin: a partner URL
+  // that merely names the site as a path segment redirects nowhere.
+  // Excluding `/` from the prefix confines the match to the authority.
   for (const match of source.matchAll(/["'\u0060](https?:\/\/(?!www\.)[^"'\u0060\s/]*lamptik\.online[^"'\u0060\s]*)/g)) {
     counts.hygiene += 1;
     fail(

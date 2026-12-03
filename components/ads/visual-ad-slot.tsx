@@ -1,47 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
 import {
   AD_FORMATS,
+  ADSTERRA_BANNER,
   adAspect,
   smartlinkUrl,
-  smartlinkUrl2,
   type AdFormatId,
 } from "@/lib/monetization";
-import { nextSmartlinkUrl, notePartnerClick } from "@/lib/smartlink";
+import { notePartnerClick } from "@/lib/smartlink";
 
 /**
- * Visual partner placements.
+ * Visual partner placements — one Adsterra 300×250, in flow.
  *
- * A text row is invisible next to a downloader that already looks like a
- * player, so the two lead units are built as an outstream video frame — poster
- * gradient, pulsing play button, "Ad · 0:05" counter, animated stream bars and
- * a moving scrubber — and the in-content unit is a multi-column promo card.
- * Three rules keep that honest:
+ * Every tagged placement reserves the network's only display format (a
+ * 300×250 rectangle) in a box pinned to that ratio at every width, and the
+ * Adsterra loader is appended inside that box after the page has painted.
+ * The house partner card stays underneath as the fallback: it is the whole
+ * unit while the script is loading or if an ad-blocker blocks it, and it is
+ * replaced by the creative once one paints. Three rules keep that honest:
  *
- *   - every unit says "Sponsored · Ad" at 12px, and the anchor carries
- *     `rel="sponsored nofollow noopener noreferrer"`;
- *   - the unit never claims to be this site's download. A click opens a
- *     Monetag Smartlink in a new tab; no file exists behind it;
- *   - the whole frame is the anchor, so a tap anywhere on the "player" opens
- *     the partner page. The cooldown in `lib/smartlink.ts` never applies here:
- *     an explicit click on a labelled partner unit is not an automatic trigger.
+ *   - every unit says "Sponsored · Ad" at 12px, and the card anchor
+ *     carries `rel="sponsored nofollow noopener noreferrer"`;
+ *   - the card never claims to be this site's download. A click opens the
+ *     Adsterra Direct Smartlink in a new tab; no file exists behind it;
+ *   - the whole frame is the anchor, so a tap anywhere on the "player"
+ *     opens the partner page. The cooldown in `lib/smartlink.ts` never
+ *     applies here: an explicit click on a labelled partner unit is not an
+ *     automatic trigger.
  *
- * The three in-flow variants are reserved display boxes: the root carries
- * `data-ad-slot` / `data-ad-reserve` and both `--ad-ratio` and
- * `--ad-ratio-mobile`, so `npm run check:ads` can assert the box never
- * collapses (728×90 desktop → 320×50 below 640px; the result unit stays
- * 300×250 at every width). The sticky bar is a 320×50-class bar and is
- * deliberately not tagged as a display slot — the audit measures display
- * units, and a fixed bar cannot honour the rectangle pin.
- *
- * These ratios describe the reserved house-card box only. Monetag's only
- * "banner-ish" format (In-Page Push) is a self-placed notification, not an
- * inline creative, so no network script is mounted here and the house card is
- * the whole unit. The reserved ratio is kept so the box never shifts the page
- * (CLS stays 0) and `npm run check:ads` keeps asserting it.
+ * The script is mounted client-side into `adHostRef` — never at document
+ * level, never from a layout `<Script>`, never on page load. The box keeps
+ * `--ad-ratio` / `--ad-ratio-mobile` so `app/globals.css` pins it before
+ * paint (0 CLS), and `npm run check:ads` measures the rendered box against
+ * it. The sticky bar is a 320×50-class bar and is deliberately not tagged
+ * as a display slot — the audit measures display units, and a fixed bar
+ * cannot honour the rectangle pin.
  */
 export type VisualAdVariant = "under-tool" | "in-content" | "sticky-bottom" | "result";
 
@@ -73,26 +69,27 @@ const COPY = {
 } as const;
 
 /**
- * Reserved format for each tagged placement, from `AD_FORMATS`.
- *
- * The two in-flow banners are a 728×90 leaderboard on desktop and a 320×50
- * phone banner below 640px; the result unit is a 300×250 rectangle at every
- * width. Both ratios are published on the root (`--ad-ratio`,
- * `--ad-ratio-mobile`) so `app/globals.css` pins the box before paint: the
- * layout is final whether or not a creative ever loads, which is what keeps
- * CLS at 0. The sticky bar is a 320×50-class bar and is not a display slot.
+ * Reserved format for each tagged placement. There is one display format on
+ * the account (a 300×250 rectangle), so every in-flow unit reserves it and
+ * publishes the same ratio on the box root. The sticky bar is not a display
+ * slot and reserves nothing.
  */
-const FORMAT: Record<
-  Exclude<VisualAdVariant, "sticky-bottom">,
-  { desktop: AdFormatId; mobile: AdFormatId }
-> = {
-  "under-tool": { desktop: "leaderboard", mobile: "mobileBanner" },
-  "in-content": { desktop: "leaderboard", mobile: "mobileBanner" },
-  result: { desktop: "rectangle", mobile: "rectangle" },
-};
+const FORMAT = "rectangle" satisfies AdFormatId;
 
-function hrefFor(secondary: boolean): string {
-  return secondary ? smartlinkUrl2 || smartlinkUrl : smartlinkUrl;
+/**
+ * Adsterra's iframe loader reads `window.atOptions` when it runs, so the
+ * shape is declared once here instead of casting at the call site.
+ */
+declare global {
+  interface Window {
+    atOptions?: {
+      key: string;
+      format: string;
+      height: number;
+      width: number;
+      params: Record<string, unknown>;
+    };
+  }
 }
 
 /** Four bars that read as a live stream, not a static icon. */
@@ -112,26 +109,58 @@ function StreamBars({ className = "" }: { className?: string }) {
 
 export function VisualAdSlot({
   variant,
-  secondary = false,
   className = "",
 }: {
   variant: VisualAdVariant;
-  /** Use NEXT_PUBLIC_SMARTLINK_URL_2 when configured; falls back to primary. */
-  secondary?: boolean;
   className?: string;
 }) {
   const copy = COPY[variant];
-  const [href, setHref] = useState(hrefFor(secondary));
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
+  /** True once Adsterra's creative exists in the reserved box. */
+  const [filled, setFilled] = useState(false);
+  const adHostRef = useRef<HTMLDivElement | null>(null);
 
-  // Rotation between the two account links. Initial href is the primary, so
-  // SSR/hydration match; after mount the next trigger's link is chosen from the
-  // stamp count. `secondary` units always point at the second link when set.
   useEffect(() => {
-    if (!smartlinkUrl) return;
-    setHref(secondary ? smartlinkUrl2 || smartlinkUrl : nextSmartlinkUrl());
-  }, [secondary]);
+    if (variant === "sticky-bottom") return;
+    const host = adHostRef.current;
+    if (!host) return;
+
+    // `atOptions` must exist before the loader runs; it is the whole
+    // configuration the network's panel prints.
+    window.atOptions = {
+      key: ADSTERRA_BANNER.key,
+      format: "iframe",
+      height: ADSTERRA_BANNER.height,
+      width: ADSTERRA_BANNER.width,
+      params: {},
+    };
+
+    // The box is "filled" only when a creative exists: until then (or when
+    // an ad-blocker stops the loader) the house card is the unit and stays
+    // tappable. Watching the container is the only honest signal — the
+    // loader does not call back into our code.
+    const observer = new MutationObserver(() => {
+      if (host.querySelector("iframe")) setFilled(true);
+    });
+    observer.observe(host, { childList: true, subtree: true });
+
+    const script = document.createElement("script");
+    script.type = "text/javascript";
+    script.async = true;
+    // Adsterra's own attribute: Cloudflare's email/JS rewriting must not
+    // touch this request.
+    script.setAttribute("data-cfasync", "false");
+    script.src = ADSTERRA_BANNER.loader;
+    host.appendChild(script);
+
+    return () => {
+      observer.disconnect();
+      // StrictMode's dev double-mount must not leave two creatives in one
+      // box; production mounts once.
+      host.replaceChildren();
+    };
+  }, [variant]);
 
   useEffect(() => {
     if (variant !== "sticky-bottom") return;
@@ -166,12 +195,12 @@ export function VisualAdSlot({
     return () => observer.disconnect();
   }, [variant]);
 
-  if (!href) return null;
+  if (!smartlinkUrl) return null;
   if (variant === "sticky-bottom" && (dismissed || guardVisible)) return null;
 
-  // No preventDefault anywhere: the anchor opens the tab. Recording the click
-  // only updates rotation parity and can never cancel it.
-  const onPartnerClick = () => notePartnerClick(href);
+  // No preventDefault anywhere: the anchor opens the tab. Recording the
+  // click only stamps the automatic-trigger budget and can never cancel it.
+  const onPartnerClick = () => notePartnerClick(smartlinkUrl);
 
   const dismiss = () => {
     setDismissed(true);
@@ -189,7 +218,7 @@ export function VisualAdSlot({
         aria-label="Sponsored partner"
         className="fixed inset-x-0 bottom-0 z-40 px-2 pb-[calc(8px+env(safe-area-inset-bottom))] sm:px-4"
         data-ad-unit="sticky-bottom"
-        data-ad-format={AD_FORMATS.mobileBanner.label}
+        data-ad-format="320×50"
       >
         <div className="mx-auto flex h-14 max-w-3xl items-center gap-3 rounded-xl border border-white/15 bg-[var(--glass-bg)] px-3 shadow-[0_10px_40px_rgba(0,0,0,0.35),0_0_35px_-18px_var(--glow-cyan)] backdrop-blur-2xl">
           <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
@@ -202,7 +231,7 @@ export function VisualAdSlot({
             <p className="truncate text-sm font-medium text-[var(--text)]">{copy.headline}</p>
           </div>
           <a
-            href={href}
+            href={smartlinkUrl}
             target="_blank"
             rel="sponsored nofollow noopener noreferrer"
             onClick={onPartnerClick}
@@ -224,110 +253,122 @@ export function VisualAdSlot({
   }
 
   const videoFrame = variant === "under-tool" || variant === "result";
-  const format = FORMAT[variant];
   return (
     <div
       data-ad-slot={variant}
       data-ad-reserve={variant}
       data-ad-unit={variant}
-      data-ad-format={`${AD_FORMATS[format.desktop].label} desktop · ${AD_FORMATS[format.mobile].label} phone`}
+      data-ad-state={filled ? "filled" : "pending"}
+      data-ad-format={AD_FORMATS[FORMAT].label}
       style={
         {
-          "--ad-ratio": adAspect(format.desktop),
-          "--ad-ratio-mobile": adAspect(format.mobile),
+          "--ad-ratio": adAspect(FORMAT),
+          "--ad-ratio-mobile": adAspect(FORMAT),
         } as React.CSSProperties
       }
-      className={`ad-reserve relative w-full overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
-        variant === "result" ? "mx-auto max-w-[340px]" : ""
-      } ${className}`}
+      className={`ad-reserve relative mx-auto w-full max-w-[300px] overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${className}`}
       aria-label="Sponsored partner"
     >
-      <a
-        href={href}
-        target="_blank"
-        rel="sponsored nofollow noopener noreferrer"
-        onClick={onPartnerClick}
-        className="group absolute inset-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-4 sm:p-4"
-      >
-        {videoFrame ? (
-          <>
-            {/* Poster: a dim two-tone gradient so the white play glyph reads as
-                a video surface in both themes, without an image request. */}
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,var(--accent-soft),transparent_60%),linear-gradient(120deg,rgba(0,0,0,0.28),transparent)]"
-            />
-            <span className="absolute left-2 top-2 z-10 hidden items-center gap-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white/90 sm:flex">
-              <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
-              Ad · 0:05
-            </span>
-            {/* Scrubber along the bottom edge: the one cue that says "video". */}
-            <span aria-hidden="true" className="absolute inset-x-0 bottom-0 z-10 h-[3px] bg-white/15">
-              <span className="block h-full w-2/3 animate-pulse bg-[var(--accent)]" />
-            </span>
+      {/* Adsterra's 300×250 creative mounts here. It stays
+          `pointer-events-none` (and empty) until a creative exists, so the
+          fallback card below is the control that answers a tap; once the
+          creative paints it is hidden and this layer takes the tap. */}
+      <div
+        ref={adHostRef}
+        className={`absolute inset-0 z-10 flex items-center justify-center overflow-hidden ${
+          filled ? "pointer-events-auto" : "pointer-events-none"
+        }`}
+      />
 
-            <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-black/45 text-white shadow-lg sm:size-12">
-              <span className="absolute inset-0 hidden animate-ping rounded-full bg-white/10 sm:block" style={{ animationDuration: "2600ms" }} />
-              <svg viewBox="0 0 24 24" aria-hidden="true" className="relative ml-0.5 size-4 fill-current sm:size-5">
-                <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-              </svg>
-            </span>
-
-            <span className="relative z-10 min-w-0 flex-1">
-              <span className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] sm:flex">
-                {copy.eyebrow}
-                <StreamBars />
+      {!filled ? (
+        <a
+          href={smartlinkUrl}
+          target="_blank"
+          rel="sponsored nofollow noopener noreferrer"
+          onClick={onPartnerClick}
+          className="group absolute inset-0 z-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-3 sm:p-3"
+        >
+          {videoFrame ? (
+            <>
+              {/* Poster: a dim two-tone gradient so the white play glyph
+                  reads as a video surface in both themes, no image request. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,var(--accent-soft),transparent_60%),linear-gradient(120deg,rgba(0,0,0,0.28),transparent)]"
+              />
+              <span className="absolute left-2 top-2 z-10 hidden items-center gap-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white/90 sm:flex">
+                <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
+                Ad · 0:05
               </span>
-              <span className="block truncate text-sm font-semibold leading-snug text-[var(--text)] sm:mt-0.5 sm:whitespace-normal sm:text-base">
-                {copy.headline}
+              {/* Scrubber along the bottom edge: the one cue that says
+                  "video". */}
+              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 z-10 h-[3px] bg-white/15">
+                <span className="block h-full w-2/3 animate-pulse bg-[var(--accent)]" />
               </span>
-            </span>
 
-            <span className="btn btn-primary relative z-10 h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-10 sm:px-4 sm:text-sm">
-              <span aria-hidden="true" className="hidden sm:inline">▶</span>
-              <span className="hidden sm:inline">{copy.cta}</span>
-              <Glyph name="arrow-up-right" className="size-3.5" />
-              <span className="sr-only sm:hidden">{copy.cta}</span>
-            </span>
-          </>
-        ) : (
-          <>
-            {/* In-content: a three-part promo card. The two graphic tiles give
-                it the density of a display creative instead of a text strip. */}
-            <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
-              <span className="grid size-9 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-current">
+              <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-black/45 text-white shadow-lg sm:size-11">
+                <span
+                  className="absolute inset-0 hidden animate-ping rounded-full bg-white/10 sm:block"
+                  style={{ animationDuration: "2600ms" }}
+                />
+                <svg
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  className="relative ml-0.5 size-4 fill-current sm:size-5"
+                >
                   <path d="M8 5.5v13l11-6.5-11-6.5Z" />
                 </svg>
               </span>
-              <span className="grid size-9 place-items-center rounded-lg border border-[var(--glass-border)] text-[var(--accent-text)]">
-                <Glyph name="arrow-up-right" className="size-4" />
-              </span>
-            </span>
 
-            <span className="min-w-0 flex-1">
-              <span className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
+              <span className="relative z-10 min-w-0 flex-1">
+                <span className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] sm:flex">
                   {copy.eyebrow}
+                  <StreamBars />
                 </span>
-                <StreamBars />
-                <span className="rounded-full border border-[var(--glass-border)] px-1.5 py-0.5 text-xs font-medium text-[var(--text-3)]">
-                  New
+                <span className="block truncate text-sm font-semibold leading-snug text-[var(--text)] sm:mt-0.5 sm:whitespace-normal sm:text-base">
+                  {copy.headline}
                 </span>
               </span>
-              <span className="mt-0.5 block text-sm font-semibold leading-snug text-[var(--text)] sm:text-base">
-                {copy.headline}
-              </span>
-            </span>
 
-            <span className="btn btn-primary h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-10 sm:px-4 sm:text-sm">
-              <span className="hidden sm:inline">{copy.cta}</span>
-              <Glyph name="arrow-up-right" className="size-3.5" />
-              <span className="sr-only sm:hidden">{copy.cta}</span>
-            </span>
-          </>
-        )}
-      </a>
+              <span className="btn btn-primary relative z-10 h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-9 sm:px-3">
+                <Glyph name="arrow-up-right" className="size-3.5" />
+                <span className="sr-only">{copy.cta}</span>
+              </span>
+            </>
+          ) : (
+            <>
+              {/* In-content: a compact promo card. */}
+              <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
+                <span className="grid size-8 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-current">
+                    <path d="M8 5.5v13l11-6.5-11-6.5Z" />
+                  </svg>
+                </span>
+                <span className="grid size-8 place-items-center rounded-lg border border-[var(--glass-border)] text-[var(--accent-text)]">
+                  <Glyph name="arrow-up-right" className="size-4" />
+                </span>
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
+                    {copy.eyebrow}
+                  </span>
+                  <StreamBars />
+                </span>
+                <span className="mt-0.5 block text-sm font-semibold leading-snug text-[var(--text)]">
+                  {copy.headline}
+                </span>
+              </span>
+
+              <span className="btn btn-primary h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold">
+                <Glyph name="arrow-up-right" className="size-3.5" />
+                <span className="sr-only">{copy.cta}</span>
+              </span>
+            </>
+          )}
+        </a>
+      ) : null}
     </div>
   );
 }

@@ -196,7 +196,7 @@ export function UrlField({
       return;
     }
 
-    // Monetag on video start: the visitor's own press of "Download Without
+    // Adsterra on video start: the visitor's own press of "Download Without
     // Watermark" is a real gesture, so the partner tab opens synchronously HERE
     // — before the resolve starts, inside the activation window — while the
     // extraction stays in this tab. `openSmartlink` is the 90-second / ten-per-

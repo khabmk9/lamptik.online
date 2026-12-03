@@ -61,16 +61,13 @@ export function ConsentBar() {
       <div
         role="region"
         aria-label="Privacy choices"
-        /* Answering this panel must never be the click that opens an ad tab:
-           `FirstClickSmartlink` skips any click inside this subtree. */
-        data-consent-bar=""
         className="consent-bar fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm sm:inset-x-auto sm:bottom-5 sm:right-5"
       >
         <div className="panel p-2.5 sm:p-3.5">
           {/* Phones get one line so the bar stays short enough to clear the
               Download CTA on a 600px-tall viewport. */}
           <p className="text-xs leading-relaxed text-[var(--text-2)] sm:hidden">
-            Ads: Monetag links.{" "}
+            Ads: Adsterra links.{" "}
             <Link
               href="/privacy"
               className="text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-2"
@@ -80,7 +77,7 @@ export function ConsentBar() {
           </p>
           <p className="hidden text-sm leading-relaxed text-[var(--text-2)] sm:block">
             <span className="micro mr-1.5 text-xs text-[var(--text-3)]">Privacy</span>
-            Ads are labelled Monetag sponsor links and a partner tab that can
+            Ads are labelled Adsterra sponsor links and a partner tab that can
             open on a tap you make. Accept to allow
             analytics cookies; decline keeps the site cookieless. Stored on this
             device.{" "}

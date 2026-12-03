@@ -245,7 +245,7 @@ async function main() {
     console.log("VERDICT: windows meet the sample requirement — the delta is worth acting on.");
   }
   console.log("");
-  console.log("Ad revenue is NOT in GA4: check Monetag and Adsterra dashboards for the money half.");
+  console.log("Ad revenue is NOT in GA4: check the Adsterra dashboard for the money half.");
 }
 
 main().catch((error) => {

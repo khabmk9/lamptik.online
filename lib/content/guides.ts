@@ -412,7 +412,7 @@ export const GUIDES: Guide[] = [
           "A real privacy policy and terms page: who runs it, and what it stores (the answer should be close to \"nothing\").",
           "It never asks you to log in to TikTok or paste credentials anywhere — no legitimate tool needs them.",
           "Files arrive as attachments from a clear domain, not through a chain of redirects and pop-ups.",
-          "Ads are standard disclosure-based units (check /ads.txt for the publisher), not fake download buttons that navigate away.",
+          "Ads are standard disclosure-based units, labelled and in flow, not fake download buttons that navigate away.",
           "No forced app installs: \"Download our app to continue\" is the web version of the mod problem.",
         ],
       },

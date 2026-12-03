@@ -3,21 +3,17 @@ import type { NextConfig } from "next";
 /**
  * Ad-network Content-Security-Policy.
  *
- * Adsterra and Monetag rotate hundreds of real-time-bidding creative domains
- * (`bellnewyork.org`, `n6wxm.com`, `uplcm.com`, `quge5.com`, `5gvci.com`, plus per-auction
- * CDNs) that cannot be enumerated ahead of time — a tight origin whitelist
- * silently kills live creatives in production. The page policy is therefore
- * deliberately permissive on the five ad-carrying directives (`https:` +
- * `unsafe-inline`/`unsafe-eval` + `data:`/`blob:`), while the hardening that
- * actually matters stays strict: `object-src 'none'`, `base-uri 'self'`,
- * `form-action 'self'`, and same-origin framing only (`frame-ancestors 'self'`
- * + `X-Frame-Options: SAMEORIGIN`) — plus COOP / CORP below. Framing is
- * SAMEORIGIN rather than DENY because our own pages embed `/api/ad-frame` in
- * an <iframe>: `DENY` / `frame-ancestors 'none'` blocked that frame and every
- * inline ad slot fell back to the house card.
- *
- * The isolated `/api/ad-frame` route carries its own frame-scoped policy so
- * the eval-heavy creative loader runs there, not in the page.
+ * Adsterra serves its 300×250 creative from a rotating set of real-time-
+ * bidding domains (`bellnewyork.org` for the loader, plus per-auction
+ * creative CDNs) that cannot be enumerated ahead of time — a tight origin
+ * whitelist silently kills live creatives in production. The page policy is
+ * therefore deliberately permissive on the five ad-carrying directives
+ * (`https:` + `unsafe-inline`/`unsafe-eval` + `data:`/`blob:`), while the
+ * hardening that actually matters stays strict: `object-src 'none'`,
+ * `base-uri 'self'`, `form-action 'self'`, and same-origin framing only
+ * (`frame-ancestors 'self'` + `X-Frame-Options: SAMEORIGIN`) — plus COOP /
+ * CORP below. Same-origin framing is enough because the banner mounts in
+ * our own page; a third-party site still cannot frame us.
  */
 
 const nextConfig: NextConfig = {
@@ -175,11 +171,7 @@ const nextConfig: NextConfig = {
         // Apply to every HTML route. API routes are excluded on purpose: the
         // blanket `Cache-Control` below would otherwise override the
         // download proxy's `no-store` and let a CDN cache signed media.
-        // `sw.js` is excluded: a service worker inherits the CSP of the
-        // response that served it, and Monetag's worker importScripts from
-        // 5gvci.com. The page policy would block that import and the worker
-        // would fail to install with a bare "evaluation failed" error.
-        source: "/((?!api/|ads\\.txt$|sw\\.js$).*)",
+        source: "/((?!api/).*)",
         headers: [
           // Content Security Policy — permissive on ad-carrying directives
           // (see the module header), strict everywhere else. 'unsafe-inline'
@@ -200,13 +192,13 @@ const nextConfig: NextConfig = {
               "font-src 'self' data: https:",
               "media-src 'self' https: blob:",
               "frame-src 'self' https: blob:",
-              // The Social Bar renders its strip in a cross-origin frame.
+              // Adsterra's creative is a cross-origin frame inside our box.
               "child-src 'self' https: blob:",
               "worker-src 'self' blob:",
               "object-src 'none'",
               "base-uri 'self'",
               "form-action 'self'",
-              // Same-origin framing only: our own pages embed /api/ad-frame.
+              // Same-origin framing only: a third-party site cannot frame us.
               "frame-ancestors 'self'",
             ].join("; "),
           },
@@ -235,7 +227,7 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, max-age=0, must-revalidate",
           },
-          // Clickjacking guard that still allows our own /api/ad-frame embeds
+          // Clickjacking guard: third-party sites cannot frame our pages.
           {
             key: "X-Frame-Options",
             value: "SAMEORIGIN",
@@ -266,8 +258,8 @@ const nextConfig: NextConfig = {
       {
         // API routes: hardening headers without any cache policy (the
         // download proxy sets its own `no-store`). Framing is SAMEORIGIN /
-        // `frame-ancestors 'self'`: `/api/ad-frame` must stay embeddable by
-        // our own pages while third-party sites still cannot frame it.
+        // `frame-ancestors 'self'`, so a third-party site cannot frame a
+        // response while our own pages can.
         source: "/api/:path*",
         headers: [
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -286,15 +278,6 @@ const nextConfig: NextConfig = {
         ],
       },
       {
-        // `ads.txt` is a machine-read declaration, not a page: none of the
-        // document hardening above applies, and its own day-long `s-maxage`
-        // must survive (the blanket rule's `max-age=0, must-revalidate` would
-        // override it and make every ad buyer's crawl a cold read). Only the
-        // anti-sniffing header is kept.
-        source: "/ads.txt",
-        headers: [{ key: "X-Content-Type-Options", value: "nosniff" }],
-      },
-      {
         // Hashed build assets: safe to cache forever. This was the mobile
         // "slow loading" bug — a blanket no-store header disabled browser
         // caching of JS/CSS, so every visit re-downloaded the whole bundle.
@@ -304,21 +287,6 @@ const nextConfig: NextConfig = {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
           },
-        ],
-      },
-      {
-        // Monetag service worker. It MUST be revalidated on every request
-        // (a stale worker keeps serving an expired ad config) and it needs
-        // `Service-Worker-Allowed: /` so the worker can claim the whole site
-        // scope instead of just /sw.js.
-        source: "/sw.js",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
-          { key: "Service-Worker-Allowed", value: "/" },
-          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
-          // Worker-scoped policy: exactly what Monetag's push worker needs,
-          // and nothing inherited from the page (no 'unsafe-eval', no frames).
-          { key: "Content-Security-Policy", value: "script-src 'self' https://5gvci.com" },
         ],
       },
       {
