@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
@@ -50,6 +51,63 @@ function isCurrent(pathname: string, href: string): boolean {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  /**
+   * Space above the floating bar while a top-anchored ad strip is up.
+   *
+   * The Adsterra Social Bar is not ours to move: its script appends a fixed
+   * iframe to `<html>` and decides where it paints (measured 2026-12-03:
+   * 351×150 at `top: 10` on a 390px phone, 527×150 at `top: 10` on
+   * desktop). On a phone that unit covered the whole header — the logo, the
+   * App button, the theme toggle and the platform row all hit-tested to the
+   * ad frame — so a visitor could not navigate until it went away. This bar
+   * therefore measures any top-anchored fixed element that is a strip rather
+   * than a viewport layer and holds its own content below it, exactly as the
+   * consent bar lifts above a bottom strip. With no such strip it keeps
+   * `pt-3 sm:pt-4`.
+   *
+   * Padding, not `top`: the offset has to hold at scroll 0, where a sticky
+   * element has not started sticking yet. Padding puts the gap inside the box
+   * the scrim covers, so the strip sits on the fade instead of on the
+   * content, and no margin can collapse out through `body`.
+   */
+  const [clearance, setClearance] = useState(0);
+
+  useEffect(() => {
+    const measure = () => {
+      const vh = window.innerHeight;
+      let drop = 0;
+      for (const el of Array.from(document.documentElement.children)) {
+        if (!(el instanceof HTMLElement)) continue;
+        if (el === document.body || el === document.head) continue;
+        const style = getComputedStyle(el);
+        if (style.position !== "fixed" || style.visibility === "hidden") continue;
+        if (style.display === "none") continue;
+        const box = el.getBoundingClientRect();
+        // A strip pinned to the top edge: wide and tall enough to be an ad
+        // strip (not the app's own 60×24 corner badge, which also sits in
+        // the top gutter), shorter than half the screen, and starting in
+        // the top gutter.
+        if (box.width < 160 || box.height < 40 || box.height > vh / 2) continue;
+        if (box.top > 32) continue;
+        drop = Math.max(drop, Math.round(box.bottom) + 8);
+      }
+      setClearance(drop);
+    };
+
+    measure();
+    const observer = new MutationObserver(measure);
+    observer.observe(document.documentElement, { childList: true });
+    window.addEventListener("resize", measure);
+    const scan = window.setInterval(measure, 1000);
+    const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+      window.clearTimeout(stop);
+      window.clearInterval(scan);
+    };
+  }, []);
   /** The tool the visitor is on, for GA4's `platform_switch` event. The
    *  delegated listener in `components/google-analytics.tsx` reads the
    *  `data-platform` / `data-platform-from` attributes rendered below. */
@@ -57,7 +115,10 @@ export function SiteHeader() {
     NAV.find((item) => item.platform && isCurrent(pathname, item.href))?.platform ?? null;
 
   return (
-    <header className="sticky top-0 z-[2147483647] isolate pt-3 sm:pt-4">
+    <header
+      className="sticky top-0 z-[2147483647] isolate pt-3 sm:pt-4"
+      style={clearance ? { paddingTop: clearance } : undefined}
+    >
       {/* Scrim: fades the page out behind the floating bar so content never
           shows through the gutter above a sticky header. */}
       <div

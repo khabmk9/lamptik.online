@@ -201,11 +201,12 @@ export default function PrivacyPage() {
                       cover the tool, and blocking it leaves the sponsor card
                       in its place. The Social Bar script is in the document
                       head, so it is requested on every visit and does not
-                      wait for an Accept; the privacy bar is still there, and it
-                      lifts itself above a strip that sits on the bottom edge, so
-                      the two never overlap. It
-                      its own fixed strip there; while it runs, the
-                      site&apos;s own bottom partner bar is not mounted. Their creatives run in their own cross-origin
+                      wait for an Accept. It paints its own fixed strip (351×150
+                      at the top of a 390px phone), so the header holds its
+                      content below it, and the privacy bar still lifts itself
+                      above a strip a network paints on the bottom edge, so the
+                      two never overlap; while it runs, the site&apos;s own
+                      bottom partner bar is not mounted. Their creatives run in their own cross-origin
                       frames, and only those frames and a partner page you
                       open send anything to Adsterra, which may set its own
                       cookie or identifier there under its own policy; this

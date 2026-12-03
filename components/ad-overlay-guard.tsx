@@ -3,11 +3,11 @@
 import { useEffect } from "react";
 
 /**
- * Ad-overlay guard — the Social Bar is allowed as a bottom strip, never as a
+ * Ad-overlay guard — the Social Bar is allowed as its own strip, never as a
  * viewport layer.
  *
  * The permission this site gives the Social Bar is narrow: its own fixed
- * strip at the bottom of the viewport. What froze taps and scrolls on mobile
+ * strip (it paints at the top edge of a phone). What froze taps and scrolls on mobile
  * (the removed Monetag Vignette) was a different shape: `position: fixed;
  * inset: 0` with the page underneath still accepting pointer events, so a
  * creative that never rendered left an invisible layer swallowing every

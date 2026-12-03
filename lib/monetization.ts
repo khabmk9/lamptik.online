@@ -11,8 +11,9 @@
  *      never at document level, never on page load.
  *   2. The Social Bar (zone 31823106), one `<script>` in the head,
  *      rendered by `components/adsterra-social-bar.tsx` with `async`
- *      and no consent gate; its fixed bottom strip is the only fixed element
- *      the site's advertising paints, and the consent bar is gone by then.
+ *      and no consent gate; its own fixed strip (measured 2026-12-03 at
+ *      `top: 10`) is the only fixed element the site's advertising paints,
+ *      and the header holds its content below it.
  *   3. The Direct Smartlink (zone 32636242) behind the house partner cards
  *      and behind the click triggers (input focus, paste, submit, download)
  *      — a tab that opens only on a real gesture, capped in
@@ -121,12 +122,14 @@ export function adAspect(format: AdFormatId): string {
  * head, with `data-cfasync="false"` and `async`: it is parsed with the
  * document, so it mounts on load without waiting for hydration, and
  * Cloudflare's email/JS rewriting cannot touch the request. The consent
- * gate was removed at the owner's request (2026-12-03): the consent bar is
- * still rendered, and it lifts itself above a bottom-anchored ad strip, so
- * the two never share the same pixels. It paints its own fixed strip at the bottom of
- * the viewport; that is the whole unit, and it is why the site's own
- * `sticky-bottom` house bar is no longer mounted — two bottom strips is a
- * UI conflict, not a second impression. It is labelled by the network, not
+ * gate was removed at the owner's request (2026-12-03). It paints its own
+ * fixed strip (measured 2026-12-03: 351×150 at `top: 10` on a 390px
+ * phone, 527×150 at `top: 10` on desktop); that is the whole unit, so the
+ * header measures it and holds its content below it, and the
+ * consent bar still lifts itself above a bottom-anchored strip when a
+ * network paints one. It is why the site's own `sticky-bottom` house bar
+ * is no longer mounted — two strips is a UI conflict, not a second
+ * impression. It is labelled by the network, not
  * by us, so `/privacy` names it explicitly instead of implying only the
  * banner and the cards exist. Its src uses the same reachable host as
  * the banner loader (`www.highperformanceformat.com`, `.../<key>/invoke.js`)

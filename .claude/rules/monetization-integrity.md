@@ -38,7 +38,7 @@ or a page that froze on a phone.
   creative rendering; when it hung, the layer swallowed every tap and
   scroll on mobile (the "site frozen" production failure). Do not re-add
   it, and do not add any other `inset: 0` overlay. A fixed layer is
-  permitted only as the Social Bar's own bottom strip (strip height, not
+  permitted only as the Social Bar's own strip (strip height, not
   viewport height); the ban is the shape, not the network, so it covers
   the Social Bar's own script as well. `components/ad-overlay-guard.tsx`
   runs in every document and hides and disarms any `fixed` layer covering
@@ -56,9 +56,11 @@ or a page that froze on a phone.
   never as a second unit in one box. The Social Bar is mounted
   once by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, in the document head, with no consent
-  gate (owner request 2026-12-03) — the consent bar is still in the same bottom
-  corner, and it measures a bottom-anchored strip and lifts above it, so the
-  two never overlap (checked at 390px). The legacy
+  gate (owner request 2026-12-03) — it paints its own fixed strip (measured
+  2026-12-03: 351×150 at `top: 10` on a 390px phone, 527×150 at `top: 10` on
+  desktop), and the header measures it and holds its content below it,
+  while the consent bar measures a bottom-anchored strip and lifts above one
+  if a network paints it there; the two never overlap (checked at 390px). The legacy
   Monetag MultiTag and its `/sw.js` Web Push worker were removed
   (2026-12-03) and must not return.
 - The sanctioned monetization surfaces are the `VisualAdSlot` in-flow
@@ -92,11 +94,12 @@ or a page that froze on a phone.
   placements must stay 0 — never remove the class or the ratio, and never let
   the box size itself from the creative.
 - Never render an ad above the tool card on mobile; the below-tool, in-content
-  and result units are the sanctioned positions. The Social Bar's fixed bottom
-  strip is the only fixed element advertising paints; while it runs, the
-  `sticky-bottom` house card is not mounted (two bottom strips would overlap),
-  and the card must stay hidden while any `[data-ad-guard]` region is on
-  screen.
+  and result units are the sanctioned positions. The Social Bar's own fixed
+  strip is the only fixed element advertising paints; the header holds
+  its content below it (`components/site-header.tsx`), and while it runs the
+  `sticky-bottom` house card is not mounted (two strips would be a UI
+  conflict); the card must stay hidden while any `[data-ad-guard]` region is
+  on screen.
 - Rendering is env-gated: no Smartlink URL → `VisualAdSlot` returns `null` and
   reserves nothing. Keep that behaviour.
 

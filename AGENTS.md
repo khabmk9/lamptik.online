@@ -67,16 +67,18 @@ npm run verify         # typecheck + lint + build: run this before every commit
   loader coming from `lib/monetization.ts`. The Social Bar is one `<script>` in the
   document head, rendered by `components/adsterra-social-bar.tsx` with
   `data-cfasync="false"` and `async`, and no consent gate (owner request
-  2026-12-03): the consent bar is still rendered, and it measures a
-  bottom-anchored strip and lifts itself above it, so the two never
-  overlap (checked at 390px). It paints its
-  own fixed bottom strip, so the site's own `sticky-bottom` bar is not
-  mounted while it runs. Neither script is added twice, and no third ad
+  2026-12-03). It paints its own fixed strip (measured 2026-12-03: 351×150
+  at `top: 10` on a 390px phone, 527×150 at `top: 10` on desktop), so the
+  header measures that strip and holds its content below it
+  (`components/site-header.tsx`), and the consent bar measures a
+  bottom-anchored strip and lifts above one if a network paints it there —
+  so the two never overlap (checked at 390px). The site's own
+  `sticky-bottom` bar is not mounted while the Social Bar runs. Neither script is added twice, and no third ad
   script is added.
 - Monetization never covers the tool while it is being used, and a fixed
   ad layer is not a permission. The Social Bar is allowed only as its own
-  bottom strip: a fixed element of strip height, not a viewport-sized
-  one. The banned shape is `position: fixed; inset: 0` that accepts
+  strip: a fixed element of strip height, not a viewport-sized one. The
+  banned shape is `position: fixed; inset: 0` that accepts
   pointer events — the removed Vignette's layer, which froze taps and
   scrolls on mobile when its creative hung. The ban is the shape, not the
   network, so it covers the Social Bar's own script too and is enforced
