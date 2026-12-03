@@ -188,7 +188,7 @@ export function VisualAdSlot({
     // honest signal — the loader does not call back into our code, and our
     // own wrapper frame is not itself a creative.
     const observer = new MutationObserver(() => {
-      if (frameDoc.querySelector("iframe, img, ins, a[href], div")) setFilled(true);
+      if (frameDoc.querySelector("iframe, img, ins")) setFilled(true);
     });
     observer.observe(frameDoc, { childList: true, subtree: true });
 
