@@ -8,6 +8,7 @@ import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { faqPageNode } from "@/components/seo/JsonLd";
 import { PlatformBridge } from "@/components/seo/platform-bridge";
 import { guideTool } from "@/lib/content/guide-tool";
 import { getGuide, GUIDE_LIST } from "@/lib/content/guides";
@@ -111,6 +112,12 @@ export default async function GuidePage({
           "@id": guideUrl,
         },
       },
+      // FAQPage only when the guide renders the answers below. The copy is
+      // visible on the page (see the Quick answers block), which is what keeps
+      // the markup inside Google's structured-data policy.
+      ...(guide.faqs?.length
+        ? [faqPageNode(`${guideUrl}/#faq`, guide.faqs, guideUrl)]
+        : []),
       {
         "@type": "BreadcrumbList",
         itemListElement: [
@@ -191,6 +198,60 @@ export default async function GuidePage({
                 </p>
               </header>
 
+              {/* Guide → tool crawl path. Two money pages and two sub-tools the
+                  article supports; both groups stack at 390px and truncate
+                  their label rather than overflow. */}
+              {guide.startHere ? (
+                <section
+                  aria-labelledby="start-here"
+                  className="mt-8 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4 sm:p-5"
+                >
+                  <h2 id="start-here" className="text-sm font-semibold tracking-tight">
+                    Start here
+                  </h2>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <p className="text-xs text-[var(--text-3)]">Download</p>
+                      <ul className="mt-2 space-y-1.5">
+                        {guide.startHere.money.map((link) => (
+                          <li key={link.href} className="min-w-0">
+                            <Link
+                              href={link.href}
+                              className="group flex items-center justify-between gap-3 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-3 py-2 text-sm font-medium transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--accent-text)]"
+                            >
+                              <span className="min-w-0 truncate">{link.label}</span>
+                              <Glyph
+                                name="arrow-up-right"
+                                className="size-3.5 shrink-0 text-[var(--text-3)] transition-[transform,color] duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
+                              />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs text-[var(--text-3)]">Tools</p>
+                      <ul className="mt-2 space-y-1.5">
+                        {guide.startHere.tools.map((link) => (
+                          <li key={link.href} className="min-w-0">
+                            <Link
+                              href={link.href}
+                              className="group flex items-center justify-between gap-3 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-3 py-2 text-sm font-medium transition-colors duration-200 hover:border-[var(--glass-border-hover)] hover:text-[var(--accent-text)]"
+                            >
+                              <span className="min-w-0 truncate">{link.label}</span>
+                              <Glyph
+                                name="arrow-up-right"
+                                className="size-3.5 shrink-0 text-[var(--text-3)] transition-[transform,color] duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
+                              />
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </section>
+              ) : null}
+
               {/* Second in-content partner unit — below the intro, above the
                   body. It is spaced from the in-content unit after the last
                   section, so two tagged units never share one container. */}
@@ -237,6 +298,29 @@ export default async function GuidePage({
                   </section>
                 ))}
               </div>
+
+              {guide.faqs?.length ? (
+                <section aria-labelledby="quick-answers" className="mt-11">
+                  <h2 id="quick-answers" className="scroll-mt-24 text-2xl font-semibold tracking-tight">
+                    Quick answers
+                  </h2>
+                  <div className="mt-4 space-y-3">
+                    {guide.faqs.map((faq) => (
+                      <details
+                        key={faq.question}
+                        className="rounded-xl border border-[var(--glass-border)] bg-[var(--field)] p-4"
+                      >
+                        <summary className="cursor-pointer list-none text-sm font-semibold tracking-tight">
+                          {faq.question}
+                        </summary>
+                        <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
+                          {faq.answer}
+                        </p>
+                      </details>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
               {/* In-content partner unit between the last section and the
                   related links: the natural break a reader pauses at. */}

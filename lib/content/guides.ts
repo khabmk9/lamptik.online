@@ -25,6 +25,11 @@
  * Every block here renders as visible page content — the JSON-LD only
  * describes what readers already see.
  */
+export interface GuideLink {
+  href: string;
+  label: string;
+}
+
 export interface GuideSection {
   heading: string;
   paragraphs: string[];
@@ -45,6 +50,17 @@ export interface Guide {
   /** Short answer surfaced under the H1 — targets featured snippets. */
   shortAnswer: string;
   sections: GuideSection[];
+  /**
+   * Visible quick answers, also emitted as FAQPage JSON-LD. Every entry must
+   * render on the page: the schema only describes what a reader can see.
+   */
+  faqs?: { question: string; answer: string }[];
+  /**
+   * The "Start here" box: the two money pages and two sub-tools this guide
+   * most directly supports. It is the guide→tool crawl path, so every href
+   * must resolve (check:links enforces it).
+   */
+  startHere?: { money: GuideLink[]; tools: GuideLink[] };
   related: string[];
   /**
    * Exact-match links from an article to the tool pages it measures. Used by
@@ -139,6 +155,38 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
+    startHere: {
+      money: [
+        { href: "/", label: "TikTok video downloader" },
+        { href: "/instagram-reels-downloader", label: "Instagram Reels downloader" },
+      ],
+      tools: [
+        { href: "/vt-tiktok-com-downloader", label: "vt.tiktok.com link downloader" },
+        { href: "/tiktok-photo-downloader", label: "TikTok photo downloader" },
+      ],
+    },
+    faqs: [
+      {
+        question: "Why does a downloaded TikTok still have a watermark?",
+        answer:
+          "It should not, if the tool fetches the source stream. TikTok's share menu re-encodes the video with a burned-in username overlay; resolving the public stream returns the original MP4 without it.",
+      },
+      {
+        question: "Where does a downloaded TikTok video go on iPhone?",
+        answer:
+          "Safari saves it to Files → On My iPhone → Downloads. To move it into Photos, long-press the file and choose Share → Save to Video.",
+      },
+      {
+        question: "Do vt.tiktok.com short links work?",
+        answer:
+          "Yes. vt.tiktok.com and vm.tiktok.com are pointers TikTok resolves on each request; paste the complete short link and the tool follows it server-side.",
+      },
+      {
+        question: "Can I download a private TikTok video?",
+        answer:
+          "No. Only public posts expose a resolvable stream. If the link opens a login screen in TikTok, no downloader can fetch it, and any tool that asks for your password is harvesting it.",
+      },
+    ],
     related: [
       "download-tiktok-audio-as-mp3",
       "why-tiktok-video-quality-drops-after-upload",
@@ -229,6 +277,38 @@ export const GUIDES: Guide[] = [
         paragraphs: [
           "Downloading for personal listening, offline playback, or quoting a short clip is generally tolerated. Re-publishing someone else's original sound as your own, or using licensed music in monetized content outside TikTok, is not covered by TikTok's licence. Credit the creator when you share the sound, keep commercial use to tracks you have licensed, and respect a takedown if one arrives.",
         ],
+      },
+    ],
+    startHere: {
+      money: [
+        { href: "/", label: "TikTok video downloader" },
+        { href: "/youtube-downloader", label: "YouTube video downloader" },
+      ],
+      tools: [
+        { href: "/tiktok-mp3-downloader", label: "TikTok MP3 downloader" },
+        { href: "/youtube-to-mp3", label: "YouTube to MP3" },
+      ],
+    },
+    faqs: [
+      {
+        question: "What bitrate is TikTok audio?",
+        answer:
+          "TikTok commonly serves AAC at around 128 kbps. A 320 kbps download from a 128 kbps source is a padded file, not a better one.",
+      },
+      {
+        question: "Should I download M4A or MP3?",
+        answer:
+          "M4A is the original AAC track with no second encode. MP3 is a real ffmpeg encode for players that refuse AAC, so it cannot sound better than the source.",
+      },
+      {
+        question: "Why is the downloaded audio silent or missing?",
+        answer:
+          "Photo posts and muted videos have no audio stream, and region-locked licensed music may be stripped. If the MP3 encoder is busy, the original M4A track is still offered.",
+      },
+      {
+        question: "Where does the audio file go on iPhone?",
+        answer:
+          "Files → Downloads. Audio never appears in Photos; for a ringtone, open GarageBand, trim under 30 seconds and export.",
       },
     ],
     related: [
@@ -337,6 +417,38 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
+    startHere: {
+      money: [
+        { href: "/", label: "TikTok video downloader" },
+        { href: "/youtube-downloader", label: "YouTube video downloader" },
+      ],
+      tools: [
+        { href: "/tiktok-video-for-capcut", label: "TikTok video for CapCut" },
+        { href: "/youtube-to-mp4-1080p", label: "YouTube to MP4 (1080p)" },
+      ],
+    },
+    faqs: [
+      {
+        question: "Why does my TikTok look soft after upload?",
+        answer:
+          "TikTok re-encodes every upload, and lossy-on-lossy compounds. A clean 1080×1920 H.264 master at 10–16 Mbps leaves the second encode detail to keep.",
+      },
+      {
+        question: "Does uploading 4K give 4K playback on TikTok?",
+        answer:
+          "Usually not. TikTok normalises vertical video to a single delivery size, so a heavy master that is downscaled can look worse than a clean export at that size.",
+      },
+      {
+        question: "What are the best export settings for TikTok?",
+        answer:
+          "1080×1920, H.264 High profile, 30 or 60 fps matching the source, 10–16 Mbps (16–24 for 60 fps), keyframes every 1–2 seconds, AAC 48 kHz.",
+      },
+      {
+        question: "Why will my MP4 not import in CapCut or Premiere?",
+        answer:
+          "An MP4 is a container, and editors reject the codec inside it. HEVC or VP9 often fails; transcode once to H.264 with ffmpeg at CRF 18 and yuv420p.",
+      },
+    ],
     related: [
       "download-tiktok-video-without-watermark",
       "download-tiktok-audio-as-mp3",
@@ -436,6 +548,38 @@ export const GUIDES: Guide[] = [
         ],
       },
     ],
+    startHere: {
+      money: [
+        { href: "/", label: "TikTok video downloader" },
+        { href: "/facebook-video-downloader", label: "Facebook video downloader" },
+      ],
+      tools: [
+        { href: "/tiktok-video-download-iphone", label: "TikTok download for iPhone" },
+        { href: "/tiktok-photo-downloader", label: "TikTok photo downloader" },
+      ],
+    },
+    faqs: [
+      {
+        question: "Is downloading TikTok videos legal?",
+        answer:
+          "For personal offline viewing it sits in a gray area: TikTok's terms restrict it, and copyright law is what actually decides. Enforcement targets republishers and commercial reuse.",
+      },
+      {
+        question: "Can I repost a TikTok video if I credit the creator?",
+        answer:
+          "Credit is a courtesy, not a licence. Re-uploading someone else's video without permission can infringe copyright even when you name the creator.",
+      },
+      {
+        question: "Is a browser downloader safer than a modded APK?",
+        answer:
+          "Yes. A website hands your device a file over HTTPS with no install and no page privileges; a modified APK or extension runs privileged code and can inherit your session.",
+      },
+      {
+        question: "Does LAMP TIK bypass private videos or DRM?",
+        answer:
+          "No. It resolves only public media and does not bypass logins, DRM, paywalls or region locks. If the platform will not serve a rendition anonymously, the tool reports that.",
+      },
+    ],
     related: [
       "download-tiktok-video-without-watermark",
       "download-tiktok-audio-as-mp3",
@@ -518,6 +662,33 @@ export const GUIDES: Guide[] = [
       { href: "/facebook-video-downloader", anchor: "Facebook video downloader" },
       { href: "/twitter-video-downloader", anchor: "X (Twitter) video downloader" },
       { href: "/tools", anchor: "all video downloaders" },
+    ],
+    startHere: {
+      money: [
+        { href: "/instagram-reels-downloader", label: "Instagram Reels downloader" },
+        { href: "/twitter-video-downloader", label: "X (Twitter) video downloader" },
+      ],
+      tools: [
+        { href: "/instagram-reels-to-mp4", label: "Instagram Reels to MP4" },
+        { href: "/youtube-to-mp4-1080p", label: "YouTube to MP4 (1080p)" },
+      ],
+    },
+    faqs: [
+      {
+        question: "Why is a TikTok 1080p download only 576×1024?",
+        answer:
+          "1080p is a rung on the platform's encoding ladder, not the file served. The delivered MP4's tkhd box measured 576×1024 on three posts in 2019, 2022 and 2025.",
+      },
+      {
+        question: "What resolution does each platform actually deliver?",
+        answer:
+          "Measured 2026-11-13: TikTok 576×1024, YouTube 640×360, Instagram a 720p-class rendition, Facebook up to 1080×1920, and X 3840×2160.",
+      },
+      {
+        question: "How can I check a downloader's real resolution?",
+        answer:
+          "Read the MP4 header with ffprobe: ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 clip.mp4.",
+      },
     ],
     related: [
       "why-tiktok-video-quality-drops-after-upload",

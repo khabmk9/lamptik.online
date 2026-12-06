@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
+import { howToNode } from "@/components/seo/JsonLd";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TwitterDownloader } from "@/components/twitter-downloader";
@@ -144,6 +145,18 @@ export default function TwitterVideoDownloaderPage() {
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         description: DESCRIPTION,
       },
+      // HowTo for parity with the other money pages. Every step below is the
+      // visible "Three taps, no account" list — the node describes exactly the
+      // content a visitor reads, which is what the structured-data policy asks.
+      howToNode({
+        id: `${pageUrl}/#howto`,
+        name: "How to download an X (Twitter) video or GIF",
+        description:
+          "Copy the post link, paste it into the field, and pick the rendition X published.",
+        steps: STEPS.map(([title, body]) => ({ title, body })),
+        url: pageUrl,
+        anchor: "how",
+      }),
       {
         "@type": "FAQPage",
         "@id": `${pageUrl}/#faq`,
@@ -230,7 +243,7 @@ export default function TwitterVideoDownloaderPage() {
             </div>
           </section>
 
-          <section className="section-pad border-t border-[var(--line)]">
+          <section id="how" className="section-pad scroll-mt-24 border-t border-[var(--line)]">
             <div className="shell">
               <h2 className="balance text-3xl font-semibold leading-tight tracking-headline">
                 Three taps, no account.

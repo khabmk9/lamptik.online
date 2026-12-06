@@ -318,11 +318,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
           {/* Format matrix + four-step list + phone troubleshooting, only on
               the pages whose entry opts in (`guides`). */}
           {tool.formatGuide ? (
-            <DownloaderGuides
-              variant={tool.formatGuide}
-              pageUrl={pageUrl}
-              updatedAt="2026-11-13"
-            />
+            <DownloaderGuides variant={tool.formatGuide} updatedAt="2026-11-13" />
           ) : null}
 
           {/* Mechanism-by-mechanism comparison. Stacked cards, not a table:

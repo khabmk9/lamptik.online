@@ -1,5 +1,3 @@
-import { howToNode, JsonLd } from "@/components/seo/JsonLd";
-import { siteUrl } from "@/lib/site";
 
 /**
  * `DownloaderGuides` — the reusable content silo under a downloader.
@@ -126,30 +124,20 @@ const GUIDES: Record<GuideVariant, GuideContent> = {
 
 export function DownloaderGuides({
   variant,
-  pageUrl,
   updatedAt,
 }: {
   variant: GuideVariant;
-  /** Canonical URL of the page this block sits on — used by the HowTo node. */
-  pageUrl: string;
   /** ISO date of the last content edit for this block. */
   updatedAt?: string;
 }) {
   const guide = GUIDES[variant];
-  const url = pageUrl || siteUrl;
 
-  const jsonLd = howToNode({
-    id: `${url}/#${guide.anchor}-howto`,
-    name: guide.heading,
-    description: guide.lede,
-    steps: guide.steps.map(([title, body]) => ({ title, body })),
-    url,
-    anchor: guide.anchor,
-  });
-
+  // No HowTo node here: the page above this block already emits one from its
+  // own `steps` (sub-tool-page.tsx). A second node with a different @id was
+  // valid but redundant, and it was the duplicate-schema finding in the
+  // 2026-12-03 audit.
   return (
     <section id={guide.anchor} className="section-pad scroll-mt-24 border-t border-[var(--line)]">
-      <JsonLd data={jsonLd} />
       <div className="shell max-w-3xl">
         <p className="eyebrow">
           <span aria-hidden="true" className="eyebrow-dot" />
