@@ -319,14 +319,26 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "why-tiktok-video-quality-drops-after-upload",
-    title: "TikTok Quality, Export Settings and Re-uploading Without Losing Detail",
-    metaTitle: "TikTok Quality & Export Settings",
+    title: "Why TikTok Videos Look Blurry After Upload and How to Fix It",
+    metaTitle: "Blurry TikTok After Upload? Check These Export Settings",
     description:
-      "Why footage looks soft after upload, the export settings that survive TikTok's re-encode, cross-posting to Shorts and Reels, and fixing an MP4 editors refuse.",
-    updatedAt: "2026-11-12",
+      "Compare your original, exported MP4 and TikTok post to find where detail disappears. Get practical 1080p export settings for 30 fps and 60 fps videos.",
+    updatedAt: "2026-12-12",
     shortAnswer:
-      "TikTok re-encodes every upload to its own delivery ladder. If your file arrives low-bitrate, heavily compressed or at an awkward resolution, the second encode has nothing clean to work with and the result looks soft. Export 1080×1920, H.264, 30 or 60 fps, at 10–16 Mbps, and keep one master per project — every extra generation costs detail no setting can put back.",
+      "Pause on a frame with small text or moving hair. Compare that frame in the camera original, your exported MP4 and the published TikTok on the same screen. The first copy that looks blurry tells you where to start.",
     sections: [
+      {
+        heading: "Find the first blurry copy",
+        paragraphs: [
+          "For a fair comparison, use the same playback size and turn off any extra zoom. Change one setting at a time so you can tell which adjustment helped.",
+        ],
+        list: [
+          "Camera original looks soft. Check focus and lighting. For moving subjects, try recording a short clip in brighter light before changing your export settings.",
+          "Only the export looks soft. Check whether the editor used low-resolution preview files. Reconnect the original footage and export ten seconds at the original frame rate. Compare the same frame again.",
+          "Only the published post looks soft. Replay it over a stable connection after processing finishes. If the detail returns, you can keep the current edit. Otherwise, try uploading the original export directly from your device.",
+          "Only a downloaded copy looks soft. Keep the project export for editing and cross-posting. Enlarging a smaller playback copy cannot recover the missing detail.",
+        ],
+      },
       {
         heading: "TikTok re-encodes everything — your export is the input",
         paragraphs: [
