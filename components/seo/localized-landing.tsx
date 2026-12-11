@@ -10,6 +10,7 @@ import {
   faqPageNode,
   howToNode,
   JsonLd,
+  SITE_ID,
 } from "@/components/seo/JsonLd";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -93,6 +94,7 @@ export function LocalizedLanding({
         browserRequirements: "Requires JavaScript",
         inLanguage: copy.htmlLang,
         isAccessibleForFree: true,
+        isPartOf: { "@id": SITE_ID },
         offers: {
           "@type": "Offer",
           price: "0",

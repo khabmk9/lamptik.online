@@ -295,6 +295,9 @@ export function webApplicationNode(args: {
     },
     featureList: args.features,
     publisher: { "@id": ORG_ID },
+    // Links the page's own `#app` node to the sitewide graph, so a crawler
+    // reading one page can walk to the WebSite and Organisation.
+    isPartOf: { "@id": SITE_ID },
   };
 }
 

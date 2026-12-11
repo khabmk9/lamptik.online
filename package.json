@@ -20,6 +20,7 @@
     "check:claims:measure": "node scripts/check-claims.mjs --measure",
     "check:claims:measure:update": "node scripts/check-claims.mjs --measure=update",
     "check:claims:live": "node scripts/check-claims.mjs --live",
+    "check:jsonld": "node scripts/check-jsonld.mjs",
     "watch:index": "node scripts/watch-unindexed.mjs",
     "ads:health": "node scripts/ads-health.mjs",
     "twitter:health": "node scripts/twitter-health.mjs",
@@ -42,7 +43,7 @@
     "seo:scoreboard": "node scripts/seo-scoreboard.mjs",
     "seo:audit": "node scripts/seo-page-sweep.mjs",
     "site:build": "node scripts/build-pages-site.mjs",
-    "verify": "tsc --noEmit && next lint --max-warnings=0 && node scripts/check-content-links.mjs && node scripts/check-claims.mjs && next build"
+    "verify": "tsc --noEmit && next lint --max-warnings=0 && node scripts/check-content-links.mjs && node scripts/check-claims.mjs && next build && node scripts/check-jsonld.mjs"
   },
   "dependencies": {
     "@distube/ytdl-core": "^4.16.12",

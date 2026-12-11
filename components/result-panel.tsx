@@ -3,7 +3,7 @@
 
 import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck, Zap } from "lucide-react";
 import { Glyph } from "@/components/glyph";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { trackEvent, type DownloadEventMeta } from "@/lib/analytics";
 import { formatBytes, formatDuration } from "@/lib/format";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { DOWNLOAD_COOLDOWN_MS, smartlinkUrl } from "@/lib/monetization";
-import { openPartnerLink, openSmartlink } from "@/lib/smartlink";
+
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
 import { isKnownLoaderInterstitialUrl } from "@/lib/youtube-stream-url";
@@ -102,23 +102,7 @@ export function ResultPanel({
   /** The paid surface: the Adsterra Smartlink, shown as a visible
    *  sponsored card and also opened (within its cap) on a download click. */
   const sponsorUrl = smartlinkUrl;
-  const partnerUrl = smartlinkUrl;
   const [previewFailed, setPreviewFailed] = useState(false);
-  const [previewStarted, setPreviewStarted] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const prerollOpened = useRef(false);
-
-  /**
-   * Sponsored pre-roll: the first play press is a real user gesture, so the
-   * partner tab opens in the same tick and the preview keeps playing behind it.
-   * Once per resolved video — a pause/resume must not spawn more tabs.
-   */
-  const onPreviewPlay = () => {
-    setPreviewStarted(true);
-    if (prerollOpened.current) return;
-    prerollOpened.current = true;
-    openPartnerLink(partnerUrl);
-  };
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
   /** Seconds left on the post-hand-off hold; 0 means the buttons are live. */
@@ -311,12 +295,6 @@ export function ResultPanel({
    *    starts at ~0s. Downloads never wait for a timer again.
    * 2. The panel becomes the 10-second post-download sponsor theater.
    *
-   * The download click is the intentional signal: the file hand-off is
-   * dispatched first, then the capped Smartlink may open alongside it. No
-   * pop-under, and no second tab beyond the 90-second rate limit — a download
-   * button that fires a tab on every tap is what made trust scanners and users
-   * read the site as adware. The ten-second hold starts AFTER the hand-off, so
-   * it gates the next click and never the file that was just requested.
    */
   function startDownload(
     kind: string,
@@ -346,12 +324,6 @@ export function ResultPanel({
     );
     frame.src = href;
     document.body.appendChild(frame);
-    openSmartlink();
-    // Adsterra, intent-gated: the hand-off above is already dispatched, so the
-    // Smartlink opens alongside the file rather than before it. `openSmartlink`
-    // is the rate limiter — one auto-open per 90 seconds, ten per day, recorded in
-    // localStorage — so a session that saves five formats is not taxed five
-    // times and the popup blocker sees a real gesture, not a timer.
     // Live until the proxied stream has had its full 300s window — removing
     // the frame earlier aborts a still-streaming download.
     window.setTimeout(() => frame.remove(), 300_000);
@@ -393,7 +365,6 @@ export function ResultPanel({
     anchor.style.display = "none";
     document.body.appendChild(anchor);
     anchor.click();
-    openSmartlink();
     window.setTimeout(() => anchor.remove(), 30_000);
     setStarted({
       attemptId: Date.now(),
@@ -558,21 +529,8 @@ export function ResultPanel({
             ⏳ Your next download will be ready in {cooldownRemaining}s…
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-3)]">
-            The file you just tapped is already in your Downloads tray — this
-            timer only spaces out the next one.
+            Check your browser’s downloads for progress. This timer only delays the next request.
           </p>
-          {partnerUrl ? (
-            <a
-              href={partnerUrl}
-              target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
-              className="mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-4 text-xs font-semibold text-amber-100 transition-colors hover:border-amber-400/60 hover:bg-amber-500/15"
-            >
-              <Zap aria-hidden="true" className="size-3.5 shrink-0 text-amber-300" />
-              While you wait — see a partner offer
-              <Glyph name="arrow-up-right" aria-hidden="true" className="size-3.5 shrink-0" />
-            </a>
-          ) : null}
         </div>
       ) : null}
 
@@ -695,64 +653,19 @@ export function ResultPanel({
             </button>
           ) : null}
 
-          {/* Optional high-CPM partner link, env-gated (`NEXT_PUBLIC_SMARTLINK_URL`).
-              Rendered as a clearly sponsored anchor, not as a second download
-              button: it opens someone else's offer in a new tab, and labelling
-              that "mirror" would promise a file it cannot deliver — the exact
-              pattern that gets a downloader flagged as adware. The visitor's
-              file is already streaming from the buttons above. */}
-          {/* Inline preview. The source is the resolved stream itself, so no
-              extra server hop is added; a failed source hides the player rather
-              than leaving a black box. First play is the pre-roll gesture. */}
+          {/* Preview the resolved file in place. */}
           {previewSrc && !previewFailed ? (
             <div className="relative mt-1 overflow-hidden rounded-xl border border-[var(--glass-border)] bg-black">
               <video
-                ref={videoRef}
                 src={previewSrc}
                 poster={previewPoster}
                 controls
                 playsInline
                 preload="metadata"
-                onPlay={onPreviewPlay}
                 onError={() => setPreviewFailed(true)}
                 className="max-h-[340px] w-full object-contain"
               />
-              {!previewStarted ? (
-                <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/60 px-1.5 py-0.5 text-xs font-medium text-white/90">
-                  Sponsored · Pre-roll
-                </span>
-              ) : null}
             </div>
-          ) : null}
-
-          {/* Explicit partner button. No frequency cap: this is a deliberate
-              click on a labelled offer, not an automatic trigger on someone's
-              download. It is an anchor, so the browser opens the tab inside the
-              gesture and no popup blocker can drop it. */}
-          {partnerUrl ? (
-            <a
-              href={partnerUrl}
-              target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
-              data-testid="result-server-02"
-              onClick={() => {
-                // This click IS the partner open; mark the pre-roll spent so the
-                // play() below cannot open a second tab through onPreviewPlay.
-                prerollOpened.current = true;
-                setPreviewStarted(true);
-                void videoRef.current?.play().catch(() => undefined);
-              }}
-              className="btn mt-1 h-11 w-full gap-2 rounded-full border border-amber-500/40 bg-amber-500/10 px-4 text-sm font-semibold text-amber-100 transition-colors hover:border-amber-400/60 hover:bg-amber-500/15"
-            >
-              <Zap aria-hidden="true" className="size-4 shrink-0 text-amber-300" />
-              <span className="min-w-0 flex-1 text-left">
-                ⚡ Download via High-Speed Server 02 (Partner)
-                <span className="mt-0.5 block text-xs font-normal text-[var(--text-3)]">
-                  Opens a partner page in a new tab — your file above is already downloading.
-                </span>
-              </span>
-              <Glyph name="arrow-up-right" aria-hidden="true" className="size-4 shrink-0" />
-            </a>
           ) : null}
 
           <VisualAdSlot variant="result" className="mt-1" />
@@ -767,7 +680,7 @@ export function ResultPanel({
               <Zap aria-hidden="true" className="size-4 shrink-0 text-amber-300" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--text)]">
-                  High-speed download partner
+                  Optional partner offer
                   {/* Same 12px floor as the loader's disclosure — a sponsor
                       badge nobody can read is not a disclosure. */}
                   <span className="rounded-full border border-amber-500/30 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-amber-200/80">
@@ -775,7 +688,7 @@ export function ResultPanel({
                   </span>
                 </span>
                 <span className="mt-0.5 block text-xs leading-relaxed text-[var(--text-3)]">
-                  Opens a partner offer in a new tab — your file above is already downloading.
+                  Opens the sponsor website in a new tab.
                 </span>
               </span>
               <Glyph name="arrow-up-right" aria-hidden="true" className="size-4 shrink-0 text-[var(--text-3)]" />

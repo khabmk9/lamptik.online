@@ -19,7 +19,6 @@ import { cn } from "@/lib/cn";
 import { detectLink, extractLinkText, type DetectedLink } from "@/lib/detect";
 import { isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
 import { smartlinkUrl } from "@/lib/monetization";
-import { openInputFocusSmartlink, openSmartlink } from "@/lib/smartlink";
 import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -122,22 +121,7 @@ export function UrlField({
   /** The "press Ctrl+V" hint is shown once per mount, not on every tap. */
   const pasteHintShownRef = useRef(false);
 
-  /**
-   * First focus/click on the field — the visitor's own signal that they are
-   * about to paste a link. `openInputFocusSmartlink` claims it once per
-   * browser inside that gesture; the guard here only stops a second call in
-   * one pageview (focus then click fire both).
-   */
-  const inputFocusClaimed = useRef(false);
-
-  function claimInputFocus() {
-    if (inputFocusClaimed.current) return;
-    inputFocusClaimed.current = true;
-    openInputFocusSmartlink();
-  }
-
-
-  /**
+/**
    * Live detection, one render behind the field: null until the deferred text
    * contains a supported video link. Submit still validates the LIVE value
    * (`detectLink(input)` in the handlers below), so deferring can never make a
@@ -210,13 +194,6 @@ export function UrlField({
       return;
     }
 
-    // Adsterra on video start: the visitor's own press of "Download Without
-    // Watermark" is a real gesture, so the partner tab opens synchronously HERE
-    // — before the resolve starts, inside the activation window — while the
-    // extraction stays in this tab. `openSmartlink` is the 90-second / ten-per-
-    // day cap, and a visit whose first click already spent that budget adds
-    // nothing here, so one press never produces two tabs.
-    openSmartlink();
     submitLink(link);
   }
 
@@ -232,11 +209,8 @@ export function UrlField({
    * on a phone — and the native paste event below still detects, fills and
    * fetches in one gesture, so the flow keeps the same number of taps.
    *
-   * The sponsored trigger stays attached to the click, synchronously, because
-   * this is a real gesture: the tab never opens before the paste itself.
    */
   function handlePasteClick() {
-    openSmartlink();
     const field = inputRef.current;
     field?.focus();
     if (field?.value) field.select();
@@ -253,9 +227,6 @@ export function UrlField({
   function handleInputPaste(event: React.ClipboardEvent<HTMLInputElement>) {
     const text = event.clipboardData.getData("text");
     if (!text.trim()) return;
-    // Same sponsored trigger as the paste button, synchronously inside the
-    // paste event: the gesture is live and no tab opens before the text lands.
-    openSmartlink();
 
     const pasted = clipPastedText(text);
     const link = detectLink(pasted);
@@ -348,8 +319,8 @@ export function UrlField({
           disabled={busy}
           value={input}
           onChange={(event) => handleInputChange(event.target.value)}
-          onFocus={claimInputFocus}
-          onClick={claimInputFocus}
+
+
           onKeyDown={handleInputKeyDown}
           onPaste={handleInputPaste}
           placeholder={copy?.placeholder ?? accentConfig.placeholder}
@@ -465,7 +436,7 @@ export function UrlField({
               data-testid="youtube-fallback-sponsor"
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 text-sm font-medium text-[var(--text-2)] transition-colors hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
             >
-              Try external mirror
+              Sponsored offer
               <span aria-hidden="true">↗</span>
             </a>
           ) : null}
@@ -475,7 +446,7 @@ export function UrlField({
       {error && errorCode !== "VIDEO_LIVE" && smartlinkUrl && detected?.platform === "youtube" && detected.videoId ? (
         <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-3)]">
           <span className="font-semibold uppercase tracking-wide">Sponsored</span> — the
-          mirror button opens a partner page in a new tab; no file leaves this page and
+          offer opens a partner page in a new tab;
           no download starts from it.
         </p>
       ) : null}

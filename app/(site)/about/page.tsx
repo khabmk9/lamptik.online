@@ -231,10 +231,7 @@ export default function AboutPage() {
                 <p className="mt-2">
                   LAMP TIK is free and stays free. Advertising comes from
                   Adsterra through one clearly labelled 300×250 banner and
-                  clearly labelled sponsor cards inside the page, plus a
-                  rate-limited offer on a download or paste click —
-                  never a fake download button and never a forced redirect — and
-                  our{" "}
+                  optional sponsor cards inside the page. Our{" "}
                   <Link
                     href="/privacy"
                     className="text-[var(--accent-text)] underline underline-offset-4"

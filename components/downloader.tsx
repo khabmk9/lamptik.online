@@ -42,6 +42,7 @@ import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { downloaderCopy, type DownloaderCopy } from "@/lib/i18n/ui";
 import type { LocaleCode } from "@/lib/i18n/types";
 import type { MediaPayload } from "@/lib/media";
+import { trackEvent } from "@/lib/analytics";
 import type { ApiFailure, ApiSuccess, ApiResponse, VideoInfo } from "@/lib/tiktok/types";
 
 const SAMPLE_URL = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
@@ -916,15 +917,14 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
 
     const controller = new AbortController();
     abortRef.current = controller;
-    // Client-side bail-out just before the server's own maxDuration (30s), so
-    // the UI never hangs on a request Vercel is about to kill. YouTube gets a
-    // slightly longer window because its route may fall through the failover
-    // engines when the primary player client refuses.
+    // Allow the 60-second YouTube route to finish and deliver its response.
     const isYouTube = detectedIncoming?.platform === "youtube";
-    const timeout = window.setTimeout(() => controller.abort(), isYouTube ? 40_000 : 28_000);
+    const timeout = window.setTimeout(() => controller.abort(), isYouTube ? 65_000 : 28_000);
     // YouTube resolves through its own route (dedicated waterfall, 1080p
     // selection rules); every other platform uses the shared resolver. Both
     // are open to any browser — there is no install gate.
+    const platform = detectedIncoming?.platform ?? "unknown";
+    trackEvent("resolve_request", { platform });
     const endpoint = isYouTube ? "/api/youtube" : "/api/fetch";
 
     /**
@@ -975,12 +975,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         // The waterfall already rotated engines; a forced retry is still worth
         // offering because a different client sometimes answers on the next
         // call (and the visitor can see the source page meanwhile).
-        return "YouTube refused this video from our server. Tap Retry now — a second engine often answers — or open it on YouTube.";
+        return "We couldn’t get a downloadable file for this video. Your link is still here. Open it on YouTube or try again later.";
       }
       return apiError?.message ?? "Couldn’t resolve this video.";
     };
 
     const fail = (apiError: { code?: string; message?: string; hint?: string } | null): void => {
+      trackEvent("resolve_failure", { platform });
       const message = finalMessage(apiError);
       lastFailureRef.current = { url, at: Date.now() };
       setStatus("idle");
@@ -1022,6 +1023,10 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           }
           const apiError = body && !body.ok ? body.error : null;
           lastApiError = apiError;
+          if (response.status === 429) {
+            if (abortRef.current === controller) fail(apiError ?? { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
+            return;
+          }
           const transient =
             !response.ok && (response.status === 502 || response.status === 503 || response.status === 504);
           // A provider block already burned the server's whole waterfall;
@@ -1073,6 +1078,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       }
 
       lastFailureRef.current = null;
+      trackEvent("resolve_success", { platform: payload.media.platform });
       setVideo(payload.video);
       setMedia(payload.media);
       setStatus("success");
@@ -1092,6 +1098,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       if (abortRef.current !== controller) return;
       const timedOut =
         requestError instanceof DOMException && requestError.name === "AbortError";
+      trackEvent("resolve_failure", { platform, reason: timedOut ? "timeout" : "network" });
       const message = timedOut
         ? "The resolver timed out. Try again in a moment."
         : "Network error. Check your connection and try again.";

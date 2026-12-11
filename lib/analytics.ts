@@ -50,7 +50,7 @@ export const gaMeasurementId = gaMeasurementIds[0] ?? "";
  * the container entirely (useful on a preview that should not pollute it).
  */
 export const gtmContainerId =
-  process.env.NEXT_PUBLIC_GTM_ID?.trim() || "GTM-PF5KDMW4";
+  process.env.NEXT_PUBLIC_GTM_ID?.trim() ?? "GTM-PF5KDMW4";
 
 /**
  * Microsoft Clarity is installed in the GTM container (GTM-PF5KDMW4), tag
@@ -115,6 +115,9 @@ export interface DownloadEventMeta {
  * push networks are allowed to load. Its `trigger` dimension is what turns
  * "did gating cost us impressions?" into a query instead of an argument. */
 export type AnalyticsEvent =
+  | "resolve_request"
+  | "resolve_failure"
+  | "resolve_success"
   | "download_start"
   | "platform_switch"
   | "ad_slot_result"

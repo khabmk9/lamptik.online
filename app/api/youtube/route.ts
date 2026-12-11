@@ -1,6 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { bridgeEndpoints } from "@/lib/bridge-urls";
 import { AppError, errorResponse, toAppError } from "@/lib/errors";
 import { assembleYouTubeMedia } from "@/lib/media";
 import { rateLimit } from "@/lib/rate-limit";
@@ -10,22 +9,21 @@ import { startYouTubeResolution } from "@/lib/youtube";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+/**
+ * The function ceiling, and the resolver's only source for it: Next reads this
+ * export statically, so it stays a literal, and `lib/youtube.ts` takes the
+ * millisecond form as an argument instead of holding a second 60 s constant.
+ */
 export const maxDuration = 60;
 
 /**
  * POST /api/youtube — dedicated YouTube resolver.
  *
- * Engine policy — the bridge is mandatory, not optional:
- *
- *   YouTube bot-checks Vercel's serverless egress, so every Innertube client
- *   answers LOGIN_REQUIRED / UNPLAYABLE from this host no matter which player
- *   version is sent. The deployment's yt-dlp bridge (`YTDLP_BRIDGE_URL`, a
- *   residential connection behind Cloudflare) is the only engine that can
- *   extract here. So when a bridge is configured this route resolves through
- *   it ALONE (`bridgeOnly`) and never falls back to the blocked serverless
- *   path — a refusal the visitor can act on beats a fallback that cannot
- *   succeed. Deployments with no bridge configured keep the full engine
- *   ladder, so the route stays portable.
+ * The resolver starts with Innertube and can also use an explicitly configured
+ * remote extractor. The retired Windows origin is excluded from endpoint
+ * discovery. Piped, Invidious and the existing fallback engines handle
+ * upstream failures. Definitive private, deleted or live verdicts still stop
+ * the resolve.
  *
  * Every upstream refusal (rate limit from YouTube, all engines down, a
  * timeout) answers HTTP 200 with `{ ok: false, error }` on purpose: those are
@@ -78,12 +76,9 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    // Read once per request (cached per isolate in `lib/bridge-urls`): the
-    // presence of a bridge IS the engine policy for this deployment.
-    const bridges = await bridgeEndpoints();
     const resolution = await startYouTubeResolution(url, {
       fresh: force,
-      bridgeOnly: bridges.length > 0,
+      routeLimitMs: maxDuration * 1000,
     });
     const { media, video } = assembleYouTubeMedia(resolution.meta, resolution.streams);
     if (media.platform !== "youtube") {

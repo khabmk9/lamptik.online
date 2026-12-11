@@ -555,14 +555,14 @@ async function validateAndReplay(
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   try {
-    const result = await Promise.race([
-      reader.read(),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(() => reject(new Error("sniff-timeout")), SNIFF_TIMEOUT_MS);
-      }),
-    ]);
-    first = result.value ?? null;
-    finished = result.done;
+    const deadline = new Promise<never>((_resolve, reject) => {
+      timer = setTimeout(() => reject(new Error("sniff-timeout")), SNIFF_TIMEOUT_MS);
+    });
+    do {
+      const result = await Promise.race([reader.read(), deadline]);
+      first = result.value ?? null;
+      finished = result.done;
+    } while (!finished && !first?.byteLength);
   } catch {
     await reader.cancel().catch(() => undefined);
     throw new AppError(
@@ -574,7 +574,7 @@ async function validateAndReplay(
     if (timer) clearTimeout(timer);
   }
 
-  if (!finished && first && first.byteLength > 0 && !skipSniff && !looksLikeMedia(first)) {
+  if (finished || !first || (!skipSniff && !looksLikeMedia(first))) {
     await reader.cancel().catch(() => undefined);
     return { stream: new ReadableStream<Uint8Array>({ start: (controller) => controller.close() }), valid: false };
   }

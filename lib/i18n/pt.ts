@@ -13,7 +13,7 @@ export const pt: LandingCopy = {
   dir: "ltr",
   title: "Baixar vídeo do TikTok sem marca d'água — MP4",
   description:
-    "Baixe vídeos do TikTok sem marca d'água, Reels do Instagram, vídeos do Facebook e YouTube em MP4 ou MP3. Grátis, sem app e sem cadastro.",
+    "Cole o link de um vídeo público do TikTok, de um Reel do Instagram ou de um vídeo do Facebook para ver os formatos disponíveis. Grátis, sem instalar app.",
   keywords: [
     "baixar vídeo do tiktok sem marca d'água",
     "baixar reels do instagram",
@@ -26,7 +26,7 @@ export const pt: LandingCopy = {
   h1Lead: "Baixe vídeos do TikTok",
   h1Accent: "sem marca d'água, em MP4.",
   lede:
-    "Cole o link e salve o arquivo original em MP4 ou MP3. Também funciona com Reels do Instagram, vídeos do Facebook e YouTube.",
+    "Cole um link público e escolha um dos arquivos disponíveis. Para vídeos e Shorts do YouTube, a disponibilidade varia de um link para outro.",
   chips: ["TikTok, Reels, Facebook e YouTube", "MP4 e MP3", "Sem conta e sem app"],
   tool: {
     heading: "Cole o link e baixe",
@@ -54,7 +54,7 @@ export const pt: LandingCopy = {
     {
       title: "Escolha MP4 ou MP3 e salve",
       body:
-        "Toque em Baixar MP4 para o vídeo completo ou em Baixar MP3 para o áudio original. O arquivo é salvo com o título real na galeria ou na pasta Downloads do celular.",
+        "Escolha o formato exibido. No Android, procure o arquivo na pasta Downloads. No iPhone, abra Arquivos e procure a pasta Downloads no iCloud Drive ou em No Meu iPhone, conforme os ajustes do Safari.",
     },
   ],
   faqHeading: "Perguntas frequentes",

@@ -53,44 +53,7 @@ export type VisualAdVariant =
   | "sticky-bottom"
   | "result";
 
-const COPY = {
-  "under-tool": {
-    eyebrow: "Sponsored · Ad",
-    headline: "Fast stream partner",
-    body: "Same public link, a partner player with its own queue — opens in a new tab.",
-    cta: "Watch / Open Fast Stream Partner",
-  },
-  "under-tool-desktop": {
-    eyebrow: "Sponsored · Ad",
-    headline: "Fast stream partner",
-    body: "Same public link, a partner player with its own queue — opens in a new tab.",
-    cta: "Watch / Open Fast Stream Partner",
-  },
-  "in-article": {
-    eyebrow: "Sponsored · Ad",
-    headline: "One partner player for the same link",
-    body: "The partner tool runs its own queue on the link this guide is about.",
-    cta: "Open partner player",
-  },
-  "in-content": {
-    eyebrow: "Sponsored · Ad",
-    headline: "One server is never enough",
-    body: "The partner tool runs its own pipeline: separate queue, separate player, same link.",
-    cta: "Open partner player",
-  },
-  "sticky-bottom": {
-    eyebrow: "Sponsored · Ad",
-    headline: "Partner stream server",
-    body: "One tap, new tab.",
-    cta: "Open now",
-  },
-  result: {
-    eyebrow: "Sponsored · Ad",
-    headline: "Watch it on the partner player",
-    body: "Your file above is already downloading. This opens a partner stream for the same link.",
-    cta: "Watch / Open Partner",
-  },
-} as const;
+
 
 /**
  * Reserved format for a tagged placement.
@@ -106,19 +69,7 @@ function formatFor(variant: VisualAdVariant): AdFormatId {
 }
 
 /** Four bars that read as a live stream, not a static icon. */
-function StreamBars({ className = "" }: { className?: string }) {
-  return (
-    <span aria-hidden="true" className={`flex items-end gap-[3px] ${className}`}>
-      {[10, 16, 7, 13].map((height, index) => (
-        <span
-          key={height + index}
-          className="w-[3px] rounded-full bg-[var(--accent-text)]/80 animate-pulse"
-          style={{ height, animationDelay: `${index * 180}ms`, animationDuration: "1200ms" }}
-        />
-      ))}
-    </span>
-  );
-}
+
 
 export function VisualAdSlot({
   variant,
@@ -127,7 +78,7 @@ export function VisualAdSlot({
   variant: VisualAdVariant;
   className?: string;
 }) {
-  const copy = COPY[variant];
+
   const format = formatFor(variant);
   /** True while the viewport is wide enough to paint the desktop placement. */
   const [desktop, setDesktop] = useState(false);
@@ -280,9 +231,9 @@ export function VisualAdSlot({
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
-              {copy.eyebrow}
+              Advertisement
             </p>
-            <p className="truncate text-sm font-medium text-[var(--text)]">{copy.headline}</p>
+            <p className="truncate text-sm font-medium text-[var(--text)]">Optional sponsor offer</p>
           </div>
           <a
             href={smartlinkUrl}
@@ -291,7 +242,7 @@ export function VisualAdSlot({
             onClick={onPartnerClick}
             className="btn btn-primary h-9 shrink-0 px-3 text-xs font-semibold"
           >
-            {copy.cta}
+            Visit sponsor
           </a>
           <button
             type="button"
@@ -306,7 +257,7 @@ export function VisualAdSlot({
     );
   }
 
-  const videoFrame = variant === "under-tool" || variant === "result";
+
   return (
     <div
       data-ad-slot={variant}
@@ -344,85 +295,9 @@ export function VisualAdSlot({
           onClick={onPartnerClick}
           className="group absolute inset-0 z-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-3 sm:p-3"
         >
-          {videoFrame ? (
-            <>
-              {/* Poster: a dim two-tone gradient so the white play glyph
-                  reads as a video surface in both themes, no image request. */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,var(--accent-soft),transparent_60%),linear-gradient(120deg,rgba(0,0,0,0.28),transparent)]"
-              />
-              <span className="absolute left-2 top-2 z-10 hidden items-center gap-1.5 rounded-md bg-black/55 px-1.5 py-0.5 text-xs font-medium text-white/90 sm:flex">
-                <span className="size-1.5 animate-pulse rounded-full bg-red-500" />
-                Ad · 0:05
-              </span>
-              {/* Scrubber along the bottom edge: the one cue that says
-                  "video". */}
-              <span aria-hidden="true" className="absolute inset-x-0 bottom-0 z-10 h-[3px] bg-white/15">
-                <span className="block h-full w-2/3 animate-pulse bg-[var(--accent)]" />
-              </span>
-
-              <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full border border-white/25 bg-black/45 text-white shadow-lg sm:size-11">
-                <span
-                  className="absolute inset-0 hidden animate-ping rounded-full bg-white/10 sm:block"
-                  style={{ animationDuration: "2600ms" }}
-                />
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  className="relative ml-0.5 size-4 fill-current sm:size-5"
-                >
-                  <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-                </svg>
-              </span>
-
-              <span className="relative z-10 min-w-0 flex-1">
-                <span className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-3)] sm:flex">
-                  {copy.eyebrow}
-                  <StreamBars />
-                </span>
-                <span className="block truncate text-sm font-semibold leading-snug text-[var(--text)] sm:mt-0.5 sm:whitespace-normal sm:text-base">
-                  {copy.headline}
-                </span>
-              </span>
-
-              <span className="btn btn-primary relative z-10 h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold sm:h-9 sm:px-3">
-                <Glyph name="arrow-up-right" className="size-3.5" />
-                <span className="sr-only">{copy.cta}</span>
-              </span>
-            </>
-          ) : (
-            <>
-              {/* In-content: a compact promo card. */}
-              <span className="hidden shrink-0 items-center gap-1.5 sm:flex">
-                <span className="grid size-8 place-items-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                  <svg viewBox="0 0 24 24" aria-hidden="true" className="size-4 fill-current">
-                    <path d="M8 5.5v13l11-6.5-11-6.5Z" />
-                  </svg>
-                </span>
-                <span className="grid size-8 place-items-center rounded-lg border border-[var(--glass-border)] text-[var(--accent-text)]">
-                  <Glyph name="arrow-up-right" className="size-4" />
-                </span>
-              </span>
-
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wide text-[var(--text-3)]">
-                    {copy.eyebrow}
-                  </span>
-                  <StreamBars />
-                </span>
-                <span className="mt-0.5 block text-sm font-semibold leading-snug text-[var(--text)]">
-                  {copy.headline}
-                </span>
-              </span>
-
-              <span className="btn btn-primary h-8 shrink-0 gap-1.5 rounded-full px-2.5 text-xs font-semibold">
-                <Glyph name="arrow-up-right" className="size-3.5" />
-                <span className="sr-only">{copy.cta}</span>
-              </span>
-            </>
-          )}
+          <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
+          <span className="text-sm font-semibold">Visit sponsor</span>
+          <Glyph name="arrow-up-right" className="size-4" />
         </a>
       ) : null}
     </div>

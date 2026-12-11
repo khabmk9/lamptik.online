@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
-import { articleNode } from "@/components/seo/JsonLd";
+import { articleNode, SITE_ID } from "@/components/seo/JsonLd";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { siteUrl } from "@/lib/site";
@@ -43,7 +43,7 @@ export default function TermsPage() {
         name: "Terms of Service — LAMP TIK",
         url: `${siteUrl}/terms`,
         dateModified: "2026-10-20",
-        isPartOf: { "@type": "WebSite", name: "LAMP TIK", url: siteUrl },
+        isPartOf: { "@id": SITE_ID },
       },
       articleNode({
         url: `${siteUrl}/terms`,

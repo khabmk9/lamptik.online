@@ -15,7 +15,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TaglineReveal } from "@/components/tagline-reveal";
 import {
-  APP_ID,
   breadcrumbNode,
   faqPageNode,
   howToNode,
@@ -104,9 +103,11 @@ export default function HomePage() {
     "@context": "https://schema.org",
     "@graph": [
       // The homepage is the brand's landing entity: name it with the brand in
-      // front, and point it at the site, organisation and product nodes by
-      // `@id`. This is the node a "LAMP TIK" query should resolve to, instead
-      // of a legal page that merely repeats the brand in its body text.
+      // front, and point it at the site, organisation and tool nodes by `@id`.
+      // `mainEntity` is this page's own TikTok `#app` node, not the sitewide
+      // `#software` one — the page itself is the TikTok tool. This is the node
+      // a "LAMP TIK" query should resolve to, instead of a legal page that
+      // merely repeats the brand in its body text.
       {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
@@ -115,7 +116,7 @@ export default function HomePage() {
         description: DESCRIPTION,
         isPartOf: { "@id": SITE_ID },
         about: { "@id": ORG_ID },
-        mainEntity: { "@id": APP_ID },
+        mainEntity: { "@id": `${siteUrl}/#app` },
         breadcrumb: { "@id": `${siteUrl}/#breadcrumb` },
         primaryImageOfPage: {
           "@type": "ImageObject",

@@ -1,31 +1,43 @@
+import { GUIDE_LIST } from "@/lib/content/guides";
 import { siteUrl } from "@/lib/site";
 
 /**
- * `sitemap-priority.xml` — a two-URL sitemap for the pages Google knows only
- * as a URL.
+ * `sitemap-priority.xml` — the pages worth fetching first.
  *
- * `/facebook-video-downloader` and `/twitter-video-downloader` are declared in
- * `/sitemap.xml` at priority 1 next to 86 siblings, and URL Inspection still
- * answers "URL is unknown to Google … never crawled" for both while the other
- * tool pages in that same file are indexed. An 88-URL file gives a crawler no
- * reason to pick these two out; a file that contains **only** the pages we want
- * fetched is the narrowest way to say "these, first" without touching anything
- * that already works.
+ * The inventory at `/sitemap.xml` is the right shape for coverage and the wrong
+ * shape for priority: it says every URL exists and never which one to fetch
+ * next. This file says only that, and is additive — the inventory still
+ * declares every URL, so a crawler that reads only the inventory loses nothing,
+ * and Search Console measures this file separately.
  *
- * It is additive on purpose. `/sitemap.xml` keeps declaring both URLs, so a
- * crawler that only ever reads the main sitemap loses nothing, and Google
- * reports each submitted sitemap separately in Search Console — which is how
- * this experiment gets measured (`contents: 2` here, `web:88` there).
- *
- * `lastmod` is whenever that page's own copy last changed (2026-11-09: the FAQ
- * block on the Facebook and X pages), never the build date. A `lastmod` that
- * moves on every deploy is exactly the signal Google documents as untrustworthy.
+ * `lastmod` is a content edit date, never the build date. Tool pages carry the
+ * newest date already published for that URL by `/sitemap.xml` or
+ * `/sitemap-en-core.xml`, so this file never calls a page older than another
+ * sitemap does; guide dates are read from the guides themselves, which is the
+ * only way they cannot drift.
  */
 const PRIORITY_PAGES = [
-  // Ordered as they should be fetched: the Facebook page carries the larger
-  // search demand and the longer crawl gap.
-  { path: "/facebook-video-downloader", lastModified: "2026-11-09" },
-  { path: "/twitter-video-downloader", lastModified: "2026-11-09" },
+  // Money pages, in search-demand order: the home tool carries the brand
+  // query, the four network pages carry the commercial ones.
+  { path: "/", lastModified: "2026-11-14", changefreq: "daily" },
+  { path: "/instagram-reels-downloader", lastModified: "2026-11-12", changefreq: "daily" },
+  { path: "/facebook-video-downloader", lastModified: "2026-11-13", changefreq: "daily" },
+  { path: "/youtube-downloader", lastModified: "2026-11-13", changefreq: "daily" },
+  { path: "/twitter-video-downloader", lastModified: "2026-11-14", changefreq: "daily" },
+  // The four sub-tools the guides link into most: audio and photo extraction,
+  // the short-link page, and YouTube-to-MP3.
+  { path: "/tiktok-mp3-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
+  { path: "/tiktok-photo-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
+  { path: "/vt-tiktok-com-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
+  { path: "/youtube-to-mp3", lastModified: "2026-11-14", changefreq: "weekly" },
+  // Every guide hub: the editorial cluster that links into the pages above.
+  // Mapped rather than listed, so a new guide cannot be left out of the
+  // priority file while its URL sits in the inventory.
+  ...GUIDE_LIST.map((guide) => ({
+    path: `/guides/${guide.slug}`,
+    lastModified: guide.updatedAt,
+    changefreq: "weekly",
+  })),
 ] as const;
 
 export function GET() {
@@ -34,7 +46,7 @@ export function GET() {
       "  <url>\n" +
       `    <loc>${siteUrl}${page.path}</loc>\n` +
       `    <lastmod>${page.lastModified}</lastmod>\n` +
-      "    <changefreq>daily</changefreq>\n" +
+      `    <changefreq>${page.changefreq}</changefreq>\n` +
       "    <priority>1.0</priority>\n" +
       "  </url>",
   ).join("\n");

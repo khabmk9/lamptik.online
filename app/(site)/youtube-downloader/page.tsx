@@ -25,17 +25,16 @@ import { platformLanguageAlternates } from "@/lib/i18n/platform-landings";
 import { siteUrl } from "@/lib/site";
 
 /** ≤60 chars, keyword first. */
-const TITLE = "YouTube Video Downloader — MP4, MP3, No App";
-const SOCIAL_TITLE = "YouTube Video Downloader — Shorts, Long Videos & MP3";
+const TITLE = "YouTube Video Downloader — Check MP4 Availability";
+const SOCIAL_TITLE = "YouTube and Shorts Downloader — Check Available Files";
 const DESCRIPTION =
-  "Download a YouTube video or Short as MP4 — the single muxed file YouTube serves, measured 640×360 on 2026-11-13 — plus MP3 audio. No app, no 1080p label.";
+  "Paste a public YouTube or Shorts link to check for a downloadable MP4. Some videos have no available file. You can still open the original on YouTube.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   keywords: [
-    "YouTube video downloader 1080p",
-    "YouTube Shorts downloader HD",
+    "YouTube Shorts downloader",
     "download YouTube video MP4",
     "YouTube to MP3 converter",
     "youtu.be downloader online",
@@ -66,7 +65,7 @@ export const metadata: Metadata = {
 const STEPS = [
   {
     title: "Paste any YouTube link",
-    body: "Copy the video in the YouTube app (Share → Copy link) and paste it above. Nothing to install and no account: youtube.com/watch, youtu.be, /shorts/, /embed/ and 1-hour+ videos all resolve through the multi-engine waterfall.",
+    body: "Copy the video in the YouTube app (Share → Copy link) and paste it above. Nothing to install and no account: paste a public watch, share or Shorts link. Availability depends on the source.",
   },
   {
     title: "Take the file it actually returns",
@@ -74,7 +73,7 @@ const STEPS = [
   },
   {
     title: "Save with resume support",
-    body: "Streams proxy through the Edge CDN with Range resume support, so even 500MB+ files download reliably with under 15MB of server memory. The file saves under the video's title, not a random hash.",
+    body: "Use your browser’s download manager to save the file. Resume depends on the upstream server accepting range requests and the media link remaining valid.",
   },
 ] as const;
 
@@ -82,7 +81,7 @@ const FAQS = [
   {
     question: "Is the YouTube downloader really free?",
     answer:
-      "Yes — unlimited MP4 and MP3 downloads at no cost, in any browser. No account, no app install and no sign-up are required.",
+      "The tool is free. The result shows the formats available for that video. Provider limits may prevent a download.",
   },
   {
     question: "Do I need to install anything to download YouTube videos?",
@@ -92,12 +91,12 @@ const FAQS = [
   {
     question: "Do Shorts and long videos both work?",
     answer:
-      "Yes. Shorts resolve like any watch link, and long videos stream chunk-by-chunk with resume support — even 1-hour uploads save reliably to phone or PC.",
+      "Paste a Shorts or watch link. Long videos can take longer to save and a source link can expire before the transfer completes.",
   },
   {
     question: "What quality do I get?",
     answer:
-      "One muxed MP4, measured at 640×360 on 2026-11-13 for a 240p clip, a 1080p music video and a 4K 60 fps upload alike, plus the original audio as M4A or MP3. Above 720p YouTube publishes video-only tracks, and merging those with audio is a server-side transcode this site does not run — so the page names the file you get instead of labelling it 1080p.",
+      "Availability is limited. A public link may return a single MP4 with sound, an audio option, or no file. Check the format and resolution shown before downloading. If no file appears, open the original on YouTube.",
   },
   {
     question: "Why is the file 640×360 instead of 1080p?",
@@ -157,18 +156,18 @@ export default function YouTubeDownloaderPage() {
         description: DESCRIPTION,
         features: [
           "YouTube videos as one muxed MP4 — 640×360 measured 2026-11-13",
-          "MP3 and M4A audio from the same post",
+          "Audio options when supplied by a provider",
           "YouTube Shorts downloader",
-          "YouTube to MP3 — highest-bitrate audio",
-          "Long videos with resumed, chunked streaming",
-          "Free, unlimited, no sign-up and no app required",
+          "Public YouTube link availability check",
+          "Partial downloads when the media server supports byte ranges",
+          "Free to use, no sign-up or app required",
         ],
       }),
       howToNode({
         id: `${pageUrl}/#howto`,
         name: "How to download a YouTube video as MP4",
         description:
-          "Paste any YouTube link into LAMP TIK and save the muxed MP4 it returns, plus MP3 — no app and no account required.",
+          "Paste a public YouTube link to check for a downloadable MP4. Available formats depend on the video and provider.",
         steps: STEPS,
         url: pageUrl,
         anchor: "how",
@@ -210,7 +209,7 @@ export default function YouTubeDownloaderPage() {
 
                 <h1 className="balance mt-4 text-4xl font-semibold leading-[1.02] tracking-headline sm:mt-5 sm:text-5xl">
                   YouTube videos.
-                  <span className="text-gradient mt-1 block">One muxed MP4. 640×360.</span>
+                  <span className="text-gradient mt-1 block">Check available downloads.</span>
                 </h1>
 
                 <p className="pretty mt-4 max-w-lg text-base leading-relaxed text-[var(--text-2)] sm:mt-5 sm:text-base">
@@ -220,7 +219,7 @@ export default function YouTubeDownloaderPage() {
                 {/* Facts, not controls — plain text, not pills (Clarity dead
                     clicks landed on these). */}
                 <ul className="mt-6 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)] sm:flex">
-                  {["640×360 measured", "Shorts + long videos", "MP3 audio"].map((chip) => (
+                  {["Limited availability", "Public videos and Shorts", "Audio when available"].map((chip) => (
                     <li key={chip} className="inline-flex items-center gap-1.5">
                       <Glyph name="check" aria-hidden="true" className="size-3 text-[var(--accent-text)]/80" />
                       {chip}
@@ -318,9 +317,9 @@ export default function YouTubeDownloaderPage() {
                       ],
                       [
                         "M4A / MP3",
-                        "AAC in M4A; true MP3 via bridge",
+                        "M4A or MP3 when available",
                         "Music, podcasts, samples",
-                        "The original audio track as served, plus MP3 from the bridge. No fake 320 kbps upscale.",
+                        "Check the format shown beside the audio button before saving.",
                       ],
                     ].map(([format, container, bestFor, expect]) => (
                       <tr key={format} className="border-t border-[var(--glass-border)] align-top">

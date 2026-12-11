@@ -14,7 +14,7 @@
  *     configured, unreachable, or holds no value — so a deployment that never
  *     adopts the runtime list behaves exactly as before:
  *
- *       YTDLP_BRIDGE_URL=https://bridge.lamptik.online,https://me-lamptik.hf.space
+ *       YTDLP_BRIDGE_URL=https://me-lamptik.hf.space
  *       YTDLP_BRIDGE_BACKUP_URL=https://me-lamptik.hf.space
  *       BRIDGE_URL / YT_BRIDGE_URL / YTDLP_WORKER_URL are accepted aliases.
  *
@@ -41,7 +41,19 @@ function normalise(value: string | undefined): string[] {
   return value
     .split(/[\s,]+/)
     .map((entry) => entry.trim().replace(/\/+$/, ""))
-    .filter((entry) => /^https:\/\/[^\s]{4,2048}$/.test(entry));
+    .filter((entry) => {
+      if (!/^https:\/\/[^\s]{4,2048}$/.test(entry)) return false;
+      try {
+        const url = new URL(entry);
+        const host = url.hostname.toLowerCase().replace(/\.$/, "");
+        // Both the named ingress and rotating Quick Tunnels belonged to the PC.
+        return url.protocol === "https:" && !url.username && !url.password &&
+          host !== "bridge.lamptik.online" && !host.endsWith(".trycloudflare.com") &&
+          host !== "localhost" && !host.startsWith("127.") && host !== "[::1]";
+      } catch {
+        return false;
+      }
+    });
 }
 
 /** Keep order, drop repeats, cap the chain — identical for both sources. */

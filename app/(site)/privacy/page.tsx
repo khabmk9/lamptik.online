@@ -182,11 +182,7 @@ export default function PrivacyPage() {
                   advertising network, in three labelled places: one inline
                   300×250 banner inside its reserved frame, the Social Bar
                   strip at the bottom of the viewport, and sponsor cards
-                  (&ldquo;Sponsored · Ad&rdquo;). The first focus or click on
-                  the link field, a paste, submit or download click can open
-                  a partner page in a background tab (one per 90 seconds and
-                  ten per day; the field&apos;s own offer is once per
-                  browser). A started download is handed to the browser
+                  (&ldquo;Sponsored · Ad&rdquo;). Sponsor links open only when selected. A started download is handed to the browser
                   immediately; the next one unlocks after a ten-second countdown
                   shown in the result panel.
                 </p>
@@ -241,8 +237,7 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">A sponsor click opens a partner page.</strong>{" "}
-                      The same partner link opens it, without a click on a
-                      sponsor card. It loads in a new tab on
+                      Selecting a labelled sponsor link opens the offer in a new tab on
                       Adsterra&apos;s own domain, which
                       is a different site: it may set its own cookies or
                       identifiers, under its own privacy policy. We neither see

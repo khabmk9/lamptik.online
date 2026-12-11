@@ -147,6 +147,7 @@ export default function InstagramReelsAudioEsPage() {
         operatingSystem: "Cualquier navegador",
         inLanguage: "es",
         isAccessibleForFree: true,
+        isPartOf: { "@id": `${siteUrl}/#website` },
         offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
         description: DESCRIPTION,
       },

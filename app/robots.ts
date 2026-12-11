@@ -48,17 +48,11 @@ export default function robots(): MetadataRoute.Robots {
       allow: "/",
       disallow: ["/api/"],
     })),
-    // Two sitemaps, announced to every crawler that honours robots.txt.
-    // `/sitemap.xml` is the full 88-URL inventory; `/sitemap-priority.xml`
-    // holds only the two tool pages Google has never crawled, so a crawler that
-    // reads it first spends its next fetch on them instead of on the 86 pages
-    // that are already indexed. Both are also submitted through the Search
-    // Console API, but the robots.txt entry is what Bing, Yandex, DuckDuckBot
-    // and the AI crawlers above actually read.
-    // Three files, three jobs: the full inventory, the two never-crawled tool
-    // pages, and the English commercial core at priority 1.0. A crawler that
-    // reads only the first still sees everything; one that reads all three
-    // knows which six URLs to fetch first.
+    // Three sitemaps, three jobs: `/sitemap.xml` is the full inventory,
+    // `/sitemap-priority.xml` the money pages, their sub-tools and the guide
+    // hubs, `/sitemap-en-core.xml` the English money pages and the tools hub.
+    // All three are also submitted through the Search Console API, but this
+    // entry is what Bing, Yandex, DuckDuckBot and the AI crawlers above read.
     sitemap: [
       `${siteUrl}/sitemap.xml`,
       `${siteUrl}/sitemap-priority.xml`,

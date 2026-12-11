@@ -67,7 +67,7 @@ const REVISED = {
   // (a claim 3840×2160 backs), so the old date would tell Google the page it
   // should recrawl is unchanged.
   twitter: "2026-11-14",
-  youtube: "2026-11-08",
+  youtube: "2026-12-10",
   // 2026-11-14: the tools index lost its "Facebook HD" phrase and the homepage
   // gained the Tier-1 internal-link row where the banner stack used to sit.
   toolsHub: "2026-11-14",

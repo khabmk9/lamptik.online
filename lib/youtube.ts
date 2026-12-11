@@ -1,5 +1,6 @@
 import ytdl from "@distube/ytdl-core";
 
+import { isPublicMediaUrl } from "@/lib/security";
 import { bridgeEndpoints } from "@/lib/bridge-urls";
 import { AppError } from "@/lib/errors";
 import { asRecord, asString, cleanCaption, DESKTOP_UA, toDuration } from "@/lib/http";
@@ -12,8 +13,13 @@ import {
   YOUTUBE_TRUNCATED_ID_HINT,
   YOUTUBE_TRUNCATED_ID_MESSAGE,
 } from "@/lib/youtube-id";
-import { bridgeHealthy, ytdlpExtract } from "@/lib/youtube-ytdlp";
+import { ytdlpExtract } from "@/lib/youtube-ytdlp";
 import { INVIDIOUS_DIRECT_HOSTS, isKnownLoaderInterstitialUrl } from "@/lib/youtube-stream-url";
+
+// ytdl-core writes a ~1.4 MB `<ms>-watch.html` into its cwd on every failed
+// watch-page parse (`saveDebugFile`). The fallback reaches that engine on every
+// bridge outage, so the dump is off unless an operator asks for it.
+process.env.YTDL_NO_DEBUG_FILE = process.env.YTDL_NO_DEBUG_FILE ?? "1";
 
 /**
  * YouTube resolution engine — no third-party converter in the path.
@@ -29,6 +35,10 @@ import { INVIDIOUS_DIRECT_HOSTS, isKnownLoaderInterstitialUrl } from "@/lib/yout
  *      Invidious / Piped mirrors — raced in parallel, first stream wins.
  *   3. noembed / oEmbed metadata — proves the video exists so a failure
  *      answers with a friendly retry, never a raw error dump.
+ *
+ * A configured yt-dlp bridge is the preferred engine and starts first; only an
+ * infrastructure failure from it falls through to the engines above, while a
+ * private / removed / live verdict from it ends the resolve.
  *
  * The old loader.to / OceanSaver converter was removed: it now answers an
  * HTML ad card instead of a job id, refuses datacenter IPs and forced every
@@ -1168,6 +1178,58 @@ function pipedAudio(streams: unknown): string | null {
   return best;
 }
 
+/** Confirm that a mirror can actually serve a file before it wins the race. */
+async function verifyMirrorVideo(url: string): Promise<void> {
+  const signal = AbortSignal.timeout(EXTERNAL_TIMEOUT_MS);
+  let current = url;
+  for (let hop = 0; hop <= 3 && isPublicMediaUrl(current); hop++) {
+    const response = await fetch(current, {
+      headers: { Range: "bytes=0-31", Referer: "https://www.youtube.com/", "User-Agent": DESKTOP_UA },
+      redirect: "manual", cache: "no-store", signal,
+    });
+    const location = response.headers.get("location");
+    if (response.status >= 300 && response.status < 400 && location) {
+      await response.body?.cancel();
+      current = new URL(location, current).href;
+      continue;
+    }
+    const reader = response.body?.getReader();
+    if (!reader) break;
+    const prefix = new Uint8Array(8);
+    let used = 0;
+    try {
+      while (response.ok && used < prefix.length) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        const part = value.subarray(0, prefix.length - used);
+        prefix.set(part, used);
+        used += part.length;
+      }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+    }
+    if (used === 8 && String.fromCharCode(...prefix.slice(4)) === "ftyp") return;
+    if (used >= 4 && prefix[0] === 0x1a && prefix[1] === 0x45 && prefix[2] === 0xdf && prefix[3] === 0xa3) return;
+    break;
+  }
+  throw new AppError("PROVIDER_UNAVAILABLE", "Mirror media could not be verified.");
+}
+async function verifiedMirrorStreams(preferred: string | null, alternate: string | null) {
+  if (!preferred) return { video: null, videoSd: null };
+  const check = async (url: string) => {
+    await verifyMirrorVideo(url);
+    return url;
+  };
+  const [first, second] = await Promise.allSettled([
+    check(preferred),
+    alternate && alternate !== preferred ? check(alternate) : Promise.resolve(null),
+  ]);
+  const sd = second.status === "fulfilled" ? second.value : null;
+  if (first.status === "fulfilled") return { video: first.value, videoSd: sd };
+  if (sd) return { video: sd, videoSd: null };
+  throw first.reason;
+}
+
 async function pipedStreams(videoId: string, api: string): Promise<TierHit> {
   const response = await fetch(`${api}/streams/${videoId}`, {
     headers: { Accept: "application/json", "User-Agent": DESKTOP_UA },
@@ -1186,10 +1248,8 @@ async function pipedStreams(videoId: string, api: string): Promise<TierHit> {
   }
   const video = pipedVideo(data.videoStreams);
   const sdList = Array.isArray(data.videoStreams) ? (data.videoStreams as PipedStream[]) : [];
-  const sd =
-    sdList.find(
-      (s) => s.videoOnly !== true && s.quality === "360p" && typeof s.url === "string" && /^https:\/\//.test(s.url),
-    )?.url ?? null;
+  const sd = pipedVideo(sdList.filter((s) => s.quality === "360p" && s.url !== video));
+  const verified = await verifiedMirrorStreams(video, sd);
   const audio = pipedAudio(data.audioStreams);
   if (!video && !audio) {
     throw new AppError("PROVIDER_UNAVAILABLE", "Resolving high-speed stream — mirror exposed nothing yet.");
@@ -1201,8 +1261,7 @@ async function pipedStreams(videoId: string, api: string): Promise<TierHit> {
     duration: toDuration(data.duration),
     thumbnail: asString(data.thumbnailUrl) ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
     streams: {
-      video,
-      videoSd: video && typeof sd === "string" && sd !== video ? sd : null,
+      ...verified,
       audio,
     },
   };
@@ -1242,13 +1301,14 @@ async function invidiousStreams(videoId: string, api: string): Promise<TierHit> 
   );
   const primary = hd ?? sd;
   if (!primary) throw new AppError("PROVIDER_UNAVAILABLE", "Resolving high-speed stream — mirror exposed nothing yet.");
+  const verified = await verifiedMirrorStreams(primary, sd);
   return {
     id: videoId,
     title: cleanCaption(asString(data.title) ?? `YouTube video ${videoId}`, 200),
     author: asString(data.author) ?? "YouTube",
     duration: toDuration(data.lengthSeconds),
     thumbnail: thumb,
-    streams: { video: primary, videoSd: primary && sd && sd !== primary ? sd : null, audio: null },
+    streams: { ...verified, audio: null },
   };
 }
 
@@ -1320,49 +1380,11 @@ async function cobaltResolve(videoId: string, canonicalUrl: string): Promise<Tie
 }
 
 async function invidiousDirectStream(videoId: string, canonicalUrl: string): Promise<TierHit> {
-  const candidates = await Promise.all(
-    INVIDIOUS_DIRECT_HOSTS.map(async (host) => {
-      const url = `https://${host}/latest_version?id=${encodeURIComponent(videoId)}&itag=18&local=true`;
-      try {
-        const response = await fetch(url, {
-          headers: {
-            "User-Agent": DESKTOP_UA,
-            Range: "bytes=0-4095",
-            Accept: "video/mp4,video/webm,*/*",
-          },
-          redirect: "follow",
-          cache: "no-store",
-          signal: AbortSignal.timeout(EXTERNAL_TIMEOUT_MS),
-        });
-        if (!response.ok) {
-          await response.body?.cancel().catch(() => undefined);
-          return null;
-        }
-        const type = (response.headers.get("content-type") ?? "").toLowerCase();
-        if (type.startsWith("video/")) {
-          await response.body?.cancel().catch(() => undefined);
-          return url;
-        }
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const mp4 =
-          bytes.length >= 8 &&
-          bytes[4] === 0x66 && // f
-          bytes[5] === 0x74 && // t
-          bytes[6] === 0x79 && // y
-          bytes[7] === 0x70; // p
-        const webm =
-          bytes.length >= 4 &&
-          bytes[0] === 0x1a &&
-          bytes[1] === 0x45 &&
-          bytes[2] === 0xdf &&
-          bytes[3] === 0xa3;
-        return mp4 || webm ? url : null;
-      } catch {
-        return null;
-      }
-    }),
-  );
-  const direct = candidates.find((value): value is string => Boolean(value)) ?? null;
+  const direct = await Promise.any(INVIDIOUS_DIRECT_HOSTS.map(async (host) => {
+    const url = `https://${host}/latest_version?id=${encodeURIComponent(videoId)}&itag=18&local=true`;
+    await verifyMirrorVideo(url);
+    return url;
+  })).catch(() => null);
   if (!direct) {
     throw new AppError("PROVIDER_UNAVAILABLE", "No direct mirror answered.");
   }
@@ -1672,36 +1694,35 @@ function requireStreams(hit: TierHit): TierHit & { streams: YouTubeStreams } {
  * one of them, so the card arrived with a working MP4 and no MP3 button even
  * though the bridge resolves both streams for the same video in ~1 s.
  *
- * Ask the bridge for the audio handle only when the winner lacks one, and
- * only with wall clock that is still left — a missing MP3 must never turn a
- * good resolve into a failure.
+ * The handles come from the resolve's OWN bridge attempt, never a second one:
+ * a mirror can win while that POST is still in flight, and asking again would
+ * spawn a duplicate yt-dlp run for a promise that is about to answer. A bridge
+ * that already failed rejects the join in a microtask, which is the same "no
+ * MP3 button" outcome as skipping it, and only wall clock that is still left
+ * is ever spent — a missing MP3 must never turn a good resolve into a failure.
  */
 const AUDIO_ENRICH_MIN_BUDGET_MS = 2_200;
 const AUDIO_ENRICH_MAX_MS = 6_000;
 
 async function withBridgeAudio(
   hit: TierHit & { streams: YouTubeStreams },
-  canonicalUrl: string,
   remainingMs: number,
+  /** The resolve's bridge extraction; null when no bridge is configured. */
+  bridgeTask: Promise<TierHit> | null,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
-  if (hit.streams.audio) return hit;
-  if ((await bridgeEndpoints()).length === 0) return hit;
+  if (hit.streams.audio || !bridgeTask) return hit;
   const budget = Math.min(remainingMs, AUDIO_ENRICH_MAX_MS);
   if (budget < AUDIO_ENRICH_MIN_BUDGET_MS) return hit;
-  // A sleeping bridge cannot fill this window, so ask the cached health probe
-  // first: a dead tunnel now costs ~1 ms instead of the full enrichment budget
-  // added to an otherwise-finished 300 ms resolve.
-  if (!(await bridgeHealthy())) return hit;
   try {
-    const bridge = await withDeadline(ytdlpExtract(canonicalUrl), budget, "youtube:ytdlp-audio");
-    if (!bridge.audio) return hit;
+    const bridge = await withDeadline(bridgeTask, budget, "youtube:ytdlp-audio");
+    if (!bridge.streams?.audio) return hit;
     return {
       ...hit,
       streams: {
         ...hit.streams,
-        audio: bridge.audio,
+        audio: bridge.streams.audio,
         audioFormat: "m4a",
-        audioEncoded: bridge.mp3 ?? hit.streams.audioEncoded ?? null,
+        audioEncoded: bridge.streams.audioEncoded ?? hit.streams.audioEncoded ?? null,
       },
     };
   } catch {
@@ -1711,23 +1732,56 @@ async function withBridgeAudio(
 }
 
 /**
- * Wall clock for the WHOLE resolve, failover included. Vercel's smallest plan
- * kills a function at ~6 s, so the failover race gets whatever is left of
- * this after Tier 1 — not a fixed slice.
+ * Wall clock for the WHOLE resolve, failover included — the failover race gets
+ * whatever is left of this after Tier 1, never a fixed slice.
  *
  * That matters for the one engine that survives YouTube's datacenter
- * bot-check on label music: the yt-dlp bridge has to spawn Python, fetch the
- * player response and pick a format, which is seconds, not milliseconds. The
- * old fixed 3.5 s race killed it mid-extraction on exactly the videos the
- * mirrors cannot resolve.
+ * bot-check on label music: the bridge spawns Python, fetches the player
+ * response and picks a format, which is 8-15 s, not milliseconds, and the old
+ * fixed 3.5 s race killed it mid-extraction. 30 s outlasts the bridge's own
+ * 22 s extraction ceiling; `RACE_HEADROOM_MS` below is what still has to fit
+ * after it.
  */
-// The bridge is the only engine that survives YouTube's datacenter bot-check
-// on label music, and a cold run spawns Python, fetches the player response and
-// picks a format — 8-15 s, not milliseconds. A 5.4 s window cut it off
-// mid-extraction and reported PROVIDER_UNAVAILABLE for videos it then resolved
-// fine on a second attempt. 16 s fits just under the bridge's own 15 s ceiling,
-// so a genuinely unavailable video still fails inside the 60 s function.
 const RESOLVE_BUDGET_MS = 30_000;
+
+/**
+ * Minimum the mirror race gets, whatever the bridge spent.
+ *
+ * A bridge that fails late leaves `30 s − that`, which used to cancel a mirror
+ * at the moment it answered. 11 s covers one full 8 s hop plus the metadata
+ * tail.
+ */
+const FALLBACK_BUDGET_FLOOR_MS = 11_000;
+
+/**
+ * How a route's `maxDuration` is divided.
+ *
+ * The ceiling is written ONCE, in the route: Next reads `maxDuration`
+ * statically and refuses an imported or computed value, so the route keeps the
+ * literal and passes it here as `routeLimitMs`. Nothing in this module may
+ * hard-code a second 60 s.
+ *
+ * The floor above is a preference, and a preference with no ceiling plans work
+ * the platform will kill mid-flight: the visitor then gets a 504 instead of
+ * the friendly soft error. So nothing may still be racing past
+ * `routeLimitMs − RACE_HEADROOM_MS`, where the headroom is the response
+ * reserve plus the verdict probes that run when every engine failed (two 6 s
+ * watch pages, then 6 s of page data, then the 4 s oEmbed proof).
+ */
+/** Assembling, serialising and flushing the answer, plus platform overhead. */
+const RESPONSE_RESERVE_MS = 4_000;
+/** `detectLiveState` + `isPublicYouTubeVideo`, worst case, run in sequence. */
+const VERDICT_PROBES_MS = 22_000;
+const RACE_HEADROOM_MS = RESPONSE_RESERVE_MS + VERDICT_PROBES_MS;
+
+/**
+ * Ceiling for the shared resolver path (`/api/fetch` → `lib/media.ts` →
+ * `extractYouTube`). Those routes declare `maxDuration = 60` too, but media.ts
+ * resolves any platform and carries no route context, so the YouTube adapter
+ * gets this documented default instead of an untyped guess. The dedicated
+ * `/api/youtube` route is the path that matters and passes its own value.
+ */
+const SHARED_ROUTE_LIMIT_MS = 60_000;
 
 /** Every mirror / player hop gets a bounded 8s external call on Netlify. */
 const EXTERNAL_TIMEOUT_MS = 8_000;
@@ -1744,7 +1798,8 @@ async function resolveYouTubeStreams(
   id: string,
   canonicalUrl: string,
   short: boolean,
-  options: { bridgeOnly?: boolean } = {},
+  /** The calling route's `maxDuration`, in ms — the only ceiling here. */
+  routeLimitMs: number,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   const [android, ...defined] = INNERTUBE_CLIENTS;
@@ -1809,52 +1864,13 @@ async function resolveYouTubeStreams(
   };
 
   /**
-   * A configured yt-dlp bridge is the MANDATORY primary engine.
-   *
-   * It used to start 600 ms late so the ~300 ms Innertube win on an unblocked
-   * network stayed cheap. That head start is exactly what this
-   * deployment cannot afford: on a bot-checked datacenter IP Innertube answers
-   * LOGIN_REQUIRED/UNPLAYABLE, and by the time the bridge joined it had lost
-   * most of the function budget — the resolve then reported "YouTube is
-   * limiting downloads" for a video the bridge extracts in a second. Starting
-   * it in the SAME tick costs nothing on the fast path (the bridge's own answer
-   * is simply ignored when Innertube already won) and removes that failure.
+   * The bridge starts in the same tick as the primary Innertube client, so it
+   * is the engine that answers on a bot-checked datacenter IP. Its failure says
+   * nothing about the video, so it falls through to the race below — a home-PC
+   * outage is no longer a total YouTube outage. A definitive verdict from it is
+   * rethrown by `ytdlpExtract` and stops the resolve here.
    */
-  // Strict mode: `/api/youtube` asks for it whenever a bridge is configured.
-  // Vercel's serverless egress is bot-checked by YouTube, so the Innertube
-  // caller (and every client behind it) can only answer a refusal there —
-  // routing through it burns the function budget to learn nothing. With this
-  // on, the bridge is not merely first: it is the ONLY extraction engine, and
-  // a failure is reported (after a live/oEmbed verdict) instead of being
-  // papered over by an engine that cannot succeed.
-  const bridgeOnly = options.bridgeOnly === true && bridgePrimary;
-  if (bridgeOnly) {
-    try {
-      return requireStreams(await bridgeOnce());
-    } catch (error) {
-      if (isDefinitiveVideoError(error)) throw error;
-      const live = await detectLiveState(id);
-      if (live === "live") throw new AppError("VIDEO_LIVE", LIVE_NOW_MESSAGE, LIVE_NOW_HINT);
-      if (live === "archive") {
-        throw new AppError("VIDEO_LIVE", LIVE_ARCHIVE_MESSAGE, LIVE_ARCHIVE_HINT);
-      }
-      const isPublic = await isPublicYouTubeVideo(id);
-      if (isPublic === false) {
-        throw new AppError(
-          "VIDEO_NOT_FOUND",
-          "Video Unavailable or Removed — this YouTube link is deleted or private.",
-        );
-      }
-      throw new AppError(
-        "PROVIDER_UNAVAILABLE",
-        "The YouTube bridge did not answer this link.",
-        "The bridge is the only extraction path while it is configured; retry in a moment.",
-      );
-    }
-  }
-
   const bridgePrimaryTask = bridgePrimary ? bridgeOnce() : null;
-  void bridgePrimaryTask?.catch(() => undefined);
 
   const primaryTask = traced(
     android.name,
@@ -1867,11 +1883,23 @@ async function resolveYouTubeStreams(
       ? await firstDefinitiveHit(bridgePrimaryTask, primaryTask)
       : await primaryTask;
     const primary = requireStreams(winner);
-    return await withBridgeAudio(primary, canonicalUrl, RESOLVE_BUDGET_MS - (Date.now() - startedAt));
+    return await withBridgeAudio(primary, RESOLVE_BUDGET_MS - (Date.now() - startedAt), bridgeTask);
   } catch (error) {
     // A private / deleted / livestream answer is definitive — never retried.
     if (isDefinitiveVideoError(error)) throw error;
   }
+
+  const raceDeadlineAt = startedAt + routeLimitMs - RACE_HEADROOM_MS;
+  // The normal target with the floor above, never past the absolute deadline: a
+  // bridge that burned its whole failover chain must not push the verdict
+  // probes that follow the race outside the route's 60 s.
+  const fallbackBudget = Math.max(
+    0,
+    Math.min(
+      Math.max(FALLBACK_BUDGET_FLOOR_MS, RESOLVE_BUDGET_MS - (Date.now() - startedAt)),
+      raceDeadlineAt - Date.now(),
+    ),
+  );
 
   // Every external hop is bounded independently. The order below is the
   // preferred rescue order: permitted Cobalt → Piped → watch-page HTML →
@@ -1955,7 +1983,7 @@ async function resolveYouTubeStreams(
                 "YouTube is answering slowly; retry shortly.",
               ),
             ),
-          failoverBudget,
+          fallbackBudget,
         );
       }),
     ]);
@@ -1996,7 +2024,7 @@ async function resolveYouTubeStreams(
   }
 
   const resolved = requireStreams(hit);
-  return withBridgeAudio(resolved, canonicalUrl, RESOLVE_BUDGET_MS - (Date.now() - startedAt));
+  return withBridgeAudio(resolved, RESOLVE_BUDGET_MS - (Date.now() - startedAt), bridgeTask);
 }
 
 /**
@@ -2012,11 +2040,11 @@ async function resolveYouTubeForRequest(
   id: string,
   canonicalUrl: string,
   short: boolean,
-  options: { bridgeOnly?: boolean } = {},
+  routeLimitMs: number,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   try {
-    const hit = await resolveYouTubeStreams(id, canonicalUrl, short, options);
+    const hit = await resolveYouTubeStreams(id, canonicalUrl, short, routeLimitMs);
     noteResolve({
       stage: "resolve",
       engine: hit.engine ?? "other",
@@ -2044,13 +2072,11 @@ export async function startYouTubeResolution(
   options: {
     fresh?: boolean;
     /**
-     * Resolve through the yt-dlp bridge and nothing else. `/api/youtube` sets
-     * this whenever `YTDLP_BRIDGE_URL` is configured, so a production request
-     * can never be answered by the bot-checked Vercel Innertube path. Ignored
-     * when no bridge is configured, so self-hosted deployments keep working.
+     * The route's own `export const maxDuration`, in ms. Required on purpose:
+     * a default would recreate the second 60 s this parameter exists to remove.
      */
-    bridgeOnly?: boolean;
-  } = {},
+    routeLimitMs: number;
+  },
 ): Promise<ResolvedYouTubeStart> {
   const parsed = parseYouTubeUrl(rawUrl);
   if (!parsed) {
@@ -2090,9 +2116,7 @@ export async function startYouTubeResolution(
   }
 
   try {
-    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, {
-      bridgeOnly: options.bridgeOnly,
-    });
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, options.routeLimitMs);
     const meta = {
       id: hit.id || id,
       title: hit.title || `YouTube video ${id}`,
@@ -2119,7 +2143,10 @@ export async function startYouTubeResolution(
  * Resolve a YouTube URL for the shared resolver (`/api/fetch`). Same engine,
  * same errors — only the response shape differs.
  */
-export async function extractYouTube(rawUrl: string): Promise<ResolvedYouTube> {
+export async function extractYouTube(
+  rawUrl: string,
+  routeLimitMs: number = SHARED_ROUTE_LIMIT_MS,
+): Promise<ResolvedYouTube> {
   const parsed = parseYouTubeUrl(rawUrl);
   if (!parsed) {
     if (isTruncatedYouTubeId(rawUrl)) throw truncatedYouTubeError();
@@ -2133,7 +2160,7 @@ export async function extractYouTube(rawUrl: string): Promise<ResolvedYouTube> {
   const short = isShortYouTubeLink(rawUrl);
 
   try {
-    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, routeLimitMs);
     const duration = hit.duration > 0 ? hit.duration : await innertubeDuration(id).catch(() => 0);
     return {
       id: hit.id || id,

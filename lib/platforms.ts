@@ -71,7 +71,7 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     pillLabel: "YouTube",
     videoNoun: "YouTube video",
     dotHex: "#ff0033",
-    blurb: "One muxed MP4, Shorts, and MP3 audio from any watch or youtu.be link — free, no app.",
+    blurb: "Check a public YouTube or Shorts link for a downloadable file. Availability varies by video.",
   },
   facebook: {
     id: "facebook",

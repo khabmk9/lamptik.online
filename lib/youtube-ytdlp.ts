@@ -98,77 +98,16 @@ export async function ytdlpBridgeUrl(): Promise<string | null> {
 }
 
 /* ------------------------------------------------------------------ */
-/* Bridge health — one cheap probe, shared by every resolve             */
+/* Failover gate                                                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * The bridge is the strongest engine and also the only one that can be
- * asleep (a home PC behind a quick tunnel). Asking it blind made every miss
- * pay its extraction deadline, and made a successful Innertube resolve pay an
- * audio-enrichment window it could never fill. Reachability is therefore
- * probed once and cached per isolate.
- *
- * `/health` is the endpoint `scripts/bridge-tunnel.mjs` already requires, and
- * it answers booleans in milliseconds. Any HTTP answer below 500 proves the
- * tunnel is routing — a bridge refusing with 401/404 is still awake — while a
- * Cloudflare cold-tunnel status means nothing is behind the hostname.
- *
- * One budget for EVERY gate, primary or backup: a healthy tunnel answers in
- * 1.65-2.0 s through the Cloudflare hop (measured against the live quick
- * tunnel), so the old 1.5 s and 2.5 s deadlines declared working bridges dead.
- * 4 s clears the worst sample by 2x and still skips a sleeping PC quickly.
+ * Budget for the `/health` gate in front of a FAILOVER bridge (the primary is
+ * never gated — see `bridgeExtractWithFailover`). A healthy tunnel answers in
+ * 1.65-2.0 s through the Cloudflare hop, so 4 s clears the worst sample by 2x
+ * and still skips a sleeping PC instead of spending its extraction window.
  */
 const BRIDGE_PROBE_TIMEOUT_MS = 4_000;
-const BRIDGE_HEALTH_TTL_MS = 45_000;
-const BRIDGE_COLD_STATUS = new Set([502, 503, 504, 520, 521, 522, 523, 524, 530]);
-
-let bridgeHealth: { base: string; healthy: boolean; expiresAt: number } | null = null;
-let bridgeHealthInFlight: Promise<boolean> | null = null;
-
-async function probeBridge(base: string): Promise<boolean> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), BRIDGE_PROBE_TIMEOUT_MS);
-  try {
-    const response = await fetch(`${base.replace(/\/+$/, "")}/health`, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    await response.body?.cancel().catch(() => undefined);
-    return !BRIDGE_COLD_STATUS.has(response.status);
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Is the configured bridge reachable right now? Cached for 45 s and
- * single-flight, so a burst of resolves pays for at most one probe, and a
- * sleeping tunnel is known to be asleep before any engine spends a timeout
- * on it.
- */
-export async function bridgeHealthy(): Promise<boolean> {
-  const base = await primaryBridgeUrl();
-  if (!base) return false;
-  const now = Date.now();
-  if (bridgeHealth && bridgeHealth.base === base && bridgeHealth.expiresAt > now) {
-    return bridgeHealth.healthy;
-  }
-  if (!bridgeHealthInFlight) {
-    bridgeHealthInFlight = probeBridge(base)
-      .then((healthy) => {
-        bridgeHealth = { base, healthy, expiresAt: Date.now() + BRIDGE_HEALTH_TTL_MS };
-        return healthy;
-      })
-      .finally(() => {
-        bridgeHealthInFlight = null;
-      });
-  }
-  return bridgeHealthInFlight;
-}
 
 /**
  * Vercel's serverless runtime ships no Python and no yt-dlp executable. The
@@ -220,6 +159,87 @@ async function opaqueEdgeFailure(response: Response): Promise<boolean> {
   return !text.trimStart().startsWith("{");
 }
 
+/* ------------------------------------------------------------------ */
+/* Failure classification — is this the video, or the bridge?          */
+/* ------------------------------------------------------------------ */
+
+/** Verdicts about the VIDEO itself — no other engine can change them. */
+const DEFINITIVE_CODES: ReadonlySet<AppError["code"]> = new Set<AppError["code"]>([
+  "VIDEO_PRIVATE",
+  "VIDEO_NOT_FOUND",
+  "VIDEO_LIVE",
+]);
+
+/** True when `error` names the video, not the health of the engine. */
+export function isDefinitiveExtractionError(error: unknown): boolean {
+  return error instanceof AppError && DEFINITIVE_CODES.has(error.code);
+}
+
+/**
+ * yt-dlp's own words for a video YouTube would not serve, mapped to the codes
+ * the site already speaks. Null means "the bridge failed, the video is still
+ * unknown" — the case that falls through to the mirrors. A bot check is not a
+ * verdict: it describes this network, not the video. The sentences match
+ * `lib/youtube.ts` so the field shows one phrasing per fact.
+ */
+export function bridgeVerdict(message: string): AppError | null {
+  const text = message.trim().toLowerCase();
+  if (!text) return null;
+  if (/not a bot|not a robot|cookies|too many requests|http error 429|try again later/.test(text)) {
+    return null;
+  }
+  // A sign-in demand is what yt-dlp answers this bridge's OWN IP when YouTube
+  // wants a session, so it is ambiguous (an age wall and a stale extractor
+  // read the same) and must stay a provider failure the mirrors can outvote.
+  // The rest of the site only trusts a privacy verdict it has proved against
+  // oEmbed, never one engine's wording.
+  if (/confirm your age|age-restricted|age restricted|needs authentication|login required/.test(text)) {
+    return null;
+  }
+
+  if (/private video|members-only|members only|channel's members|join this channel/.test(text)) {
+    return new AppError(
+      "VIDEO_PRIVATE",
+      "This YouTube video needs login, is age-restricted, or is private.",
+      "Public videos and Shorts download normally.",
+    );
+  }
+  if (/\blive\b|premieres in|will begin|live event|streamed live/.test(text)) {
+    return new AppError(
+      "VIDEO_LIVE",
+      "This is live-stream content — there is no downloadable MP4.",
+      "A regular upload or Short downloads normally.",
+    );
+  }
+  if (
+    /video unavailable|does not exist|no longer available|has been removed|removed by the uploader|has been terminated|not available anymore|404/.test(
+      text,
+    )
+  ) {
+    return new AppError(
+      "VIDEO_NOT_FOUND",
+      "Video Unavailable or Removed — this YouTube link is deleted or private.",
+    );
+  }
+  return null;
+}
+
+/**
+ * The `error` string of a JSON bridge refusal (`bridge/app.py` answers
+ * `{"error": "<yt-dlp reason>"}` on 502). A plain-text body is Cloudflare's
+ * tunnel page, which carries no verdict and must not be parsed as one.
+ */
+function bridgeErrorText(body: string): string {
+  const text = body.trim();
+  if (!text.startsWith("{")) return "";
+  try {
+    const parsed = JSON.parse(text) as { error?: unknown };
+    return typeof parsed.error === "string" ? parsed.error.slice(0, 400) : "";
+  } catch {
+    return "";
+  }
+}
+
 /**
  * One POST, plus the single retry a transport blip earns.
  *
@@ -265,6 +285,22 @@ async function bridgeExtract(bridgeUrl: string, canonicalUrl: string): Promise<Y
     Date.now() + BRIDGE_TIMEOUT_MS,
   );
   if (!response.ok) {
+    // Read the bridge's reason before deciding what the status means: a 502
+    // that says "Private video" is a verdict, while the same status with an
+    // HTML body is Cloudflare rotating a tunnel connection.
+    const message = bridgeErrorText(await response.text().catch(() => ""));
+    const verdict = bridgeVerdict(message);
+    if (verdict) throw verdict;
+    if (response.status === 401 || response.status === 403) {
+      throw new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "The bridge refused this request's credentials.",
+        "Its secret does not match this deployment's; the other engines still try.",
+      );
+    }
+    if (response.status === 429 || response.status === 503) {
+      throw new AppError("PROVIDER_UNAVAILABLE", "The extraction bridge is at capacity.");
+    }
     throw new AppError("PROVIDER_UNAVAILABLE", `yt-dlp bridge answered ${response.status}.`);
   }
   const data = (await response.json().catch(() => null)) as Record<string, unknown> | null;
@@ -426,6 +462,7 @@ export async function ytdlpExtract(
   };
 
   let attempted = false;
+  let bridgeError: unknown = null;
   if ((await bridgeEndpoints()).length > 0) {
     attempted = true;
     try {
@@ -436,6 +473,11 @@ export async function ytdlpExtract(
       // Every bridge down / rate-limited — fall through to the binary while
       // the waterfall's other engines race in parallel anyway.
       report("bridge", "fail", error);
+      // …unless the bridge told us what the video is: another engine cannot
+      // change a private / removed / live verdict, and a second yt-dlp run
+      // would only spend the budget that remains.
+      if (isDefinitiveExtractionError(error)) throw error;
+      bridgeError = error;
     }
   }
   if (await binaryAvailable()) {
@@ -456,7 +498,10 @@ export async function ytdlpExtract(
   // Only when nothing was even tried: after a bridge attempt the line above is
   // the record, and a second one would count the same call twice.
   if (!attempted) report("none", "fail", unavailable);
-  throw unavailable;
+  // A configured bridge that failed is the useful diagnosis; the generic
+  // "yt-dlp is not available" used to hide it. A bare transport error is not
+  // user-safe and keeps the generic one, so the route still soft-fails.
+  throw bridgeError instanceof AppError ? bridgeError : unavailable;
 }
 
 /* ------------------------------------------------------------------ */
@@ -530,6 +575,9 @@ async function bridgeExtractWithFailover(canonicalUrl: string): Promise<YtdlpHit
       return await bridgeExtract(base, canonicalUrl);
     } catch (error) {
       lastError = error;
+      // A verdict about the video is the same on every bridge, so the backup
+      // is not asked.
+      if (isDefinitiveExtractionError(error)) throw error;
       // A refused/failed attempt is not proof the host is dead (a cold
       // extraction answers 502), so only drop it from the cache when the
       // failure was a transport error rather than an application answer.
