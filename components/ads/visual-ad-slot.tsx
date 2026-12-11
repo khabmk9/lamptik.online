@@ -70,7 +70,16 @@ function formatFor(variant: VisualAdVariant): AdFormatId {
   return variant === "under-tool-desktop" ? "leaderboard" : "rectangle";
 }
 
-/** Four bars that read as a live stream, not a static icon. */
+/** Place outside the narrow tool column so the 728px creative fits. */
+export function DesktopLeaderboard() {
+  if (!ADSTERRA_LEADERBOARD.key) return null;
+  return (
+    <aside aria-label="Advertisement" className="hidden pb-8 lg:block">
+      <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
+      <VisualAdSlot variant="under-tool-desktop" />
+    </aside>
+  );
+}
 
 
 export function VisualAdSlot({
@@ -152,6 +161,7 @@ export function VisualAdSlot({
     // carries `atOptions` and the loader inline, parsed as a document. The
     // loader sees a lamptik.online referer and writes its creative there.
     const frame = document.createElement("iframe");
+    if (format === "leaderboard") frame.loading = "lazy";
     frame.title = "Sponsored advertisement";
     frame.setAttribute("scrolling", "no");
     frame.setAttribute("frameborder", "0");
@@ -320,7 +330,7 @@ export function VisualAdSlot({
         }`}
       />
 
-      {!filled && smartlinkUrl ? (
+      {!filled && format === "rectangle" && smartlinkUrl ? (
         <a
           href={smartlinkUrl}
           target="_blank"

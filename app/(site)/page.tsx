@@ -6,6 +6,7 @@ import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
+import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { Marquee } from "@/components/marquee";
 import { PlatformGrid } from "@/components/platform-grid";
@@ -319,6 +320,8 @@ export default function HomePage() {
               </dl>
             </div>
           </section>
+
+          <DesktopLeaderboard />
 
           <Marquee items={MARQUEE_ITEMS} />
 

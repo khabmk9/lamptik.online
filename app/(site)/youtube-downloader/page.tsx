@@ -18,6 +18,7 @@ import {
   JsonLd,
   webApplicationNode,
 } from "@/components/seo/JsonLd";
+import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { YouTubeDownloaderWithPrefill } from "@/components/youtube-downloader-prefill";
 import { PLATFORMS } from "@/lib/platforms";
@@ -267,6 +268,8 @@ export default function YouTubeDownloaderPage() {
               </dl>
             </div>
           </section>
+
+          <DesktopLeaderboard />
 
           {/* Formats and limits. This is the part a generic "downloader" page
               never explains: YouTube publishes several renditions per upload,

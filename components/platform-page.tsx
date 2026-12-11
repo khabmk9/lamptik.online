@@ -3,6 +3,7 @@ import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
+import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { PlatformBento } from "@/components/platform-bento";
 import { PlatformIcon } from "@/components/platform-icons";
@@ -261,6 +262,8 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               </dl>
             </div>
           </section>
+
+          <DesktopLeaderboard />
 
           <PlatformBento platform={platform} />
 

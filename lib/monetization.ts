@@ -99,34 +99,21 @@ export const ADSTERRA_BANNER = {
   height: 250,
 } as const;
 
-/**
- * The desktop leaderboard: a 728×90 display zone, mounted only at 1024px+.
- *
- * It is a SEPARATE zone on purpose. The account has one display format (a
- * 300×250 rectangle), and a 728×90 creative has to come from a zone sized
- * for it — reusing the rectangle's key would print a 300×250 creative into a
- * leaderboard box. There is no default key here, because inventing one would
- * render an empty box on every desktop page: until the owner creates the zone
- * and sets `NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY`, `VisualAdSlot` returns
- * `null` and reserves nothing, exactly like the Smartlink-gated surface.
- *
- * The loader is derived from the key on the same reachable host as the
- * banner (`www.highperformanceformat.com`, `.../<key>/invoke.js`), for the
- * same measured reason: the assigned `bellnewyork.org` completes no TLS
- * handshake from this network.
- */
+// Public embed assigned to LampTik's desktop banner. An explicit empty key disables it.
+const defaultLeaderboardKey = "a907b6525c54481ebdaccb4ed1cac87e";
 const leaderboardKey =
-  process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY?.trim() || "";
+  process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY?.trim() ?? defaultLeaderboardKey;
 
 export const ADSTERRA_LEADERBOARD = {
   key: leaderboardKey,
   zone:
-    process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_ZONE?.trim() || "",
+    process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_ZONE?.trim() ||
+    (leaderboardKey === defaultLeaderboardKey ? "31823107" : ""),
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER?.trim() ||
-    (leaderboardKey
-      ? `https://www.highperformanceformat.com/${leaderboardKey}/invoke.js`
-      : ""),
+    (leaderboardKey === defaultLeaderboardKey
+      ? "https://bellnewyork.org/22/" + leaderboardKey
+      : "https://www.highperformanceformat.com/" + leaderboardKey + "/invoke.js"),
   width: 728,
   height: 90,
 } as const;
@@ -134,11 +121,7 @@ export const ADSTERRA_LEADERBOARD = {
 /**
  * Reserved creative formats, as one source of truth.
  *
- * There is exactly one display format on the account — Adsterra's 300×250
- * rectangle — so every in-flow placement reserves that box. Publishing it
- * here (rather than typing 300/250 into each component) keeps
- * `app/globals.css`, the placements and `npm run check:ads` reading the
- * same number.
+ * Reserve the assigned rectangle or leaderboard size before the loader runs.
  */
 export const AD_FORMATS = {
   rectangle: { width: 300, height: 250, label: "300×250" },
