@@ -9,7 +9,7 @@ const TITLE = "Facebook Video Downloader — HD MP4, Reels & fb.watch";
 const SOCIAL_TITLE =
   "Facebook Video Downloader HD — Download FB Reels & Public Videos to MP4";
 const DESCRIPTION =
-  "Download Facebook videos and Reels in HD MP4 from public posts — fb.watch and share links resolve in one paste. No app, no login, no watermark.";
+  "Save a public Facebook Reel or video as MP4. Paste a Facebook share link or fb.watch URL and choose HD when available. Private posts require access.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

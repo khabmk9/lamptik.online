@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
+import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
+import { trackEvent } from "@/lib/analytics";
 import {
   AD_FORMATS,
   ADSTERRA_LEADERBOARD,
@@ -87,6 +89,37 @@ export function VisualAdSlot({
   /** True once Adsterra's creative exists in the reserved box. */
   const [filled, setFilled] = useState(false);
   const adHostRef = useRef<HTMLDivElement | null>(null);
+  const reported = useRef(false);
+
+  // Measure the slot, not a billable impression inside the network frame.
+  useEffect(() => {
+    const host = adHostRef.current;
+    if (!host || !filled || reported.current || !window.IntersectionObserver) return;
+    let timer: number | undefined;
+    let inView = false;
+    const update = () => {
+      window.clearTimeout(timer);
+      if (reported.current || !inView || document.hidden || readConsent() !== "granted") return;
+      timer = window.setTimeout(() => {
+        if (document.hidden || readConsent() !== "granted") return;
+        reported.current = true;
+        trackEvent("ad_slot_visible", { placement: variant, format });
+      }, 1000);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.intersectionRatio >= 0.5;
+      update();
+    }, { threshold: 0.5 });
+    observer.observe(host);
+    document.addEventListener("visibilitychange", update);
+    window.addEventListener(CONSENT_EVENT, update);
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", update);
+      window.removeEventListener(CONSENT_EVENT, update);
+    };
+  }, [filled, format, variant]);
 
   useEffect(() => {
     if (variant !== "under-tool-desktop") return;
@@ -196,7 +229,7 @@ export function VisualAdSlot({
     return () => observer.disconnect();
   }, [variant]);
 
-  if (!smartlinkUrl) return null;
+  if (variant === "sticky-bottom" && !smartlinkUrl) return null;
   // A leaderboard needs its own zone key: until that zone exists, the
   // placement returns null and reserves nothing rather than framing a size
   // the account cannot fill.
@@ -271,7 +304,7 @@ export function VisualAdSlot({
           "--ad-ratio-mobile": adAspect(format),
         } as React.CSSProperties
       }
-      className={`ad-reserve relative mx-auto w-full overflow-hidden rounded-xl border border-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
+      className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
         format === "leaderboard" ? "hidden max-w-[728px] lg:block" : "max-w-[300px]"
       } ${className}`}
       aria-label="Sponsored partner"
@@ -287,7 +320,7 @@ export function VisualAdSlot({
         }`}
       />
 
-      {!filled ? (
+      {!filled && smartlinkUrl ? (
         <a
           href={smartlinkUrl}
           target="_blank"

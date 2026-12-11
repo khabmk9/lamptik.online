@@ -9,7 +9,7 @@ const TITLE = "Instagram Reels Downloader — HD MP4, No Watermark, No Login";
 const SOCIAL_TITLE =
   "Instagram Reels Downloader — Save IG Reels & Videos in Original HD MP4";
 const DESCRIPTION =
-  "Save Instagram Reels and video posts as the original MP4 with its audio — no watermark, no login, no app. Paste a /reel/, /p/ or /tv/ link.";
+  "Download a public Instagram Reel or video post as MP4 with available audio. Paste a Reel or post link on iPhone, Android or desktop. No app required.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

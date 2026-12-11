@@ -1,3 +1,4 @@
+import { coreRevisions } from "@/lib/core-revisions";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -21,12 +22,12 @@ import { siteUrl } from "@/lib/site";
 const EN_CORE = [
   // Search demand order, not alphabetical: the TikTok home tool carries the
   // brand query, the three network pages carry the money queries.
-  { path: "/", lastModified: "2026-11-13" },
-  { path: "/facebook-video-downloader", lastModified: "2026-11-13" },
-  { path: "/instagram-reels-downloader", lastModified: "2026-11-12" },
-  { path: "/youtube-downloader", lastModified: "2026-11-13" },
-  { path: "/twitter-video-downloader", lastModified: "2026-11-12" },
-  { path: "/tools", lastModified: "2026-11-12" },
+  { path: "/", lastModified: coreRevisions["/"] },
+  { path: "/facebook-video-downloader", lastModified: coreRevisions["/facebook-video-downloader"] },
+  { path: "/instagram-reels-downloader", lastModified: coreRevisions["/instagram-reels-downloader"] },
+  { path: "/youtube-downloader", lastModified: coreRevisions["/youtube-downloader"] },
+  { path: "/twitter-video-downloader", lastModified: coreRevisions["/twitter-video-downloader"] },
+  { path: "/tools", lastModified: coreRevisions["/tools"] },
 ] as const;
 
 export function GET() {

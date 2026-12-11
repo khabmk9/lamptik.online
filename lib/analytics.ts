@@ -121,6 +121,7 @@ export type AnalyticsEvent =
   | "download_start"
   | "platform_switch"
   | "ad_slot_result"
+  | "ad_slot_visible"
   | "ad_intent_armed"
   | "web_vitals"
   /** A sponsor tab opened after a file hand-off — see lib/smartlink.ts. */

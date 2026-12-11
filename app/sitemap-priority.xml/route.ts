@@ -1,3 +1,4 @@
+import { coreRevisions } from "@/lib/core-revisions";
 import { GUIDE_LIST } from "@/lib/content/guides";
 import { siteUrl } from "@/lib/site";
 
@@ -19,11 +20,11 @@ import { siteUrl } from "@/lib/site";
 const PRIORITY_PAGES = [
   // Money pages, in search-demand order: the home tool carries the brand
   // query, the four network pages carry the commercial ones.
-  { path: "/", lastModified: "2026-11-14", changefreq: "daily" },
-  { path: "/instagram-reels-downloader", lastModified: "2026-11-12", changefreq: "daily" },
-  { path: "/facebook-video-downloader", lastModified: "2026-11-13", changefreq: "daily" },
-  { path: "/youtube-downloader", lastModified: "2026-11-13", changefreq: "daily" },
-  { path: "/twitter-video-downloader", lastModified: "2026-11-14", changefreq: "daily" },
+  { path: "/", lastModified: coreRevisions["/"], changefreq: "daily" },
+  { path: "/instagram-reels-downloader", lastModified: coreRevisions["/instagram-reels-downloader"], changefreq: "daily" },
+  { path: "/facebook-video-downloader", lastModified: coreRevisions["/facebook-video-downloader"], changefreq: "daily" },
+  { path: "/youtube-downloader", lastModified: coreRevisions["/youtube-downloader"], changefreq: "daily" },
+  { path: "/twitter-video-downloader", lastModified: coreRevisions["/twitter-video-downloader"], changefreq: "daily" },
   // The four sub-tools the guides link into most: audio and photo extraction,
   // the short-link page, and YouTube-to-MP3.
   { path: "/tiktok-mp3-downloader", lastModified: "2026-11-14", changefreq: "weekly" },

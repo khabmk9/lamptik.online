@@ -1,3 +1,4 @@
+import { coreRevisions } from "@/lib/core-revisions";
 import type { MetadataRoute } from "next";
 
 import { GUIDE_LIST } from "@/lib/content/guides";
@@ -54,23 +55,7 @@ function absoluteLanguages(languages: Record<string, string>): Record<string, st
  * page keeps the date honest and still leaves one place to update.
  */
 const REVISED = {
-  // 2026-11-14: the internal-link row to X and the three Tier-1 country pages
-  // replaced the banner stack, and the result panel gained its stream spec.
-  home: "2026-11-14",
-  // 2026-11-09: the FAQ copy these three pages render changed (LOW-KD phrases
-  // answered on facebook, instagram and twitter). An older `lastmod` tells
-  // Google the page it should recrawl is unchanged, which is the opposite of
-  // what two not-yet-indexed URLs need.
-  instagram: "2026-11-09",
-  facebook: "2026-11-09",
-  // 2026-11-14: title, social title and description rewritten around "up to 4K"
-  // (a claim 3840×2160 backs), so the old date would tell Google the page it
-  // should recrawl is unchanged.
-  twitter: "2026-11-14",
-  youtube: "2026-12-10",
-  // 2026-11-14: the tools index lost its "Facebook HD" phrase and the homepage
-  // gained the Tier-1 internal-link row where the banner stack used to sit.
-  toolsHub: "2026-11-14",
+
   // 2026-11-12: the US, UK and Germany pages were retargeted from the
   // "download videos in <country>" phrasing (which nobody searches) onto the
   // queries those markets actually type.
@@ -120,21 +105,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       // the locale cluster, so it has to declare that cluster; without it the
       // eleven locale roots pointed at a page that never pointed back.
       url: siteUrl,
-      lastModified: revised(REVISED.home),
+      lastModified: revised(coreRevisions["/"]),
       changeFrequency: "daily",
       priority: 1,
       alternates: { languages: landingLanguages },
     },
     {
       url: `${siteUrl}/instagram-reels-downloader`,
-      lastModified: revised(REVISED.instagram),
+      lastModified: revised(coreRevisions["/instagram-reels-downloader"]),
       changeFrequency: "daily",
       priority: 1,
       alternates: { languages: platformLanguages["instagram-reels-downloader"] },
     },
     {
       url: `${siteUrl}/facebook-video-downloader`,
-      lastModified: revised(REVISED.facebook),
+      lastModified: revised(coreRevisions["/facebook-video-downloader"]),
       changeFrequency: "daily",
       priority: 1,
       alternates: { languages: platformLanguages["facebook-video-downloader"] },
@@ -144,7 +129,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       // an existing platform page — so it is declared here, beside the four
       // platform landings it sits next to in the footer.
       url: `${siteUrl}/twitter-video-downloader`,
-      lastModified: revised(REVISED.twitter),
+      lastModified: revised(coreRevisions["/twitter-video-downloader"]),
       changeFrequency: "daily",
       priority: 0.95,
       alternates: {
@@ -157,7 +142,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}/youtube-downloader`,
-      lastModified: revised(REVISED.youtube),
+      lastModified: revised(coreRevisions["/youtube-downloader"]),
       changeFrequency: "daily",
       priority: 1,
       alternates: { languages: platformLanguages["youtube-downloader"] },
@@ -205,7 +190,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const hubs: MetadataRoute.Sitemap = [
     {
       url: `${siteUrl}/tools`,
-      lastModified: revised(REVISED.toolsHub),
+      lastModified: revised(coreRevisions["/tools"]),
       changeFrequency: "weekly",
       priority: 0.8,
     },
