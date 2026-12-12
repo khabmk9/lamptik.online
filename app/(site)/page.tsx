@@ -40,7 +40,7 @@ const TITLE = "LAMP TIK — TikTok Video Downloader, No Watermark MP4";
 const SOCIAL_TITLE =
   "TikTok Video Downloader Without Watermark — Direct MP4 & MP3 (Free, Fast)";
 const DESCRIPTION =
-  "Save TikTok videos as the MP4 file TikTok serves — no watermark, plus MP3 of the original sound. vt/vm short links work too; free, no app, no sign-up.";
+  "Paste a public TikTok link to find available MP4 video and MP3 audio options. Try the full video address if a short link fails. No app required.";
 
 export const metadata: Metadata = {
   // `absolute` bypasses the layout template: this is the exact SERP title.
@@ -145,7 +145,7 @@ export default function HomePage() {
         id: `${siteUrl}/#howto`,
         name: "How to download a TikTok video without a watermark",
         description:
-          "Three steps to save any public TikTok video as a clean MP4 or MP3 — no app, no sign-up.",
+          "Three steps to check a public TikTok link and save available MP4 or MP3 files — no app, no sign-up.",
         steps: seo.steps,
         url: siteUrl,
         anchor: "how",
@@ -198,17 +198,16 @@ export default function HomePage() {
                 </p>
 
                 <h1 className="display-1 mt-4 text-[var(--text)] sm:mt-6">
-                  TikTok videos.
+                  TikTok video downloader
                   <span className="text-gradient mt-1 block">
-                    Without the watermark.
+                    MP4 or MP3.
                   </span>
                 </h1>
 
-                <p className="body-3 mt-4 max-w-[680px] line-clamp-3 text-[var(--text-2)] sm:mt-6 sm:line-clamp-none">
-                  Download TikTok as MP4 — the file TikTok serves, measured 576×1024,
-                  no logo, no app — or convert to MP3 with the original sound. Paste
-                  any tiktok.com, vt.tiktok.com, or vm.tiktok.com link and the clean
-                  file saves straight to your iPhone, Android, or PC.
+                <p className="body-3 mt-4 max-w-[680px] text-[var(--text-2)] sm:mt-6">
+                  Paste a public TikTok link. Choose MP4 for video or MP3 for
+                  audio when available. If a vt.tiktok.com or vm.tiktok.com link
+                  fails, open the video and copy its full address.
                 </p>
 
                 <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">

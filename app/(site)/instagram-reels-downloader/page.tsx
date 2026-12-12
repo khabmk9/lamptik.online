@@ -5,9 +5,8 @@ import { platformLanguageAlternates } from "@/lib/i18n/platform-landings";
 import { siteConfig, siteUrl } from "@/lib/site";
 
 /** ≤60 chars, keyword first. */
-const TITLE = "Instagram Reels Downloader — HD MP4, No Watermark, No Login";
-const SOCIAL_TITLE =
-  "Instagram Reels Downloader — Save IG Reels & Videos in Original HD MP4";
+const TITLE = "Instagram Reels Downloader - Save Public Reels as MP4";
+const SOCIAL_TITLE = TITLE;
 const DESCRIPTION =
   "Download a public Instagram Reel or video post as MP4 with available audio. Paste a Reel or post link on iPhone, Android or desktop. No app required.";
 

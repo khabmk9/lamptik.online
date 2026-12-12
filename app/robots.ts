@@ -45,7 +45,7 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: ALLOWED_CRAWLERS.map((userAgent) => ({
       userAgent,
-      allow: "/",
+      // Public pages are allowed by default, including for first-match parsers.
       disallow: ["/api/"],
     })),
     // Three sitemaps, three jobs: `/sitemap.xml` is the full inventory,

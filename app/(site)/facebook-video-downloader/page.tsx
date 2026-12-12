@@ -5,9 +5,8 @@ import { platformLanguageAlternates } from "@/lib/i18n/platform-landings";
 import { siteConfig, siteUrl } from "@/lib/site";
 
 /** ≤60 chars, keyword first. */
-const TITLE = "Facebook Video Downloader — HD MP4, Reels & fb.watch";
-const SOCIAL_TITLE =
-  "Facebook Video Downloader HD — Download FB Reels & Public Videos to MP4";
+const TITLE = "Facebook Video Downloader - Public Reels and MP4 Videos";
+const SOCIAL_TITLE = TITLE;
 const DESCRIPTION =
   "Save a public Facebook Reel or video as MP4. Paste a Facebook share link or fb.watch URL and choose HD when available. Private posts require access.";
 
