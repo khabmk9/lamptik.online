@@ -448,6 +448,7 @@ async function verifiedBinaryHandoff(
       const bridgeHop = await isBridgeStreamUrl(finalUrl);
       const acceptable =
         (response.status === 200 || response.status === 206) &&
+        !isUndersizedMedia(response) &&
         isAcceptableType(contentType, kind);
       // A redirect is only ever allowed to a hop that actually serves media
       // (the ranged probe above). No platform exception: a blind redirect is
@@ -489,6 +490,12 @@ function mediaSize(headers: Headers, status: number): number | null {
   if (total) return toByteCount(total);
   if (status === 200) return toByteCount(headers.get("content-length"));
   return null;
+}
+
+// A 206 may contain just one byte. Only reject a known undersized whole file.
+function isUndersizedMedia(response: Response): boolean {
+  const size = mediaSize(response.headers, response.status);
+  return size !== null && size < MIN_MEDIA_BYTES;
 }
 
 /**
@@ -739,8 +746,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     return recoverFromFailure(request, args, allowHeal);
   }
 
-  // Guard #2: a full response under 5 KB is an error payload.
-  if (!isPartial && contentLength !== null && contentLength < MIN_MEDIA_BYTES) {
+  if (isUndersizedMedia(upstream)) {
     await upstream.body.cancel().catch(() => undefined);
     return recoverFromFailure(request, args, allowHeal);
   }
@@ -832,7 +838,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
 
   // Forward the exact byte length (partial for 206) so mobile download
   // managers can run multi-threaded, resumable transfers.
-  const length = upstream.headers.get("content-length") ?? mediaSize(upstream.headers, upstream.status);
+  const length = upstream.headers.get("content-length");
   if (length !== null) headers.set("Content-Length", String(length));
 
   const contentRange = upstream.headers.get("content-range");
@@ -844,8 +850,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
       platform,
       kind,
       status: upstream.status,
-      // `length` is the header string or the numeric fallback from `mediaSize`.
-      bytes: toByteCount(length === null ? null : String(length)),
+      bytes: toByteCount(length),
     }),
     { status: upstream.status, headers },
   );
@@ -940,6 +945,7 @@ export async function HEAD(request: NextRequest) {
       return new Response(null, { status: 422 });
     }
 
+    if (isUndersizedMedia(upstream)) return failDownload();
     const size = mediaSize(upstream.headers, upstream.status);
     const mediaType = baseMediaType(contentType, kind);
 
