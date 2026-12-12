@@ -276,6 +276,8 @@ export default function HomePage() {
               </div>
             </div>
 
+            <DesktopLeaderboard />
+
             <nav
               aria-label="Popular pages"
               className="shell mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:mt-11"
@@ -319,8 +321,6 @@ export default function HomePage() {
               </dl>
             </div>
           </section>
-
-          <DesktopLeaderboard />
 
           <Marquee items={MARQUEE_ITEMS} />
 

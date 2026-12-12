@@ -222,12 +222,6 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                   Read the download guides
                   <Glyph name="arrow-up-right" className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                 </Link>
-
-                {/* Result mode only (lg+): the sponsor showcase takes over the
-                    column, so the tall result card is never stranded beside an
-                    empty dark void. One slot, never a stack. */}
-                <div className="hero-ads mt-8 space-y-3">
-                </div>
               </div>
 
               <div className="min-w-0 lg:col-span-7">
@@ -236,15 +230,13 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               </div>
             </div>
 
-            {/* Slot B — Outstream Video Ad + 300x250 + 728x90 directly below the downloader card. */}
+            <DesktopLeaderboard />
+
             <div className="shell mt-8">
               <ToolBridge
                 heading="Other downloaders on this site"
                 links={CRAWL_BRIDGE.filter((link) => link.href !== canonical)}
               />
-            </div>
-
-            <div className="shell mt-8 sm:mt-10">
             </div>
 
             <div className="shell mt-10 sm:mt-12">
@@ -262,8 +254,6 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               </dl>
             </div>
           </section>
-
-          <DesktopLeaderboard />
 
           <PlatformBento platform={platform} />
 

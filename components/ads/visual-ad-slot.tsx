@@ -74,7 +74,7 @@ function formatFor(variant: VisualAdVariant): AdFormatId {
 export function DesktopLeaderboard() {
   if (!ADSTERRA_LEADERBOARD.key) return null;
   return (
-    <aside aria-label="Advertisement" className="hidden pb-8 lg:block">
+    <aside aria-label="Advertisement" className="hidden py-8 lg:block">
       <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
       <VisualAdSlot variant="under-tool-desktop" />
     </aside>
@@ -91,8 +91,8 @@ export function VisualAdSlot({
 }) {
 
   const format = formatFor(variant);
-  /** True while the viewport is wide enough to paint the desktop placement. */
-  const [desktop, setDesktop] = useState(false);
+  /** True when the full creative fits inside the reserved box. */
+  const [fits, setFits] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
   /** True once Adsterra's creative exists in the reserved box. */
@@ -131,19 +131,25 @@ export function VisualAdSlot({
   }, [filled, format, variant]);
 
   useEffect(() => {
-    if (variant !== "under-tool-desktop") return;
-    const query = window.matchMedia("(min-width: 1024px)");
-    const sync = () => setDesktop(query.matches);
-    sync();
-    query.addEventListener("change", sync);
-    return () => query.removeEventListener("change", sync);
-  }, [variant]);
+    const host = adHostRef.current;
+    if (!host || variant === "sticky-bottom") return;
+    // Never request a fixed-size unit inside a hidden or narrower container.
+    const measure = () => setFits(host.clientWidth >= (format === "leaderboard" ? 728 : 300));
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(host);
+    return () => observer.disconnect();
+  }, [format, variant]);
 
   useEffect(() => {
     if (variant === "sticky-bottom") return;
     // A frame that is `display: none` still fetches the loader, so the
     // desktop placement mounts nothing on a phone, where its box is hidden.
-    if (variant === "under-tool-desktop" && !desktop) return;
+    if (!fits) return;
     const host = adHostRef.current;
     if (!host) return;
     reported.current = false;
@@ -171,7 +177,6 @@ export function VisualAdSlot({
     frame.style.width = "100%";
     frame.style.height = "100%";
     frame.style.background = "transparent";
-    host.appendChild(frame);
 
     // The box is "filled" only when a creative exists in the frame: until
     // then (or when an ad-blocker stops the loader) the house card is the
@@ -238,7 +243,10 @@ export function VisualAdSlot({
     frame.src =
       format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
+    host.appendChild(frame);
+
     return () => {
+      setFilled(false);
       window.removeEventListener(CONSENT_EVENT, report);
       window.clearTimeout(deadline);
       resize?.disconnect();
@@ -250,7 +258,7 @@ export function VisualAdSlot({
       // own document and timers down with it.
       host.replaceChildren();
     };
-  }, [desktop, format, variant]);
+  }, [fits, format, variant]);
 
   useEffect(() => {
     if (variant !== "sticky-bottom") return;
@@ -382,7 +390,7 @@ export function VisualAdSlot({
           target="_blank"
           rel="sponsored nofollow noopener noreferrer"
           onClick={onPartnerClick}
-          className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
+          className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 max-w-full flex-wrap justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
         >
           {format === "rectangle" && <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>}
           <span className="text-sm font-semibold">Visit sponsor</span>

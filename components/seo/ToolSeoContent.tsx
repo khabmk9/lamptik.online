@@ -83,7 +83,7 @@ export function ToolSeoContent({ platform }: { platform: ToolId }) {
             Comparison
           </p>
           <h2 className="balance mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-headline">
-            Why this downloader beats the copycats
+            What to check before you save a file
           </h2>
           <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
             {seo.comparisonLede}

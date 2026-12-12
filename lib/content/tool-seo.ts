@@ -88,22 +88,22 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
   tiktok: {
     eyebrow: "How it works",
     heading: "How to download a TikTok video without a watermark",
-    lede: "Three steps, about three seconds. No app, no account, nothing installed.",
+    lede: "Use a public post you have permission to save. You can check the available formats without installing an app.",
     comparisonLede:
-      "TikTok hands out a stamped copy through its share sheet and keeps the clean master for the app. Most downloaders grab the wrong one — here is what actually differs.",
+      "A watermark added by the creator remains in the video. Check the available file and its sound before you use it in an edit.",
     noun: "TikTok videos",
     steps: [
       {
-        title: "Paste the link",
-        body: "Copy the video in TikTok (Share → Copy link) and paste it above. Full tiktok.com URLs, vt.tiktok.com and vm.tiktok.com short links all resolve — the ID is parsed server-side before any request goes out.",
+        title: "Copy the public video link",
+        body: "In TikTok, tap Share, then Copy link. Paste it above. If a short link opens the app instead of the video, copy the full address from a browser.",
       },
       {
-        title: "Edge H.264 stream probe",
-        body: "We ask TikTok's CDN for the source stream and verify it before you see a button: real MP4 signature, H.264 video, AAC audio, and an exact byte size. If the signed link is stale, it is re-resolved once automatically.",
+        title: "Choose video or sound",
+        body: "Choose MP4 to keep the picture and sound together. If only MP4 appears, the post has no separate audio option available here.",
       },
       {
-        title: "Instant MP4 save",
-        body: "Tap Download Video and the file streams straight from the CDN to your device — never through a slow re-encode. It saves under the video's original title, so your gallery stays searchable.",
+        title: "Find the saved file",
+        body: "Open Downloads in your browser. On iPhone, open the MP4 in Files, tap Share and choose Save Video to add it to Photos.",
       },
     ],
     faqs: [
@@ -115,7 +115,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         question: "Is this TikTok downloader really free?",
         answer:
-          "Yes. Every download — MP4, SD MP4 and MP3 — is free and unlimited. There is no account, no trial, no credit card, and no download counter that runs out. The site is funded by advertising instead of subscriptions.",
+          "Yes. No payment or account is required. Ads help fund the service. Temporary request limits can apply during busy periods.",
       },
       {
         question: "What video quality can I download?",
@@ -130,7 +130,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         question: "Why is the download called “no watermark” if the video is the same file?",
         answer:
-          "TikTok stores two versions of every video: the clean source for playback inside the app, and a stamped copy for sharing outside it. We fetch the first. Nothing is edited or re-encoded, so the file is bit-identical to what TikTok's own player streams.",
+          "The tool looks for a playback file without a platform watermark. It cannot remove text or a logo that the creator embedded in the video.",
       },
       {
         question: "Can I download on iPhone, Android and PC without an app?",
@@ -143,7 +143,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         href: "/youtube-downloader",
         anchor: "YouTube video downloader",
-        note: "Shorts and long videos as MP4, plus MP3 — no app needed.",
+        note: "Check availability for public videos and Shorts. Support is limited.",
       },
       {
         href: "/instagram-reels-downloader",
@@ -153,7 +153,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         href: "/facebook-video-downloader",
         anchor: "Facebook video downloader HD",
-        note: "Watch videos, Reels and fb.watch links — including 1GB+ files.",
+        note: "Save public Reels and Watch videos in the available quality.",
       },
       {
         href: "/guides/download-tiktok-video-without-watermark",
@@ -180,23 +180,23 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
 
   instagram: {
     eyebrow: "How it works",
-    heading: "How to download Instagram Reels in original HD",
-    lede: "Paste a Reel link, get the exact MP4 Instagram's player streams. No login required.",
+    heading: "How to save an Instagram Reel as MP4",
+    lede: "Use a public video post. Private accounts and login-only Reels are unsupported.",
     comparisonLede:
       "Instagram serves one master file per Reel. The differences between downloaders are about whether they hand you that master intact — resolution, audio track, and whether the file plays offline at all.",
     noun: "Instagram Reels",
     steps: [
       {
-        title: "Paste the link",
-        body: "Copy the Reel in Instagram (••• → Copy link) and paste it above. instagram.com/reel, /reels, /p, /tv and instagr.am short links are all recognised.",
+        title: "Copy the Reel link",
+        body: "Open the original public Reel or video post. Use Share and Copy link. A profile link alone does not identify a video.",
       },
       {
-        title: "Edge H.264 stream probe",
-        body: "The server resolves the post, pulls the highest-bitrate MP4 Instagram serves, and verifies the container and codec before a button appears — so you never save a broken or audio-less file.",
+        title: "Check for audio",
+        body: "Choose MP4 to keep the available soundtrack. If Instagram has muted the original Reel, downloading it cannot restore that sound.",
       },
       {
-        title: "Instant MP4 save",
-        body: "Tap Download HD MP4. The file streams from Instagram's CDN at full speed and saves under the post's caption, watermark-free, straight into your gallery.",
+        title: "Save the Reel",
+        body: "Check your browser downloads first. On Android, open Files and look in Downloads if the video has not appeared in Gallery.",
       },
     ],
     faqs: [
@@ -293,12 +293,12 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         href: "/youtube-downloader",
         anchor: "YouTube video downloader",
-        note: "Shorts and long videos as MP4, plus MP3 — no app needed.",
+        note: "Check availability for public videos and Shorts. Support is limited.",
       },
       {
         href: "/",
         anchor: "TikTok video downloader without watermark",
-        note: "MP4 and MP3 from any TikTok link.",
+        note: "Check a public TikTok link for MP4 or MP3.",
       },
       {
         href: "/facebook-video-downloader",
@@ -350,22 +350,22 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
   facebook: {
     eyebrow: "How it works",
     heading: "How to download a Facebook video in HD",
-    lede: "Watch pages, page uploads, Reels and fb.watch links — including long 1GB+ files.",
+    lede: "Start with a public video. Private groups and login-only posts are unsupported.",
     comparisonLede:
       "Facebook videos are where most downloaders quietly fail: redirect chains, size ceilings and silent quality downgrades. These are the differences you notice on the actual file.",
     noun: "Facebook videos",
     steps: [
       {
-        title: "Paste the link",
-        body: "Copy the video's link from Facebook (Share → Copy link) and paste it above. fb.watch and /share/v/ short links are expanded server-side, so you never have to hunt for the canonical URL.",
+        title: "Copy a public Facebook video link",
+        body: "Use Share and Copy link on the video. If fb.watch fails, open the original Watch video in a browser and paste its full address.",
       },
       {
-        title: "Edge H.264 stream probe",
-        body: "We resolve every redirect, request the highest-bandwidth variant Facebook exposes (HD first, SD as fallback), and verify it is a real MP4 with an audio track before showing download buttons.",
+        title: "Select the available quality",
+        body: "Choose HD for a larger picture or SD to use less data. If HD is missing, the public source may only offer SD.",
       },
       {
-        title: "Instant MP4 save",
-        body: "Tap Download HD MP4. The stream is proxied with attachment headers, so the browser saves the file instead of opening a tab — even for hour-long uploads.",
+        title: "Check the download",
+        body: "Open the browser downloads list. If a saved link has expired, paste the original Facebook post again to request a fresh file.",
       },
     ],
     faqs: [
@@ -481,12 +481,12 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         href: "/youtube-downloader",
         anchor: "YouTube video downloader",
-        note: "Shorts and long videos as MP4, plus MP3 — no app needed.",
+        note: "Check availability for public videos and Shorts. Support is limited.",
       },
       {
         href: "/",
         anchor: "TikTok video downloader without watermark",
-        note: "MP4 and MP3 from any TikTok link.",
+        note: "Check a public TikTok link for MP4 or MP3.",
       },
       {
         href: "/instagram-reels-downloader",

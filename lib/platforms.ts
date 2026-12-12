@@ -43,7 +43,7 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     pillLabel: "TikTok",
     videoNoun: "TikTok video",
     dotHex: "#00f2fe",
-    blurb: "Watermark-free MP4 and original-sound MP3 from any TikTok or vt/vm short link.",
+    blurb: "Check a public TikTok video or vt/vm link for MP4 and MP3 options.",
   },
   instagram: {
     id: "instagram",
@@ -57,7 +57,7 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     pillLabel: "Instagram Reel",
     videoNoun: "Instagram Reel",
     dotHex: "#dc2743",
-    blurb: "Original-quality Reels, photo-post videos, and IGTV at the resolution Instagram published — no watermark, no login.",
+    blurb: "Save a public Reel or video post as MP4 with its available audio.",
   },
   youtube: {
     id: "youtube",
@@ -85,7 +85,7 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     pillLabel: "Facebook HD",
     videoNoun: "Facebook video",
     dotHex: "#1877f2",
-    blurb: "Long HD Watch videos (1GB+), page uploads, and instant fb.watch share-link resolution.",
+    blurb: "Check public Facebook videos, Reels and fb.watch links for SD or HD downloads.",
   },
 };
 

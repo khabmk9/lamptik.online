@@ -219,7 +219,7 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
             <Logo />
             <p className="pretty mt-4 text-sm leading-relaxed text-[var(--text-2)]">
               {copy?.tagline ??
-                "Watermark-free TikTok, Instagram, Facebook & YouTube downloads. Paste a link, get the stream the platform serves. No account, no tracking of your downloads."}
+                "Check public TikTok, Instagram and Facebook links for available downloads. YouTube support is limited."}
             </p>
             <Link
               href="/api/health"
@@ -229,7 +229,7 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
                 <span className="absolute inset-0 animate-ping rounded-full bg-[var(--ok)]/60" />
                 <span className="relative size-1.5 rounded-full bg-[var(--ok)]" />
               </span>
-              {copy?.status ?? "All systems operational"}
+              {copy?.status ?? "Check API status"}
             </Link>
           </div>
 
