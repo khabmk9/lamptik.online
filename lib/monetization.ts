@@ -47,11 +47,7 @@
  *      day per browser — so a burst of format clicks is not taxed five
  *      times. Explicit clicks on a labelled partner unit are never capped:
  *      the visitor asked for that tab.
- *   4. The NEXT download waits ten seconds; the current one never does.
- *      The hand-off is dispatched at 0 ms and only then does
- *      `DOWNLOAD_COOLDOWN_MS` hold the panel's download buttons. It is an
- *      in-flow timer, not an overlay: it covers nothing, delays no file,
- *      and unlocks by itself.
+ *   4. File actions stay available after the browser hand-off.
  *
  * Every env read below is a static `process.env.NEXT_PUBLIC_*` member
  * expression — Next.js inlines those at build time.
@@ -185,16 +181,3 @@ export const SMARTLINK_WINDOW_MS = 90 * 1000;
 export const SMARTLINK_MAX_PER_WINDOW = 1;
 export const SMARTLINK_DAY_MS = 24 * 60 * 60 * 1000;
 export const SMARTLINK_MAX_PER_DAY = 10;
-
-/**
- * How long the result panel holds its download buttons after a hand-off.
- *
- * The download itself is never delayed: the hidden same-origin iframe
- * starts at 0 ms, and this window begins afterwards. What it gates is the
- * SECOND click — the "next video" loop every competitor monetizes —
- * rendered as an in-flow countdown in `components/result-panel.tsx` with a
- * labelled partner button beside it. Ten seconds, because that is the
- * shortest window that is still long enough for the confirmation line to be
- * read on a phone.
- */
-export const DOWNLOAD_COOLDOWN_MS = 10_000;

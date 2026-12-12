@@ -162,7 +162,7 @@ export function VisualAdSlot({
     // carries `atOptions` and the loader inline, parsed as a document. The
     // loader sees a lamptik.online referer and writes its creative there.
     const frame = document.createElement("iframe");
-    if (format === "leaderboard") frame.loading = "lazy";
+    frame.loading = "lazy";
     frame.title = "Sponsored advertisement";
     frame.setAttribute("scrolling", "no");
     frame.setAttribute("frameborder", "0");
@@ -360,7 +360,7 @@ export function VisualAdSlot({
           "--ad-ratio-mobile": adAspect(format),
         } as React.CSSProperties
       }
-      className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] backdrop-blur-2xl ${
+      className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] ${
         format === "leaderboard" ? "hidden max-w-[728px] lg:block" : "max-w-[300px]"
       } ${className}`}
       aria-label="Sponsored partner"
@@ -376,16 +376,17 @@ export function VisualAdSlot({
         }`}
       />
 
-      {!filled && format === "rectangle" && smartlinkUrl ? (
+      {!filled && smartlinkUrl ? (
         <a
           href={smartlinkUrl}
           target="_blank"
           rel="sponsored nofollow noopener noreferrer"
           onClick={onPartnerClick}
-          className="group absolute inset-0 z-0 flex flex-row items-center justify-center gap-2 p-2 text-left sm:gap-3 sm:p-3"
+          className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
         >
-          <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
+          {format === "rectangle" && <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>}
           <span className="text-sm font-semibold">Visit sponsor</span>
+          <span className="sr-only"> (opens in a new tab)</span>
           <Glyph name="arrow-up-right" className="size-4" />
         </a>
       ) : null}

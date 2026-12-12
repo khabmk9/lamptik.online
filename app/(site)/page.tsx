@@ -192,12 +192,12 @@ export default function HomePage() {
                   />
                 </div>
 
-                <p className="eyebrow mt-4 sm:mt-6">
+                <p className="eyebrow hidden sm:mt-6 sm:inline-flex">
                   <span aria-hidden="true" className="eyebrow-dot" />
                   Free · No account · No watermark
                 </p>
 
-                <h1 className="display-1 mt-4 text-[var(--text)] sm:mt-6">
+                <h1 className="display-1 mt-2 max-sm:!text-3xl text-[var(--text)] sm:mt-6">
                   TikTok video downloader
                   <span className="text-gradient mt-1 block">
                     MP4 or MP3.
@@ -210,7 +210,7 @@ export default function HomePage() {
                   fails, open the video and copy its full address.
                 </p>
 
-                <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <div className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-3 sm:flex">
                   <Link
                     href="#tool"
                     className="btn btn-primary group h-12 gap-2 px-6 text-base"
@@ -235,7 +235,7 @@ export default function HomePage() {
                     tapping them and getting nothing, because they are facts
                     about the file, not controls. Plain text with an icon
                     removes the affordance instead of faking a target. */}
-                <ul className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)]">
+                <ul className="mt-7 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:flex text-[var(--text-3)]">
                   {[
                     { label: "TikTok's own file", Icon: MonitorPlay },
                     { label: "H.264 compatible", Icon: ShieldCheck },

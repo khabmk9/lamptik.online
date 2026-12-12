@@ -3,7 +3,7 @@
 
 import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck, Zap } from "lucide-react";
 import { Glyph } from "@/components/glyph";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { trackEvent, type DownloadEventMeta } from "@/lib/analytics";
 import { formatBytes, formatDuration } from "@/lib/format";
@@ -13,7 +13,7 @@ import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
-import { DOWNLOAD_COOLDOWN_MS, smartlinkUrl } from "@/lib/monetization";
+import { smartlinkUrl } from "@/lib/monetization";
 
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -55,11 +55,7 @@ interface ResultPanelProps {
  *
  * The hand-off itself stays instant: the hidden same-origin iframe (or the
  * gesture-born anchor for an IP-bound CDN) starts at 0 ms, and the confirmation
- * line stays in flow. What the panel does now hold back is the NEXT click —
- * `DOWNLOAD_COOLDOWN_MS` disables the download buttons for ten seconds after a
- * hand-off and shows the countdown in that same line, with a labelled partner
- * button beside it. It never delays the file that is already moving, never
- * covers a control, and unlocks by itself.
+ * line stays in flow without disabling other formats.
  */
 interface DownloadStarted {
   attemptId: number;
@@ -105,40 +101,8 @@ export function ResultPanel({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
-  /** Seconds left on the post-hand-off hold; 0 means the buttons are live. */
-  const [cooldownRemaining, setCooldownRemaining] = useState(0);
-  const cooling = cooldownRemaining > 0;
-
   const platform = media.platform;
   const platformConfig = PLATFORMS[platform];
-
-  /**
-   * One tick per second while the hold is running, and nothing otherwise.
-   *
-   * The countdown is real elapsed time (each tick drops one second and the last
-   * one releases the buttons), so a throttled background tab can only make the
-   * window longer, never shorter — and there is no timeout to leak when the
-   * panel unmounts mid-count.
-   */
-  useEffect(() => {
-    if (!cooling) return;
-    const timer = window.setInterval(() => {
-      setCooldownRemaining((current) => (current <= 1 ? 0 : current - 1));
-    }, 1_000);
-    return () => window.clearInterval(timer);
-  }, [cooling]);
-
-  /**
-   * Hold the NEXT download for `DOWNLOAD_COOLDOWN_MS`.
-   *
-   * Called only after the hand-off has already been dispatched, so the file the
-   * visitor just asked for is never delayed — this is the window before the next
-   * click, the "next video" loop. The visitor can still read the confirmation,
-   * take the partner offer in the same block, or change the video.
-   */
-  function beginCooldown() {
-    setCooldownRemaining(Math.ceil(DOWNLOAD_COOLDOWN_MS / 1_000));
-  }
 
   /** Same-origin attachment URL for any https upstream (SSRF-checked server-side). */
   const proxyHref = (
@@ -293,7 +257,6 @@ export function ResultPanel({
    * 1. The file hand-off fires in THE SAME GESTURE (hidden iframe to the
    *    same-origin attachment stream) — Chrome's native download manager
    *    starts at ~0s. Downloads never wait for a timer again.
-   * 2. The panel becomes the 10-second post-download sponsor theater.
    *
    */
   function startDownload(
@@ -303,7 +266,6 @@ export function ResultPanel({
     fallbackUrl: string | null = null,
   ) {
     if (!href) return;
-    if (cooling) return;
     if (rejectKnownYouTubeInterstitial(rawUpstreamOf(href))) return;
     // Click intent, not completion: the browser owns the transfer once it
     // starts, so no client code can observe the last byte (see the privacy
@@ -332,11 +294,10 @@ export function ResultPanel({
       kind,
       fallbackUrl: fallbackUrl ?? rawUpstreamOf(href),
     });
-    beginCooldown();
     onNotify({
       kind: "success",
-      title: "Download started",
-      description: `${kind} is already moving in your Downloads tray.`,
+      title: "Download requested",
+      description: `${kind} was handed to your browser.`,
     });
   }
 
@@ -348,10 +309,10 @@ export function ResultPanel({
    * The synchronously-clicked anchor rides the REAL gesture into _blank:
    * the current lamptik.online tab NEVER navigates away, the CDN's own
    * `Content-Disposition: attachment` hands the file to Chrome's download
-   * manager, then the same 10-second theater runs in flow.
+   * manager.
    */
   function startDownloadDirect(kind: string, directUrl: string, meta: DownloadEventMeta) {
-    if (!directUrl || cooling) return;
+    if (!directUrl) return;
     if (rejectKnownYouTubeInterstitial(directUrl)) return;
     trackEvent("download_start", { platform, ...meta });
     const anchor = document.createElement("a");
@@ -371,7 +332,6 @@ export function ResultPanel({
       kind,
       fallbackUrl: directUrl,
     });
-    beginCooldown();
     onNotify({
       kind: "success",
       title: "Download requested",
@@ -450,19 +410,16 @@ export function ResultPanel({
       </div>
 
       {started ? (
-        /* One line of confirmation, in flow. The hand-off it reports already
-            happened at 0 ms; what follows it is the cooldown block below,
-            which holds the next click for ten seconds. */
+        /* A browser hand-off cannot confirm file completion. */
         <div
           role="status"
           aria-live="polite"
           className="order-2 mt-3 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 sm:order-3"
         >
           <div className="min-w-0">
-            <p className="text-sm font-semibold">✅ {started.kind} is in your Downloads tray</p>
+            <p className="text-sm font-semibold">{started.kind} requested</p>
             <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-3)]">
-              This file is unaffected — the timer below only spaces out the next
-              download.
+              Check your browser downloads for progress. If nothing appears, try another available format.
             </p>
           </div>
           <button
@@ -515,24 +472,7 @@ export function ResultPanel({
         </div>
       ) : null}
 
-      {cooling ? (
-        /* The next-download window, in flow above the buttons it holds. It
-           begins only after the file above was handed to the browser, so
-           nothing the visitor already pressed is waiting on it. */
-        <div
-          /* `timer` carries an implicit `aria-live="off"`: the number changes
-             every second, and a polite region would announce all ten ticks. */
-          role="timer"
-          className="order-4 mt-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 sm:order-5"
-        >
-          <p className="text-sm font-semibold tabular-nums">
-            ⏳ Your next download will be ready in {cooldownRemaining}s…
-          </p>
-          <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-3)]">
-            Check your browser’s downloads for progress. This timer only delays the next request.
-          </p>
-        </div>
-      ) : null}
+
 
       <div className="order-4 mt-3 grid gap-2 sm:order-5">
           {/* SnapTik-style stacked action buttons: full-width. Each button
@@ -543,7 +483,6 @@ export function ResultPanel({
               TikTok/IG/FB CDNs keep the forced-attachment proxy stream. */}
           <button
             type="button"
-            disabled={cooling}
             onClick={() =>
               youtubeDirectVideo
                 ? startDownloadDirect("Server 01", youtubeDirectVideo, videoMeta)
@@ -577,7 +516,6 @@ export function ResultPanel({
           {showServer02 ? (
             <button
               type="button"
-              disabled={cooling}
               onClick={() => startDownload("Server 02", server02Href, server02Meta, rawUpstreamOf(server02Href))}
               className="btn btn-secondary h-[52px] w-full gap-3 border-[color-mix(in_srgb,var(--ok)_35%,transparent)] bg-[color-mix(in_srgb,var(--ok)_12%,var(--field))] px-4 text-sm font-medium text-[var(--ok)] hover:border-[color-mix(in_srgb,var(--ok)_50%,transparent)]"
             >
@@ -603,7 +541,6 @@ export function ResultPanel({
           {mp3Url ? (
             <button
               type="button"
-              disabled={cooling}
               onClick={() =>
                 youtubeDirectAudio
                   ? startDownloadDirect(`${audioFormatLabel} audio`, youtubeDirectAudio, audioMeta)
@@ -637,7 +574,6 @@ export function ResultPanel({
           {encodedMp3Url ? (
             <button
               type="button"
-              disabled={cooling}
               onClick={() => startDownload("MP3 audio", encodedMp3Url, encodedMp3Meta, rawUpstreamOf(encodedMp3Url))}
               className="btn btn-ghost h-12 w-full gap-3 rounded-full border border-[var(--glass-border)] px-4 text-sm font-medium hover:border-[var(--glass-border-hover)]"
             >

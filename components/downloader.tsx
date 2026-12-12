@@ -640,15 +640,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   // showing the exact spot the visitor left — yanking the page down to the card
   // would read as a hijack.
   //
-  // This used to be one `setTimeout(420)` shot that measured the card once and
-  // gave up if it looked visible. Measured on a 390×844 phone it landed or not
-  // depending on what had finished loading: the thumbnail, the webfont, the
-  // ad slot swapping to its compact row and the reveal transform each moved the
-  // card after the measurement, and a single smooth scroll that the browser was
-  // still animating could be dropped outright (measured `scrollY: 0` with the
-  // panel starting 1023px down). So: scroll once, then re-assert the position a
-  // few times while the panel settles, and stop the moment the visitor touches
-  // the page — a scroll correction must never fight a real gesture.
+  // Reveal once, without repeatedly overriding the visitor’s scroll position.
   useEffect(() => {
     if (status !== "success" || !video) return;
     if (skipNextResultScrollRef.current) {
@@ -657,83 +649,30 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     }
     if (typeof window === "undefined") return;
 
-    /** Where the card should sit: this far below the sticky header. */
-    const HEADER_OFFSET = 112;
-    /** How far off the target is still "in place". */
-    const TOLERANCE = 8;
-    let cancelled = false;
-    let timer = 0;
-
-    const stop = () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-    // A wheel, a finger or a key means the visitor has taken over.
-    window.addEventListener("wheel", stop, { passive: true, once: true });
-    window.addEventListener("touchmove", stop, { passive: true, once: true });
-    window.addEventListener("keydown", stop, { once: true });
-
-    const targetTop = (): number | null => {
-      const node = resultRef.current;
-      if (!node) return null;
-      const rect = node.getBoundingClientRect();
-      return Math.max(0, Math.round(window.scrollY + rect.top - HEADER_OFFSET));
-    };
-
-    /**
-     * Keep the card at its place while the panel settles: up to four instant
-     * corrections over ~1.2s, only while it is still below the header line.
-     */
-    const settle = (round = 0) => {
-      if (cancelled) return;
-      const top = targetTop();
-      if (top !== null && Math.abs(window.scrollY - top) > TOLERANCE) {
-        window.scrollTo({ top, behavior: "instant" });
-      }
-      if (round < 4) timer = window.setTimeout(() => settle(round + 1), 300);
-    };
-
+    let frame = 0;
     let attempts = 0;
-    const start = () => {
-      if (cancelled) return;
-      const top = targetTop();
-      // The reveal mounts a frame or two after `status` flips, so a missing
-      // ref is "not laid out yet", not "nothing to do".
-      if (top === null) {
-        attempts += 1;
-        if (attempts < 6) timer = window.setTimeout(start, 80);
+    const stop = () => window.cancelAnimationFrame(frame);
+    const gestures = ["wheel", "pointerdown", "touchmove", "keydown"] as const;
+    const reveal = () => {
+      const card = resultRef.current;
+      if (!card) {
+        if (++attempts < 30) frame = window.requestAnimationFrame(reveal);
         return;
       }
-      if (Math.abs(window.scrollY - top) < TOLERANCE) return;
-
-      window.scrollTo({ top, behavior: reduceMotion ? "instant" : "smooth" });
-
-      // Verification pass. Measured in the packaged Chromium, a programmatic
-      // `behavior: "smooth"` scroll on this page is silently dropped —
-      // `scrollY` stayed 0 while `behavior: "instant"` moved it to 900 — and
-      // the page's CSS `scroll-behavior: smooth` means `"auto"` inherits the
-      // same fate. So the card gets an instant correction when the smooth one
-      // did not actually move the page.
-      timer = window.setTimeout(
-        () => {
-          if (cancelled) return;
-          const wanted = targetTop();
-          if (wanted !== null && Math.abs(window.scrollY - wanted) > TOLERANCE) {
-            window.scrollTo({ top: wanted, behavior: "instant" });
-          }
-          settle(1);
-        },
-        reduceMotion ? 0 : 420,
-      );
+      const top = card.getBoundingClientRect().top;
+      const header = document.querySelector("header")?.getBoundingClientRect().bottom ?? 96;
+      const offset = Math.max(0, header) + 12;
+      if (top >= offset && top + 240 <= window.innerHeight) return;
+      window.scrollTo({
+        top: Math.max(0, window.scrollY + top - offset),
+        behavior: reduceMotion ? "instant" : "smooth",
+      });
     };
-
-    timer = window.setTimeout(start, reduceMotion ? 0 : 380);
-
+    frame = window.requestAnimationFrame(reveal);
+    for (const event of gestures) window.addEventListener(event, stop, { passive: true });
     return () => {
       stop();
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchmove", stop);
-      window.removeEventListener("keydown", stop);
+      for (const event of gestures) window.removeEventListener(event, stop);
     };
   }, [status, video, reduceMotion]);
 
