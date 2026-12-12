@@ -146,6 +146,7 @@ export function VisualAdSlot({
     if (variant === "under-tool-desktop" && !desktop) return;
     const host = adHostRef.current;
     if (!host) return;
+    reported.current = false;
     setFilled(false);
 
     // Adsterra's loader is an invoke script: it reads `atOptions` from the
@@ -178,25 +179,70 @@ export function VisualAdSlot({
     // parses, so it can already be there when `load` fires.
     let observer: MutationObserver | null = null;
 
+    let resize: ResizeObserver | undefined;
+    let deadline: number | undefined;
+    let started = 0;
+    let outcome: "filled" | "timeout" | undefined;
+    let waitMs = 0;
+    let sent = false;
+
+    // A local rendering signal only. Never transmit publisher keys or URLs.
+    const report = () => {
+      if (!outcome || sent || readConsent() !== "granted") return;
+      sent = true;
+      trackEvent("ad_slot_result", {
+        zone_key: format, slot: variant, outcome, wait_ms: waitMs,
+      });
+    };
+    const settle = (result: "filled" | "timeout") => {
+      if (outcome) return;
+      outcome = result;
+      waitMs = Math.round(performance.now() - started);
+      window.clearTimeout(deadline);
+      report();
+    };
     const lookForCreative = () => {
-      const frameDoc = frame.contentDocument;
-      if (frameDoc?.querySelector("iframe, img, ins")) setFilled(true);
+      const doc = frame.contentDocument;
+      if (!doc) return;
+      const candidates = Array.from(doc.querySelectorAll("iframe, img, ins"));
+      const visible = candidates.some((node) => {
+        resize?.observe(node);
+        const box = node.getBoundingClientRect();
+        const style = doc.defaultView?.getComputedStyle(node);
+        return box.width >= 100 && box.height >= 50 &&
+          style?.visibility !== "hidden" && style?.opacity !== "0" &&
+          (node.tagName !== "IMG" || (node as HTMLImageElement).naturalWidth > 1);
+      });
+      setFilled(visible);
+      if (visible) settle("filled");
     };
 
     const onLoad = () => {
+      // Start after navigation so an offscreen lazy leaderboard cannot time out.
+      if (deadline === undefined) {
+        started = performance.now();
+        deadline = window.setTimeout(() => settle("timeout"), 10000);
+      }
       const frameDoc = frame.contentDocument;
       if (!frameDoc) return;
       observer?.disconnect();
+      resize?.disconnect();
+      if (window.ResizeObserver) resize = new ResizeObserver(lookForCreative);
       observer = new MutationObserver(lookForCreative);
-      observer.observe(frameDoc, { childList: true, subtree: true });
+      observer.observe(frameDoc, { childList: true, subtree: true, attributes: true });
+      frameDoc.addEventListener("load", lookForCreative, true);
       lookForCreative();
     };
-
+    window.addEventListener(CONSENT_EVENT, report);
     frame.addEventListener("load", onLoad);
     frame.src =
       format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
     return () => {
+      window.removeEventListener(CONSENT_EVENT, report);
+      window.clearTimeout(deadline);
+      resize?.disconnect();
+      frame.contentDocument?.removeEventListener("load", lookForCreative, true);
       frame.removeEventListener("load", onLoad);
       observer?.disconnect();
       // StrictMode's dev double-mount must not leave two creatives in one

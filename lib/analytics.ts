@@ -102,9 +102,9 @@ export interface DownloadEventMeta {
 /** The custom events this site sends, kept as a union so a typo is a build
  *  error instead of a stray row in GA4.
  *
- * `ad_slot_result` is emitted by `lib/ad-telemetry.ts` once per ad auction
- * (filled / blocked / timeout) with the zone key and the wait time, so a dead
- * zone is distinguishable from a slow one.
+ * ad_slot_result records a sized creative or a ten-second post-load timeout
+ * for consenting visitors. zone_key is a format alias, never a publisher key.
+ * Neither outcome establishes billable impressions or network fill.
  *
  * `web_vitals` is emitted by `components/web-vitals.tsx` once per pageview per
  * metric (LCP, CLS, INP) when the page is hidden — field numbers for the
