@@ -1247,7 +1247,9 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         tap audit is there to prove the download controls are reachable, and an
         ad link must never be counted as one of them. In flow on every page that
         mounts the downloader (home, platform, locale, sub-tool). */}
-    <VisualAdSlot variant="under-tool" className="mt-3" />
+    {status === "success" && video && media ? null : (
+      <VisualAdSlot variant="under-tool" className="mt-3" />
+    )}
 
     </>
   );
