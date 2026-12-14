@@ -1,3 +1,4 @@
+import type { ArchiveCredit } from "@/lib/archive-video";
 import { cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
 import { AppError } from "@/lib/errors";
 import { extractFacebook, type FacebookSource } from "@/lib/facebook";
@@ -22,6 +23,7 @@ export type { PlatformType };
  * and server-validated against the CDN allowlist before any bytes move.
  */
 export interface MediaPayload {
+  archive?: ArchiveCredit;
   id: string;
   platform: PlatformType;
   title: string;
@@ -246,6 +248,7 @@ export function assembleYouTubeMedia(
     audio: string | null;
     audioFormat?: "m4a" | "mp3" | null;
     audioEncoded?: string | null;
+    archive?: ArchiveCredit;
   },
 ): { media: MediaPayload; video: VideoInfo } {
   const primary = streams.video ?? streams.audio;
@@ -315,6 +318,7 @@ export function assembleYouTubeMedia(
   return {
     media: {
       ...base,
+      archive: streams.archive,
       audioFormat: streams.audio ? streams.audioFormat ?? null : null,
       audioMp3Encoded: encodedMp3,
     },

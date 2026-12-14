@@ -1,3 +1,4 @@
+import { archiveVideo, type ArchiveCredit } from "@/lib/archive-video";
 import ytdl from "@distube/ytdl-core";
 
 import { isPublicMediaUrl } from "@/lib/security";
@@ -49,6 +50,7 @@ process.env.YTDL_NO_DEBUG_FILE = process.env.YTDL_NO_DEBUG_FILE ?? "1";
  */
 
 export interface YouTubeStreams {
+  archive?: ArchiveCredit;
   /** Best progressive MP4 (1080p via mirrors, else 720p, else 360p). */
   video: string | null;
   /** Lower-bitrate MP4, when distinct from `video`. */
@@ -1710,7 +1712,7 @@ async function withBridgeAudio(
   /** The resolve's bridge extraction; null when no bridge is configured. */
   bridgeTask: Promise<TierHit> | null,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
-  if (hit.streams.audio || !bridgeTask) return hit;
+  if (hit.streams.archive || hit.streams.audio || !bridgeTask) return hit;
   const budget = Math.min(remainingMs, AUDIO_ENRICH_MAX_MS);
   if (budget < AUDIO_ENRICH_MIN_BUDGET_MS) return hit;
   try {
@@ -1906,6 +1908,7 @@ async function resolveYouTubeStreams(
   // Innertube spoofs → ytdl-core → yt-dlp bridge → Invidious. They race in
   // parallel, so a dead mirror can never delay the winner.
   const chains: Array<Promise<TierHit>> = [
+    traced("youtube:archive", archiveVideo(id)),
     ...(COBALT_APIS.length > 0
       ? [
           traced(
@@ -2126,7 +2129,8 @@ export async function startYouTubeResolution(
       duration: hit.duration > 0 ? hit.duration : await innertubeDuration(id).catch(() => 0),
       thumbnail: hit.thumbnail || `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
     };
-    rememberYouTubeStreams(id, meta, hit.streams);
+    // A fresh archive lookup rechecks the license and preserves attribution.
+    if (!hit.streams.archive) rememberYouTubeStreams(id, meta, hit.streams);
     return { state: "resolved", meta, streams: hit.streams, jobs: [] };
   } catch (error) {
     if (isDefinitiveVideoError(error)) throw error;

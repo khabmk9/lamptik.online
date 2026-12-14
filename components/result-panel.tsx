@@ -399,6 +399,16 @@ export function ResultPanel({
           rendition that is about to land in their tray, with the platform's
           ceiling stated instead of hidden. */}
       <div className="order-3 mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-relaxed text-[var(--text-3)] sm:order-4">
+        {media.archive ? (
+          <span className="min-w-0 break-words">
+            {media.archive.height}p MP4 · {media.author} ·{" "}
+            <a className="underline" href={`https://archive.org/details/youtube-${media.id}`} target="_blank" rel="noopener noreferrer">Internet Archive copy</a>
+            {" "}· Listed as{" "}
+            <a className="underline" href={`https://creativecommons.org/licenses/by/${media.archive.license}/`} target="_blank" rel="noopener noreferrer">CC BY {media.archive.license}</a>
+            . Credit the creator if you reuse this file.
+          </span>
+        ) : (
+          <>
         <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0 text-[var(--ok)]" />
         <span className="font-medium text-[var(--text-2)]">Verified stream</span>
         <span aria-hidden="true">·</span>
@@ -407,6 +417,8 @@ export function ResultPanel({
         <span>watermark-free</span>
         <span aria-hidden="true">·</span>
         <span>no re-encode</span>
+          </>
+        )}
       </div>
 
       {started ? (
