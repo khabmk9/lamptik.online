@@ -1098,7 +1098,7 @@ async function ytdlpAndroidResolve(
     // That ladder is AAC, which is the M4A the download route names it.
     streams: {
       video: hit.video,
-      videoSd: null,
+      videoSd: hit.videoSd ?? null,
       audio: hit.audio,
       audioFormat: hit.audio ? "m4a" : null,
       audioEncoded: hit.mp3,

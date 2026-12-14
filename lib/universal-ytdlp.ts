@@ -1,3 +1,4 @@
+import { DIRECT_MP4, directMedia } from "@/lib/direct-media";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
@@ -12,12 +13,11 @@ const execFileAsync = promisify(execFile);
  *
  *   yt-dlp --no-playlist --no-warnings
  *          --extractor-args "<platform flags>"
- *          -f "best[ext=mp4]/best" -j "<url>"
+ *          -f "best[ext=mp4][protocol=https]" -j "<url>"
  *
  * Platforms and their fixed server-side flags (mirrored in the optional
  * worker contract — the two must stay in sync):
- *   youtube    → youtube:player_client=android   (delegates to the existing
- *                lib/youtube-ytdlp.ts engine, which is already battle-tested)
+ *   youtube    → delegates to the dedicated YouTube engine
  *   tiktok     → tiktok:api_hostname=api16-normal-c-useast1a.tiktokv.com
  *                (the portable API host that datacenter IPs can still reach,
  *                 unlike the web-hostname tiers that are bot-walled)
@@ -80,7 +80,6 @@ function platformExtractorArgs(platform: UniversalPlatform): string[] {
   }
 }
 
-const FORMAT_FLAG = "best[ext=mp4]/best";
 
 /** yt-dlp `-j` record, narrowly typed — unknown fields are ignored. */
 interface YtdlpJson {
@@ -93,44 +92,6 @@ interface YtdlpJson {
   channel?: unknown;
   thumbnail?: unknown;
   formats?: unknown;
-}
-
-interface RawFormat {
-  url: string;
-  /** Total bitrate (kbps) — the ranking signal yt-dlp itself sorts by. */
-  bitrate: number;
-  ext: string;
-}
-
-/**
- * Flatten `formats` into progressive (video+audio) https MP4 candidates,
- * best-first — the same selection `best[ext=mp4]/best` performs, exposed so
- * a distinct SD rendition can ride along as Server 02. Manifest protocols
- * (m3u8/dash) are excluded: they are not single-file attachments.
- */
-function progressiveMp4Formats(data: YtdlpJson): RawFormat[] {
-  if (!Array.isArray(data.formats)) return [];
-  const candidates: RawFormat[] = [];
-  for (const entry of data.formats) {
-    if (!entry || typeof entry !== "object") continue;
-    const format = entry as Record<string, unknown>;
-    const url = httpsUrl(format.url);
-    if (!url || !isPublicMediaUrl(url)) continue;
-    if (typeof format.ext !== "string" || format.ext !== "mp4") continue;
-    if (typeof format.vcodec !== "string" || format.vcodec === "none") continue;
-    if (typeof format.acodec !== "string" || format.acodec === "none") continue;
-    const protocol = typeof format.protocol === "string" ? format.protocol : "https";
-    if (protocol !== "https" && protocol !== "http") continue;
-    const bitrate =
-      typeof format.tbr === "number"
-        ? format.tbr
-        : typeof format.bitrate === "number"
-          ? format.bitrate
-          : 0;
-    candidates.push({ url, bitrate, ext: format.ext });
-  }
-  candidates.sort((a, b) => b.bitrate - a.bitrate);
-  return candidates;
 }
 
 function sharedHitFields(data: YtdlpJson, fallbackId: string): Pick<UniversalHit, "id" | "title" | "author" | "duration" | "thumbnail"> {
@@ -204,18 +165,17 @@ async function binaryExtract(
   try {
     ({ stdout } = await execFileAsync(
       "yt-dlp",
-      ["--no-playlist", "--no-warnings", ...platformExtractorArgs(platform), "-f", FORMAT_FLAG, "-j", canonicalUrl],
+      ["--ignore-config", "--no-playlist", "--no-warnings", ...platformExtractorArgs(platform), "-f", DIRECT_MP4, "-j", "--", canonicalUrl],
       {
         timeout: BINARY_TIMEOUT_MS,
         maxBuffer: 8 * 1024 * 1024,
         windowsHide: true,
       },
     ));
-  } catch (error) {
+  } catch {
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "The local yt-dlp engine is unavailable on this runtime.",
-      error instanceof Error ? error.message.slice(0, 160) : undefined,
     );
   }
   // `yt-dlp -j` prints exactly one JSON object per entry; --no-playlist keeps
@@ -229,20 +189,8 @@ async function binaryExtract(
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp returned an unparseable payload.");
   }
 
-  // Prefer the format yt-dlp itself selected; otherwise synthesize the same
-  // pick from the format list. Both must clear the public-https SSRF gate.
-  const selected = httpsUrl(data.url);
-  const fused = selected && isPublicMediaUrl(selected) ? selected : null;
-  const candidates = progressiveMp4Formats(data);
-  const best = fused ?? candidates[0]?.url ?? null;
-  if (!best) throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp exposed no usable stream URL.");
-  // Server 02: the next DISTINCT rendition — one rung below the winner on
-  // the same sorted ladder (a duplicate of the winner yields no Server 02,
-  // so the Downloads tray never shows two identical files).
-  const top = candidates[0];
-  const videoSd =
-    top && top.url !== best ? top.url : (top && candidates[1] ? candidates[1].url : null);
-
+  const { video: best, videoSd } = directMedia({ ...data });
+  if (!best) throw new AppError("PROVIDER_UNAVAILABLE", "No direct MP4 available.");
   return {
     ...sharedHitFields(data, ""),
     video: best,

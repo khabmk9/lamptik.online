@@ -1,14 +1,6 @@
+import { DIRECT_MP4, directMedia } from "@/lib/direct-media";
 /**
- * yt-dlp stream extractor — the Android player client straight from the
- * source, for the environments that can actually run it.
- *
- *   yt-dlp --no-playlist --extractor-args "youtube:player_client=android"
- *          -f "best[ext=mp4]/best" -j <url>
- *
- * The Android client signature survives the web-client bot walls, and `-j`
- * answers title / author / duration / thumbnail with the picked format — a
- * real duration in one shot, so the result card can never show `0:00`.
- *
+ * Extract a direct video with audio. Keep mirror fallback on upstream refusals.
  * Two optional engines, tried in order:
  *  1. A yt-dlp HTTP endpoint (YTDLP_WORKER_URL / NEXT_PUBLIC_YTDLP_WORKER_URL
  *     / YTDLP_BRIDGE_URL). Vercel's serverless runtime carries no Python and
@@ -45,6 +37,7 @@ const execFileAsync = promisify(execFile);
 export interface YtdlpHit {
   /** Progressive MP4 (video+audio) direct stream URL. */
   video: string;
+  videoSd?: string | null;
   /**
    * Audio-only track when the engine can expose one without a second run.
    *
@@ -337,13 +330,9 @@ async function bridgeExtract(bridgeUrl: string, canonicalUrl: string): Promise<Y
 /* ------------------------------------------------------------------ */
 
 const YTDLP_ARGS = [
-  "--no-playlist",
-  "--no-warnings",
-  "--extractor-args",
-  "youtube:player_client=android",
-  "-f",
-  "best[ext=mp4]/best",
-  "-j",
+  "--ignore-config", "--no-playlist", "--no-warnings",
+  "--js-runtimes", "node:" + process.execPath,
+  "-f", DIRECT_MP4, "-j", "--",
 ] as const;
 
 const PROBE_TIMEOUT_MS = 4_000;
@@ -363,7 +352,7 @@ export async function binaryAvailable(): Promise<boolean> {
   if (binaryProbe && binaryProbe.expiresAt > now) return binaryProbe.available;
   let available = false;
   try {
-    await execFileAsync("yt-dlp", ["--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
+    await execFileAsync("yt-dlp", ["--ignore-config", "--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
     available = true;
   } catch {
     available = false; // not on PATH / blocked runtime — waterfall continues
@@ -382,11 +371,10 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
       maxBuffer: 4 * 1024 * 1024,
       windowsHide: true,
     }));
-  } catch (error) {
+  } catch {
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "The local yt-dlp engine is unavailable on this runtime.",
-      error instanceof Error ? error.message.slice(0, 160) : undefined,
     );
   }
   // `yt-dlp -j` prints exactly one JSON object per entry; --no-playlist keeps
@@ -400,17 +388,16 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp returned an unparseable payload.");
   }
 
-  const video = httpsUrl(data.url);
-  if (!video || !isPublicMediaUrl(video)) {
+  const { video, videoSd, audio } = directMedia(data);
+  if (!video) {
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp exposed no usable stream URL.");
   }
   const seconds = typeof data.duration === "number" ? data.duration : Number(data.duration);
 
   return {
     video,
-    // The local binary runs a single muxed-format extraction; an audio track
-    // would need another spawn, and an MP3 a third, so both stay unavailable.
-    audio: null,
+    videoSd,
+    audio,
     mp3: null,
     duration: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0,
     title: typeof data.title === "string" ? data.title.slice(0, 200) : "",
