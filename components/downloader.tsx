@@ -30,10 +30,9 @@ function usePrefersReducedMotion() {
 
 
 import { PlatformSwitcher } from "@/components/platform-switcher";
-import { isKnownLoaderInterstitialUrl } from "@/lib/youtube-stream-url";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ResultPanel } from "@/components/result-panel";
-import { clientMirrorStreams, clientOembedMeta } from "@/lib/youtube-client";
+import { clientMirrorStreams } from "@/lib/youtube-client";
 
 import { ToastStack, type ToastItem } from "@/components/toast";
 import { UrlField } from "@/components/url-field";
@@ -158,9 +157,7 @@ async function claimYouTubeJob(
 /* --------------------------------------------------------------------------
  *  Browser-direct rescue — the last resort when the server cannot resolve.
  *
- *  The visitor's residential IP is not on a datacenter blocklist, and the
- *  public Piped / Invidious APIs answer CORS `*`, so the same JSON extraction
- *  runs here and the resulting stream is exchanged for the standard payload
+ *  When a mirror allows browser requests, exchange a progressive file
  *  through /api/youtube/claim. There is no converter in this path: loader.to
  *  now demands authorized API access and answers an HTML ad card.
  * ------------------------------------------------------------------------ */
@@ -188,39 +185,37 @@ async function rescueYouTubeFromBrowser(args: {
   if (!videoId) return null;
 
   onNote("Resolving on your connection — trying public mirrors…");
-  // Metadata starts first but must never delay a dead-mirror verdict: await
-  // the stream, and only then (usually already settled) the title/thumbnail.
-  const metaPromise = clientOembedMeta(videoId);
-  const mirror = await Promise.race([
-    clientMirrorStreams(videoId),
-    new Promise<null>((resolve) => setTimeout(() => resolve(null), RESCUE_MIRROR_TIMEOUT_MS)),
-  ]);
-  if (!mirror) return null;
-  const meta = await metaPromise;
-
-  const metaFor = (): YouTubeJobMeta => ({
-    videoId,
-    title: mirror.title || meta.title || `YouTube video ${videoId}`,
-    author: mirror.author || meta.author || "YouTube",
-    duration: mirror.duration > 0 ? mirror.duration : meta.duration,
-    thumbnail: mirror.thumbnail ?? meta.thumbnail,
-  });
-
-  const mirrorVideo =
-    mirror.video && !isKnownLoaderInterstitialUrl(mirror.video) ? mirror.video : null;
-  const mirrorAudio =
-    mirror.audio && !isKnownLoaderInterstitialUrl(mirror.audio) ? mirror.audio : null;
-  if (!mirrorVideo) return null;
-
-  if (mirrorAudio) {
-    void claimYouTubeJob({ format: "mp3", downloadUrl: mirrorAudio }, metaFor(), signal)
-      .then(onMergeAudio)
-      .catch(() => undefined);
-  }
+  if (signal.aborted) return null;
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const timer = setTimeout(cancel, RESCUE_MIRROR_TIMEOUT_MS);
+  signal.addEventListener("abort", cancel, { once: true });
   try {
-    return await claimYouTubeJob({ format: "720", downloadUrl: mirrorVideo }, metaFor(), signal);
-  } catch {
+    for await (const mirror of clientMirrorStreams(videoId, controller.signal)) {
+      const meta = { videoId, title: mirror.title, author: mirror.author,
+        duration: mirror.duration, thumbnail: mirror.thumbnail };
+      for (const downloadUrl of [mirror.video, mirror.videoSd]) {
+        if (controller.signal.aborted) return null;
+        if (!downloadUrl) continue;
+        try {
+          const result = await claimYouTubeJob({
+            format: downloadUrl === mirror.video ? "720" : "360", downloadUrl,
+          }, meta, controller.signal);
+          if (mirror.audio && !signal.aborted) {
+            void claimYouTubeJob({ format: "mp3", downloadUrl: mirror.audio }, meta, signal)
+              .then(onMergeAudio).catch(() => undefined);
+          }
+          return result;
+        } catch {
+          // Try the next distinct file, then another mirror.
+        }
+      }
+    }
     return null;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", cancel);
+    controller.abort();
   }
 }
 
