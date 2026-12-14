@@ -17,7 +17,7 @@ import type { ToastItem } from "@/components/toast";
 import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { detectLink, extractLinkText, type DetectedLink } from "@/lib/detect";
-import { isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
+import { YOUTUBE_ID_RE, isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
 import { smartlinkUrl } from "@/lib/monetization";
 import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
@@ -138,6 +138,13 @@ export function UrlField({
   useEffect(() => {
     setIsHydrated(true);
   }, []);
+
+  const handoffUrl =
+    error && !busy && input === deferredInput && detected?.platform === "youtube" &&
+    detected.videoId && YOUTUBE_ID_RE.test(detected.videoId) &&
+    (errorCode === "PROVIDER_UNAVAILABLE" || errorCode === "UPSTREAM_ERROR")
+      ? "https://www.youtube.com/watch?v=" + detected.videoId
+      : null;
 
   // Apply programmatic value changes (sample link / reset) from the parent.
   useEffect(() => {
@@ -408,6 +415,42 @@ export function UrlField({
           </span>
         )}
       </div>
+
+      {handoffUrl ? (
+        <div className="mt-3 rounded-xl border border-[var(--glass-border)] p-3 text-sm">
+          <p className="font-medium">Try an installed downloader</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
+            For videos you have permission to save, paste this link into your download app.
+            Sharing sends only the video link. The app handles the download.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button type="button" className="btn btn-secondary min-h-10 px-3 text-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(handoffUrl);
+                  onNotify({ kind: "info", title: "Video link copied" });
+                } catch {
+                  onNotify({ kind: "error", title: "Copy the link from the input field." });
+                }
+              }}>
+              Copy video link
+            </button>
+            {isHydrated && typeof navigator.share === "function" ? (
+              <button type="button" className="btn btn-secondary min-h-10 px-3 text-sm"
+                onClick={async () => {
+                  try {
+                    await navigator.share({ url: handoffUrl });
+                  } catch (reason) {
+                    if (reason instanceof Error && reason.name === "AbortError") return;
+                    onNotify({ kind: "error", title: "Sharing unavailable. Try copying the link." });
+                  }
+                }}>
+                Share link
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
 
       {/* A provider-blocked YouTube video must never be a dead end: the ad
           gate stays intact, but the visitor can verify the link on the source
