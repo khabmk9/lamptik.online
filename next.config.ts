@@ -41,6 +41,7 @@ const nextConfig: NextConfig = {
    */
   async redirects() {
     return [
+      { source: "/youtube-video-downloader", destination: "/youtube-downloader", permanent: true },
       { source: "/tiktok-downloader", destination: "/", permanent: true },
       // The same keyword URL without the short form; both are used by
       // backlinks and neither should answer 404 when the home page is the

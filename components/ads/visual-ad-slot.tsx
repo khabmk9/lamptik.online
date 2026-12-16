@@ -32,10 +32,7 @@ import { notePartnerClick } from "@/lib/smartlink";
  *     carries `rel="sponsored nofollow noopener noreferrer"`;
  *   - the card never claims to be this site's download. A click opens the
  *     Adsterra Direct Smartlink in a new tab; no file exists behind it;
- *   - the whole frame is the anchor, so a tap anywhere on the "player"
- *     opens the partner page. The cooldown in `lib/smartlink.ts` never
- *     applies here: an explicit click on a labelled partner unit is not an
- *     automatic trigger.
+ *   - only the labelled sponsor link is clickable while the slot is empty.
  *
  * The loader is never mounted in our own document: `adHostRef` holds a frame
  * pointed at `/ad-frame`, and the loader runs in that page's document — never
@@ -177,6 +174,12 @@ export function VisualAdSlot({
     frame.style.width = "100%";
     frame.style.height = "100%";
     frame.style.background = "transparent";
+    // Hidden until a creative actually exists in it. An unfilled frame paints
+    // its own white document, which read as a broken white box on the dark
+    // page while the house card sat on top of it.
+    frame.style.opacity = "0";
+    frame.inert = true;
+    frame.style.transition = "opacity 180ms ease-out";
 
     // The box is "filled" only when a creative exists in the frame: until
     // then (or when an ad-blocker stops the loader) the house card is the
@@ -185,6 +188,8 @@ export function VisualAdSlot({
     let observer: MutationObserver | null = null;
 
     let resize: ResizeObserver | undefined;
+    let paint: number | undefined;
+    let observedDocument: Document | null = null;
     let deadline: number | undefined;
     let started = 0;
     let outcome: "filled" | "timeout" | undefined;
@@ -209,19 +214,36 @@ export function VisualAdSlot({
     const lookForCreative = () => {
       const doc = frame.contentDocument;
       if (!doc) return;
-      const candidates = Array.from(doc.querySelectorAll("iframe, img, ins"));
+      const candidates = Array.from(doc.querySelectorAll("iframe, img"));
       const visible = candidates.some((node) => {
         resize?.observe(node);
+        // Empty wrappers and blank child frames often survive a blocked loader.
+        if (node.tagName === "IFRAME") {
+          const child = node as HTMLIFrameElement;
+          const src = child.getAttribute("src")?.trim();
+          if ((!src || src === "about:blank") && !child.srcdoc &&
+              !child.contentDocument?.body?.childElementCount) return false;
+        }
         const box = node.getBoundingClientRect();
         const style = doc.defaultView?.getComputedStyle(node);
         return box.width >= 100 && box.height >= 50 &&
           style?.visibility !== "hidden" && style?.opacity !== "0" &&
           (node.tagName !== "IMG" || (node as HTMLImageElement).naturalWidth > 1);
       });
+      frame.style.opacity = visible ? "1" : "0";
+      frame.inert = !visible;
       setFilled(visible);
       if (visible) settle("filled");
     };
 
+    // Group ad DOM changes into at most one layout read per frame.
+    const scheduleCheck = () => {
+      if (paint !== undefined) return;
+      paint = window.requestAnimationFrame(() => {
+        paint = undefined;
+        lookForCreative();
+      });
+    };
     const onLoad = () => {
       // Start after navigation so an offscreen lazy leaderboard cannot time out.
       if (deadline === undefined) {
@@ -232,10 +254,12 @@ export function VisualAdSlot({
       if (!frameDoc) return;
       observer?.disconnect();
       resize?.disconnect();
-      if (window.ResizeObserver) resize = new ResizeObserver(lookForCreative);
-      observer = new MutationObserver(lookForCreative);
+      observedDocument?.removeEventListener("load", scheduleCheck, true);
+      observedDocument = frameDoc;
+      if (window.ResizeObserver) resize = new ResizeObserver(scheduleCheck);
+      observer = new MutationObserver(scheduleCheck);
       observer.observe(frameDoc, { childList: true, subtree: true, attributes: true });
-      frameDoc.addEventListener("load", lookForCreative, true);
+      frameDoc.addEventListener("load", scheduleCheck, true);
       lookForCreative();
     };
     window.addEventListener(CONSENT_EVENT, report);
@@ -250,7 +274,8 @@ export function VisualAdSlot({
       window.removeEventListener(CONSENT_EVENT, report);
       window.clearTimeout(deadline);
       resize?.disconnect();
-      frame.contentDocument?.removeEventListener("load", lookForCreative, true);
+      observedDocument?.removeEventListener("load", scheduleCheck, true);
+      if (paint !== undefined) window.cancelAnimationFrame(paint);
       frame.removeEventListener("load", onLoad);
       observer?.disconnect();
       // StrictMode's dev double-mount must not leave two creatives in one
@@ -390,10 +415,10 @@ export function VisualAdSlot({
           target="_blank"
           rel="sponsored nofollow noopener noreferrer"
           onClick={onPartnerClick}
-          className="group absolute left-1/2 top-1/2 z-20 inline-flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 max-w-full flex-wrap justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
+          className="group absolute left-1/2 top-1/2 z-20 inline-flex w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
         >
-          {format === "rectangle" && <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>}
-          <span className="text-sm font-semibold">Visit sponsor</span>
+          <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
+          <span className="text-sm font-semibold">View offer</span>
           <span className="sr-only"> (opens in a new tab)</span>
           <Glyph name="arrow-up-right" className="size-4" />
         </a>

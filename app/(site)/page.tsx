@@ -8,13 +8,11 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
-import { Marquee } from "@/components/marquee";
 import { PlatformGrid } from "@/components/platform-grid";
 import { Reveal } from "@/components/reveal";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { TaglineReveal } from "@/components/tagline-reveal";
 import {
   breadcrumbNode,
   faqPageNode,
@@ -29,16 +27,8 @@ import { TOOL_SEO } from "@/lib/content/tool-seo";
 import { GUIDE_LIST } from "@/lib/content/guides";
 import { LANDING_LANGUAGES, siteConfig, siteUrl } from "@/lib/site";
 
-/**
- * Brand first, keyword phrase intact: 51 chars, no truncation in a SERP.
- *
- * The brand query is the only query the site ranks for at all, so the
- * brand-led wording is the one that has to answer it.
- */
-const TITLE = "LAMP TIK — TikTok Video Downloader, No Watermark MP4";
-/** Social cards have room; keep the richer, benefit-led version there. */
-const SOCIAL_TITLE =
-  "TikTok Video Downloader Without Watermark — Direct MP4 & MP3 (Free, Fast)";
+const TITLE = "TikTok Video Downloader – Save MP4 or MP3 | LampTik";
+const SOCIAL_TITLE = TITLE;
 const DESCRIPTION =
   "Paste a public TikTok link to find available MP4 video and MP3 audio options. Try the full video address if a short link fails. No app required.";
 
@@ -66,34 +56,21 @@ export const metadata: Metadata = {
   },
 };
 
-const MARQUEE_ITEMS = [
-  "TikTok",
-  "Instagram Reels",
-  "Facebook HD",
-  "YouTube",
-  "Shorts",
-  "X / Twitter",
-  "MP4 downloads",
-  "MP3 audio",
-  "No watermark",
-  "No account",
-];
-
 const CAPABILITIES = [
   {
     index: "01",
-    title: "The file the platform serves",
-    body: "Not a screen recording, not a re-upload with a logo burned in. The resolver follows the share link to the original stream and hands that exact file to your browser's download manager.",
+    title: "Why does a TikTok short link fail?",
+    body: "A vm.tiktok.com or vt.tiktok.com link redirects to the post. If the redirect fails, open the link in your browser and copy the full tiktok.com/@creator/video/… address. Check that the post is still public.",
   },
   {
     index: "02",
-    title: "Video and audio, separated",
-    body: "Every result carries a video track and, where the platform published one, the original sound as its own MP3. Pick the file you actually need instead of downloading a bundle.",
+    title: "Should I choose MP4 or MP3?",
+    body: "Choose MP4 to keep the video and its sound. Choose MP3 for sound alone when the post offers an audio file. Renaming an MP4 to .mp3 does not convert it.",
   },
   {
     index: "03",
-    title: "Nothing kept on our side",
-    body: "No account, no history, no copy of your link. The resolve happens in front of you and the file goes straight from the platform's CDN to your device.",
+    title: "Where did my download go?",
+    body: "Check Downloads in your browser first. On iPhone, open Files and look in Downloads under iCloud Drive or On My iPhone. On Android, open Files and choose Downloads. A saved MP4 may take time to appear in Photos.",
   },
 ] as const;
 
@@ -113,7 +90,7 @@ export default function HomePage() {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
         url: siteUrl,
-        name: "LAMP TIK Video Downloader — TikTok, Instagram, Facebook & YouTube",
+        name: "TikTok Video Downloader – Save MP4 or MP3 | LampTik",
         description: DESCRIPTION,
         isPartOf: { "@id": SITE_ID },
         about: { "@id": ORG_ID },
@@ -133,17 +110,17 @@ export default function HomePage() {
         url: siteUrl,
         description: DESCRIPTION,
         features: [
-          "Download TikTok videos without a watermark",
+          "Check public TikTok links for available MP4 files",
           "MP4 downloads at the size TikTok serves (measured 576×1024)",
           "TikTok to MP3 — original sound audio",
           "Fast SD MP4 for slow connections",
           "Short link support (vt.tiktok.com, vm.tiktok.com)",
-          "No app, no login, no download logs",
+          "No app or account required",
         ],
       }),
       howToNode({
         id: `${siteUrl}/#howto`,
-        name: "How to download a TikTok video without a watermark",
+        name: "How to save a public TikTok video as MP4",
         description:
           "Three steps to check a public TikTok link and save available MP4 or MP3 files — no app, no sign-up.",
         steps: seo.steps,
@@ -163,8 +140,8 @@ export default function HomePage() {
   const facts: Array<[string, string]> = [
     ["Price", "Free"],
     ["Account", "Not required"],
-    ["Watermark", "Never"],
-    ["Download logs", "None kept"],
+    ["Video", "MP4"],
+    ["Audio", "When available"],
   ];
 
   return (
@@ -180,8 +157,8 @@ export default function HomePage() {
               full-width on phones. Everything here paints immediately — the
               entrance motion starts below the fold, where it cannot delay the
               largest contentful paint. */}
-          <section className="relative pb-8 pt-6 sm:pb-14 sm:pt-12 lg:pt-16">
-            <div className="shell grid items-start gap-8 lg:grid-cols-12 lg:gap-10">
+          <section className="relative pb-8 pt-3 sm:pb-14 sm:pt-6 lg:pt-16">
+            <div className="shell grid items-start gap-4 sm:gap-8 lg:grid-cols-12 lg:gap-10">
               <div className="min-w-0 lg:col-span-5">
                 {/* Mobile fold: the breadcrumb costs ~20px above the CTA and
                     the sticky header already carries the navigation, so it is
@@ -192,12 +169,12 @@ export default function HomePage() {
                   />
                 </div>
 
-                <p className="eyebrow hidden sm:mt-6 sm:inline-flex">
+                <p className="eyebrow hidden lg:mt-6 lg:inline-flex">
                   <span aria-hidden="true" className="eyebrow-dot" />
-                  Free · No account · No watermark
+                  Free · No app or account required
                 </p>
 
-                <h1 className="display-1 mt-2 max-sm:!text-3xl text-[var(--text)] sm:mt-6">
+                <h1 className="display-1 mt-2 max-sm:!text-3xl sm:max-lg:!text-4xl text-[var(--text)] sm:mt-6">
                   TikTok video downloader
                   <span className="text-gradient mt-1 block">
                     MP4 or MP3.
@@ -205,12 +182,11 @@ export default function HomePage() {
                 </h1>
 
                 <p className="body-3 mt-4 max-w-[680px] text-[var(--text-2)] sm:mt-6">
-                  Paste a public TikTok link. Choose MP4 for video or MP3 for
-                  audio when available. If a vt.tiktok.com or vm.tiktok.com link
-                  fails, open the video and copy its full address.
+                  Paste a public TikTok link to save a video or its sound.
+                  LampTik runs in your browser. No sign-up required.
                 </p>
 
-                <div className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-3 sm:flex">
+                <div className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">
                   <Link
                     href="#tool"
                     className="btn btn-primary group h-12 gap-2 px-6 text-base"
@@ -235,7 +211,7 @@ export default function HomePage() {
                     tapping them and getting nothing, because they are facts
                     about the file, not controls. Plain text with an icon
                     removes the affordance instead of faking a target. */}
-                <ul className="mt-7 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:flex text-[var(--text-3)]">
+                <ul className="mt-7 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs lg:flex text-[var(--text-3)]">
                   {[
                     { label: "TikTok's own file", Icon: MonitorPlay },
                     { label: "H.264 compatible", Icon: ShieldCheck },
@@ -262,7 +238,14 @@ export default function HomePage() {
                     href="/facebook-video-downloader"
                     className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
                   >
-                    Facebook video, HD
+                    Facebook video downloader
+                    <Glyph name="arrow-up-right" className="size-3" />
+                  </Link>
+                  <Link
+                    href="/instagram-reels-downloader"
+                    className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
+                  >
+                    Instagram Reels downloader
                     <Glyph name="arrow-up-right" className="size-3" />
                   </Link>
                   <Link
@@ -322,56 +305,19 @@ export default function HomePage() {
             </div>
           </section>
 
-          <Marquee items={MARQUEE_ITEMS} />
-
-          {/* The one large-type moment on the page: the offer in a sentence,
-              lighting up word by word as it crosses the reading line. */}
-          <section className="section-pad">
-            <div className="shell">
-              <p className="eyebrow">
-                <span aria-hidden="true" className="eyebrow-dot" />
-                What this is
-              </p>
-              <TaglineReveal
-                className="mt-6 max-w-[16ch] sm:max-w-[22ch] lg:max-w-[26ch]"
-                text="Save the file the platform actually serves, not a re-encoded copy with somebody else's logo on it."
-              />
-              <Reveal className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <p className="body-6 max-w-lg">
-                  One paste resolves the link, picks the stream the platform published,
-                  and hands it to your browser. No install, no sign-up, no queue.
-                </p>
-                <Link
-                  href="#tool"
-                  className="group inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-[var(--text)]"
-                >
-                  <span className="underline-sweep">Paste a link</span>
-                  <span
-                    aria-hidden="true"
-                    className="grid size-8 place-items-center rounded-full border border-[var(--glass-border)] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1"
-                  >
-                    <ArrowRight className="size-3.5" />
-                  </span>
-                </Link>
-              </Reveal>
-            </div>
-          </section>
-
-          {/* The argument, in three beats. Numbers are labels, not claims. */}
           <section className="section-pad border-t border-[var(--line)]">
             <div className="shell">
               <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)] lg:gap-16">
                 <Reveal>
                   <p className="eyebrow">
                     <span aria-hidden="true" className="eyebrow-dot" />
-                    Why this one
+                    TikTok help
                   </p>
                   <h2 className="heading-3 mt-5 max-w-sm">
-                    A downloader that behaves like a utility.
+                    How do I save a TikTok video?
                   </h2>
                   <p className="body-6 mt-4 max-w-sm">
-                    No dashboard, no upsell after the resolve, no second file you did
-                    not ask for. Three things have to be true, and they are.
+                    In TikTok, tap Share, then Copy link. Paste the link into LampTik and choose an available file. Save only posts you have permission to use. Any watermark already in the source file may remain.
                   </p>
                 </Reveal>
 
