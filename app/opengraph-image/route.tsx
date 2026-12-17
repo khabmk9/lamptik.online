@@ -1,17 +1,15 @@
 import { ImageResponse } from "next/og";
 
-import { siteConfig } from "@/lib/site";
+export const dynamic = "force-static";
 
-export const alt = `${siteConfig.name} — download TikTok videos without a watermark`;
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
 /**
  * Generated OG image in the obsidian-glass aesthetic — cyan/violet light
  * mesh, a lit gradient tile, and one high-contrast claim. No stock template,
  * no external assets.
  */
-export default function OpengraphImage() {
+export function GET() {
   return new ImageResponse(
     (
       <div
@@ -87,7 +85,7 @@ export default function OpengraphImage() {
               alignSelf: "flex-start",
             }}
           >
-            FREE · NO APP · NO WATERMARK
+            FREE · NO APP · NO ACCOUNT
           </div>
           <div
             style={{
@@ -100,7 +98,7 @@ export default function OpengraphImage() {
             }}
           >
             <span>TikTok videos.</span>
-            <span style={{ color: "#67E8F9" }}>Without the watermark.</span>
+            <span style={{ color: "#67E8F9" }}>Save video or audio.</span>
           </div>
         </div>
 
@@ -122,7 +120,7 @@ export default function OpengraphImage() {
                 backgroundColor: "rgba(255,255,255,0.04)",
               }}
             >
-              HD MP4
+              MP4
             </span>
             <span
               style={{

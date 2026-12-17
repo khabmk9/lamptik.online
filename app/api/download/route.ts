@@ -15,15 +15,8 @@ import {
 } from "@/lib/tiktok/allowlist";
 
 /**
- * Edge download proxy.
- *
- * Why Edge: the Node serverless path buffers the body for payload validation
- * and is subject to Vercel's 4.5 MB buffered-response limit, which is exactly
- * why an 8 MB clip crawled and 100 MB+ videos died mid-stream. Edge functions
- * start at the user's nearest PoP with no cold start, and a *streamed*
- * response has no 4.5 MB cap (Vercel allows streaming for up to 300s once the
- * response has started within 25s). The body is piped chunk-by-chunk with
- * native backpressure — memory stays flat at any file size.
+ * Node streams on the self-hosted Next server retain Content-Length.
+ * Each pull reads at most one upstream chunk. Never use arrayBuffer here.
  *
  * Safety: every hop must stay a public https host (private/loopback targets
  * are rejected — SSRF), the upstream payload is validated (content type,
@@ -33,8 +26,8 @@ import {
  * - An invalid input, rate limit, upstream 4xx/5xx, or a sniffed HTML/JSON
  *   error document NEVER answers the download navigation with HTML or JSON:
  *   Chrome saves any 2xx response of a download navigation as a file — a 302
- *   to our own `/?dl=…` page was literally saved as `download.html`. Every
- *   failure is therefore a bodyless 422 (Chrome reports a failed download,
+ *   to our own `/?dl=…` page was literally saved as `download.html`. Invalid ranges receive 416. Other
+ *   failures use a bodyless 422 (Chrome reports a failed download,
  *   nothing is saved).
  * - A 302 hand-off to the CDN happens ONLY after the target hop is probed
  *   and verified to serve a real media content type — never to an HTML page.
@@ -43,7 +36,7 @@ import {
  *   retried once with a fresh stream instead of failing the visitor.
  */
 
-export const runtime = "edge";
+export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -321,7 +314,8 @@ interface TransferStarted {
 
 function countTransferStarted(event: TransferStarted): void {
   try {
-    console.log(`[download] stream-start ${JSON.stringify(event)}`);
+    const name = event.delivery === "proxy" ? "stream-start" : "handoff";
+    console.log(`[download] ${name} ${JSON.stringify(event)}`);
   } catch {
     // A counter must never be able to fail a download.
   }
@@ -356,6 +350,11 @@ function countOnFirstChunk(
         const { value, done } = await reader.read();
         if (finished) return;
         if (done) {
+          if (event.bytes != null && bytes !== event.bytes) {
+            record("error");
+            controller.error(new Error("Incomplete media response"));
+            return;
+          }
           record("end");
           controller.close();
           return;
@@ -645,6 +644,26 @@ interface ParsedRequest {
   range: string | null;
 }
 
+function unsatisfied(contentRange: string | null = null): Response {
+  const headers = new Headers({ "Cache-Control": "no-store", "X-Robots-Tag": "noindex" });
+  if (contentRange && /^bytes \*\/\d+$/i.test(contentRange)) headers.set("Content-Range", contentRange);
+  return new Response(null, { status: 416, headers });
+}
+
+function matchesRange(range: string, response: Response): boolean {
+  const request = /^bytes=(\d*)-(\d*)$/i.exec(range);
+  const actual = /^bytes (\d+)-(\d+)\/(\d+|\*)$/i.exec(response.headers.get("content-range") ?? "");
+  if (!request || !actual) return false;
+  const start = Number(actual[1]), end = Number(actual[2]);
+  const total = actual[3] === "*" ? null : Number(actual[3]);
+  if (![start, end, end - start + 1].every(Number.isSafeInteger) || start > end ||
+      (total !== null && (!Number.isSafeInteger(total) || end >= total))) return false;
+  const length = response.headers.get("content-length");
+  if (length !== null && Number(length) !== end - start + 1) return false;
+  if (!request[1]) return total !== null && start === Math.max(0, total - Number(request[2])) && end === total - 1;
+  return start === Number(request[1]) && (!request[2] || end <= Number(request[2]));
+}
+
 function parseRequest(request: NextRequest): ParsedRequest | AppError {
   const params = request.nextUrl.searchParams;
   const kind = params.get("kind");
@@ -734,16 +753,11 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
       abort.signal,
     ));
 
-    // Some signed CDN URLs reject `Range` outright (403/416) while serving a
-    // plain GET fine — retry once without the Range header before giving up.
-    if (range && (upstream.status === 403 || upstream.status === 416)) {
+    // Never turn a rejected resume into a second full download.
+    if (upstream.status === 416) {
+      const cr = upstream.headers.get("content-range");
       await upstream.body?.cancel().catch(() => undefined);
-      const plainHeaders = upstreamHeadersFor(platform, upstreamUrl);
-      ({ response: upstream, url: upstreamFinalUrl } = await fetchAllowedMedia(
-        upstreamUrl,
-        plainHeaders,
-        abort.signal,
-      ));
+      return unsatisfied(cr);
     }
   } catch {
     // Network refusal / timeout toward THIS hop: keep the visitor moving.
@@ -764,6 +778,11 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   const upstreamType = upstream.headers.get("content-type") ?? "";
   const contentLength = toByteCount(upstream.headers.get("content-length"));
   const isPartial = upstream.status === 206;
+  if (isPartial && (!matchesRange(range ?? "bytes=0-", upstream) ||
+      !["", "identity"].includes(upstream.headers.get("content-encoding") ?? ""))) {
+    await upstream.body.cancel().catch(() => undefined);
+    return failDownload();
+  }
 
   // Guard #1: an error document or HLS playlist is never attached as a file,
   // no matter what the URL extension says — and handing the visitor's browser
@@ -814,7 +833,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     return handOffToCdn(withDownloadName(upstreamUrl, filenameFor(request, kind, upstreamType)));
   }
 
-  // Too big to finish inside the runtime's 300s streaming window: hand the
+  // Above the configured relay budget: hand the
   // transfer to the visitor's browser instead of truncating it. Only after a
   // ranged probe proves the final hop serves real media (Loader.to's dead
   // conversion jobs answer text/html to any IP — a blind redirect used to
@@ -882,7 +901,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   }
   if (length !== null) headers.set("Content-Length", length);
 
-  if (contentRange) headers.set("Content-Range", contentRange);
+  if (isPartial && contentRange) headers.set("Content-Range", contentRange);
 
   return new Response(
     countOnFirstChunk(stream, {
@@ -908,6 +927,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
  *    every IP — that spells `download.html` — so it ends as a bodyless 422.
  */
 async function recoverFromFailure(request: NextRequest, args: AttemptArgs, allowHeal: boolean): Promise<Response> {
+  if (request.signal.aborted || args.range) return failDownload();
   if (allowHeal && args.platform === "tiktok") {
     const healed = await freshTikTokStreams(request);
     const freshUrl = args.kind === "video" ? healed.video : healed.audio;
@@ -932,6 +952,13 @@ export async function GET(request: NextRequest) {
 
   const parsed = parseRequest(request);
   if (parsed instanceof AppError) return failDownload();
+
+  if (parsed.range !== null) {
+    const parts = /^bytes=(\d*)-(\d*)$/i.exec(parsed.range);
+    if (!parts || !parts.slice(1).map(Number).every(Number.isSafeInteger) ||
+        (!parts[1] && !Number(parts[2])) ||
+        (parts[1] && parts[2] && Number(parts[1]) > Number(parts[2]))) return unsatisfied();
+  }
 
   // A download navigation must never receive an HTML/JSON 500 page (Chrome
   // would save it). Any unexpected throw collapses to the bodyless failure

@@ -1,6 +1,6 @@
 import { consentSignals, gtagCommand } from "@/lib/gtag";
 
-const CONSENT_KEY = "lamptik-consent";
+const CONSENT_KEY = "lamptik-consent-v2";
 
 /**
  * Fired on window whenever the visitor changes their decision. Ad loaders
@@ -21,6 +21,7 @@ export const CONSENT_EVENT = "lamptik:consent";
  */
 export function ConsentModeScript() {
   const code = [
+    "try{if(localStorage.getItem('lamptik-ad-choice-v2')==='granted')document.documentElement.dataset.displayAds='on'}catch(e){}",
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
     "gtag('consent','default',{",
@@ -32,8 +33,8 @@ export function ConsentModeScript() {
     // loads, otherwise every later page view would start denied again.
     "try{if(localStorage.getItem(" + JSON.stringify(CONSENT_KEY) + ")==='granted'){",
     "gtag('consent','update',{",
-    "ad_storage:'granted',ad_user_data:'granted',",
-    "ad_personalization:'granted',analytics_storage:'granted'",
+    "ad_storage:'denied',ad_user_data:'denied',",
+    "ad_personalization:'denied',analytics_storage:'granted'",
     "});}}catch(e){}",
   ].join("");
 
@@ -51,12 +52,22 @@ export function readConsent(): ConsentDecision | null {
   }
 }
 
-export function writeConsent(decision: ConsentDecision): void {
+export const AD_KEY = "lamptik-ad-choice-v2";
+
+export function allowAds(): boolean {
+  try { return localStorage.getItem(AD_KEY) === "granted"; }
+  catch { return false; }
+}
+
+export function writeConsent(decision: ConsentDecision, ads: ConsentDecision): void {
   try {
+    localStorage.setItem(AD_KEY, ads);
     localStorage.setItem(CONSENT_KEY, decision);
+    if (decision === "denied") localStorage.removeItem("lamptik-visit-day");
   } catch {
     // Storage blocked: decision applies to this page view only.
   }
+  document.documentElement.dataset.displayAds = allowAds() ? "on" : "off";
   pushConsent(decision);
   try {
     window.dispatchEvent(new CustomEvent<ConsentDecision>(CONSENT_EVENT, { detail: decision }));
@@ -70,5 +81,5 @@ export function writeConsent(decision: ConsentDecision): void {
  * shape gtag.js reads: `gtag('consent','update',{…})`.
  */
 export function pushConsent(decision: ConsentDecision): void {
-  gtagCommand("consent", "update", consentSignals(decision === "granted"));
+  gtagCommand("consent", "update", { ...consentSignals(false), analytics_storage: decision });
 }

@@ -221,38 +221,8 @@ async function rescueYouTubeFromBrowser(args: {
   }
 }
 
-const STEPS = [
-
-  "Resolving the share link",
-  "Extracting the clean stream",
-  "Verifying HD CDN nodes",
-] as const;
-
-const YT_STEPS = [
-  "Resolving high-speed stream",
-  "Trying HD mirrors (1080p / 720p / audio)",
-  "Preparing instant download buttons",
-] as const;
-
-/**
- * Live resolve timeline. The three stages are revealed by real elapsed time
- * (the timer is a measurement, not decoration) so the user always sees
- * forward motion and a truthful duration — no frozen button, no mystery
- * spinner, no fake percentage.
- */
-function LoadingConsole({
-  elapsedMs,
-  platform,
-  copy,
-}: {
-  elapsedMs: number;
-  platform: Platform;
-  copy: DownloaderCopy;
-}) {
-  const activeIndex = elapsedMs < 1_200 ? 0 : elapsedMs < 3_200 ? 1 : 2;
-  const isYouTube = platform === "youtube";
-  const steps = isYouTube ? YT_STEPS : STEPS;
-
+/** Report elapsed time only. Providers do not expose stage completion. */
+function LoadingConsole({ elapsedMs, copy }: { elapsedMs: number; copy: DownloaderCopy }) {
   return (
     <div
       role="status"
@@ -274,64 +244,16 @@ function LoadingConsole({
           </span>
           <span className="truncate text-sm font-medium">{copy.analyzing}</span>
         </div>
-        <span className="micro shrink-0 tabular-nums text-[var(--text-3)]">
+        <span aria-hidden="true" className="micro shrink-0 tabular-nums text-[var(--text-3)]">
           {(elapsedMs / 1000).toFixed(1)}s
         </span>
       </div>
 
-      <ol className="mt-4 space-y-2">
-        {steps.map((label, index) => {
-          const done = index < activeIndex;
-          const active = index === activeIndex;
-          return (
-            <li key={label} className="flex items-center gap-2.5">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "grid size-[18px] shrink-0 place-items-center rounded-full border transition-colors duration-300",
-                  done
-                    ? "border-[var(--ok)]/60 bg-[var(--ok-soft)] text-[var(--ok)]"
-                    : active
-                      ? "border-[var(--accent)]/70 bg-[var(--accent-soft)] text-[var(--accent-text)]"
-                      : "border-[var(--line)] text-[var(--text-3)]",
-                )}
-              >
-                {done ? (
-                  <Glyph name="check" className="size-2.5" strokeWidth={3.5} />
-                ) : active ? (
-                  <Loader2 className="size-2.5 animate-spin" />
-                ) : (
-                  <span className="size-1 rounded-full bg-current opacity-50" />
-                )}
-              </span>
-              <span
-                className={cn(
-                  "truncate text-sm transition-colors duration-300",
-                  done
-                    ? "text-[var(--text-2)]"
-                    : active
-                      ? "text-[var(--text)]"
-                      : "text-[var(--text-3)]",
-                )}
-              >
-                {label}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="mt-4 space-y-2" aria-hidden="true">
-        <div className="skeleton h-2.5 w-[74%]" />
-        <div className="skeleton h-2.5 w-[46%]" />
-      </div>
-
-      {/* Stage A monetization — the sponsored 300×250 lives IN FLOW inside
-          the resolve console: the visitor watches an ad exactly while the
-          CDN link is being prepared. Clickable, never an overlay, and it
-          unmounts with the console the moment the resolve finishes. */}
-      <div className="mt-4">
-      </div>
+      {elapsedMs >= 6000 && (
+        <p className="mt-3 text-sm text-[var(--text-2)]">
+          Still waiting for the source. No need to submit again.
+        </p>
+      )}
     </div>
   );
 }
@@ -1220,7 +1142,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         <>
           {isLoading ? (
             <div key="loading" className="overflow-hidden">
-              <LoadingConsole elapsedMs={elapsedMs} platform={platform} copy={t} />
+              <LoadingConsole elapsedMs={elapsedMs} copy={t} />
               {backupNote ? (
                 <p
                   role="status"

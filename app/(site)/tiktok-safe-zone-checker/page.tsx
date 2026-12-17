@@ -34,6 +34,7 @@ export default function TiktokSafeZoneCheckerPage() {
   return (
     <CreatorToolPage tool={tool}>
       <SafeZoneChecker />
+      <p className="mt-4 text-sm text-[var(--text-2)]">Test the longest subtitle on your phone. If the last word sits behind a button, move the line inward and preview it again before posting.</p>
     </CreatorToolPage>
   );
 }

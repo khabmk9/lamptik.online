@@ -29,16 +29,24 @@ export function CreatorBench() {
   useEffect(() => {
     if (!file) return;
     const video = document.createElement("video");
+    const unsupported = "This browser cannot read the video details. The file may still work. On iPhone open Photos and swipe up, or try a compatible player on your device.";
+    const mp4 = file.type === "video/mp4" || /\.mp4$/i.test(file.name);
+    if (mp4 && !video.canPlayType("video/mp4")) {
+      inspect(unsupported);
+      return;
+    }
     const url = URL.createObjectURL(file);
+    const timer = window.setTimeout(() => inspect(unsupported), 10000);
     video.preload = "metadata";
     video.onloadedmetadata = () => {
-      if (!video.videoWidth || !Number.isFinite(video.duration)) return inspect("Choose a video your browser can play.");
+      window.clearTimeout(timer);
+      if (!video.videoWidth || !Number.isFinite(video.duration)) return inspect(unsupported);
       inspect([video.videoWidth + " × " + video.videoHeight, number(video.duration) + " s", number(file.size / 1e6) + " MB"].join(" · "));
       completed(3);
     };
-    video.onerror = () => inspect("Unsupported file. Try a playable MP4 or WebM.");
+    video.onerror = () => { window.clearTimeout(timer); inspect(unsupported); };
     video.src = url;
-    return () => { video.onloadedmetadata = video.onerror = null; video.removeAttribute("src"); URL.revokeObjectURL(url); };
+    return () => { window.clearTimeout(timer); video.onloadedmetadata = video.onerror = null; video.removeAttribute("src"); URL.revokeObjectURL(url); };
   }, [file]);
   const n = (key: string) => Number(values[key]);
   const fields = [

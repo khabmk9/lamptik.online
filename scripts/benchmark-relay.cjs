@@ -1,0 +1,129 @@
+const http=require("node:http"), crypto=require("node:crypto"), assert=require("node:assert/strict");
+const {getGlobalDispatcher,setGlobalDispatcher,Agent}=require("undici");
+const {once}=require("node:events");
+const {setTimeout:delay}=require("node:timers/promises");
+const originPort=3497, port=3498;
+const local="http://127.0.0.1:"+originPort;
+const host="https://fixture.example.org";
+const relay="http://127.0.0.1:"+port+"/api/download?platform=youtube&kind=video&u=";
+const block=Buffer.alloc(65536);
+for(let i=0;i<block.length;i++)block[i]=(i*7+(i>>8))%251;
+block.write("ftypisom",4);
+function expected(size,offset=0){
+  const h=crypto.createHash("sha256");
+  for(let n=0;n<size;){
+    const start=(offset+n)%block.length;
+    const len=Math.min(size-n,block.length-start);
+    h.update(block.subarray(start,start+len));n+=len;
+  }
+  return h.digest("hex");
+}
+let aborted=false,hits=0;
+async function serve(req,res){
+  hits++;
+  const [path,mode]=req.url.slice(1).split("/");
+  const size=Number(path);
+  let from=0,to=size-1;
+  const match=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+  if(match){
+    from=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+    to=match[1]&&match[2]?Math.min(to,Number(match[2])):to;
+    if(from>to){res.writeHead(416,{"Content-Range":"bytes */"+size}).end();return}
+    res.statusCode=206;
+    res.setHeader("Content-Range","bytes "+from+"-"+to+"/"+size);
+  }
+  res.setHeader("Content-Type","video/mp4");
+  if(mode!=="unknown")res.setHeader("Content-Length",to-from+1);
+  res.on("close",()=>{if(mode==="slow"&&!res.writableFinished)aborted=true});
+  for(let i=from;i<=to&&!res.destroyed;){
+    const start=i%block.length,len=Math.min(to+1-i,block.length-start);
+    const ready=res.write(block.subarray(start,start+len));i+=len;
+    if(!ready)await new Promise(resolve=>{
+      function done(){res.off("drain",done);res.off("close",done);resolve()}
+      res.once("drain",done);res.once("close",done);
+    });
+    if(mode==="slow")await delay(10);
+  }
+  if(!res.destroyed)res.end();
+}
+async function measure(label,url,range,deadline=30000){
+  const begin=performance.now(),base=process.memoryUsage.rss();
+  let peak=base,first=null,received=0,status=0,cr=null,length=null,type=null;
+  const timer=setInterval(()=>peak=Math.max(peak,process.memoryUsage.rss()),10);
+  const hash=crypto.createHash("sha256");
+  let error=null;
+  try{
+    const signal=AbortSignal.timeout(deadline);
+    const opts={headers:range?{Range:range}:{},signal,redirect:"manual"};
+    let r=await fetch(url,opts);
+    for(let hop=0;label==="archive" && hop<3 && r.status>=300 && r.status<400;hop++){
+      const next=new URL(r.headers.get("location"),r.url);
+      assert(next.protocol==="https:" && !next.port && !next.username && !next.password &&
+        (next.hostname==="archive.org"||next.hostname.endsWith(".archive.org")));
+      await r.body?.cancel(); r=await fetch(next,opts);
+    }
+    status=r.status;cr=r.headers.get("content-range");length=r.headers.get("content-length");type=r.headers.get("content-type");
+    if(r.body)for await(const chunk of r.body){
+      if(first===null)first=Math.round(performance.now()-begin);
+      hash.update(chunk);received+=chunk.length;
+      if(label==="cancel")break;
+    }
+  }catch(e){error=e.name==="TimeoutError"?(received?"body timeout":"first byte timeout"):e.name}
+  clearInterval(timer);
+  const ms=Math.round(performance.now()-begin);
+  const result={label,status,type,length,cr,received,first,ms,MBps:+(received/1000/Math.max(ms,1)).toFixed(2),peakMiB:Math.round(peak/1048576),deltaMiB:Math.round((peak-base)/1048576),sha:hash.digest("hex"),error};
+  console.log("BENCH",JSON.stringify(result));return result;
+}
+async function run(){
+  const fixture=http.createServer(serve);fixture.listen(originPort,"127.0.0.1");await once(fixture,"listening");
+  const app=require("next")({dev:false,hostname:"127.0.0.1",port});await app.prepare();
+  const server=http.createServer(app.getRequestHandler());server.listen(port,"127.0.0.1");await once(server,"listening");
+  const old=getGlobalDispatcher(),agent=new Agent({connections:3});
+  // Process-local transport substitution, never change the app URL guards.
+  setGlobalDispatcher({dispatch(opts,handler){
+    if(String(opts.origin)===host)return agent.dispatch({...opts,origin:local},handler);
+    if(![local,"http://127.0.0.1:"+port].includes(String(opts.origin)) && !process.argv.includes("--archive"))throw Error("unexpected origin");
+    return old.dispatch(opts,handler);
+  }});
+  const target=s=>relay+encodeURIComponent(host+"/"+s);
+  try{
+    for(const mb of [1,5,10,25,50,100]){
+      const size=mb*1000000,digest=expected(size);
+      for(const [label,url] of [["origin",local+"/"+size],["relay",target(size)]]){
+        const row=await measure(label+mb,url);
+        assert.equal(row.status,200);assert.equal(row.length,String(size));assert.equal(row.received,size);assert.equal(row.sha,digest);
+      }
+    }
+    const unknown=await measure("unknown",target("1000000/unknown"));
+    assert.equal(unknown.sha,expected(1000000));assert.equal(unknown.length,null);
+    for(const [range,start,size] of [["bytes=13-4108",13,4096],["bytes=-17",999983,17],["bytes=999995-",999995,5]]){
+      const row=await measure("range",target(1000000),range);
+      assert.equal(row.status,206);assert.equal(row.length,String(size));assert.equal(row.cr,"bytes "+start+"-"+(start+size-1)+"/1000000");assert.equal(row.sha,expected(size,start));
+    }
+    const before=hits,invalid=await measure("outside",target(1000000),"bytes=1000000-");
+    const attempts=hits-before;
+    for(const bad of ["bytes=20-1","bytes=-0","bytes=0-1,3-4","bytes=-"]){
+      const invalid=await measure("malformed",target(1000000),bad);
+      assert.equal(invalid.status,416);assert.equal(invalid.received,0);
+    }
+    assert.equal(hits-before,1);
+    await measure("cancel",target("100000000/slow"));
+    await delay(800);console.log("CANCEL",aborted,"OUTSIDE attempts",attempts);
+    const parallel=await Promise.all([1,2].map(i=>measure("pair"+i,target(5000000))));
+    for(const row of parallel)assert.equal(row.sha,expected(5000000));
+    if(process.argv.includes("--archive")){
+      const sample="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
+      const source=await measure("mdn",sample);
+      const proxied=await measure("mdnRelay",relay+encodeURIComponent(sample));
+      assert(source.status===200 && source.type==="video/mp4" && source.received>5120 && !source.error && !proxied.error && source.sha===proxied.sha);
+      console.log("MDN verified");
+
+      const u="https://archive.org/download/youtube-aqz-KE-bpKQ/aqz-KE-bpKQ.mp4";
+      const direct=await measure("archive",u,"bytes=0-999999",45000);
+      const via=await measure("archiveRelay",relay+encodeURIComponent(u),"bytes=0-999999",45000);
+      assert.equal(direct.received,1000000);assert.equal(via.sha,direct.sha);assert.equal(via.cr,direct.cr);
+    }
+    assert.equal(invalid.status,416);assert.equal(invalid.cr,"bytes */1000000");assert.equal(attempts,1);assert(aborted);
+  }finally{setGlobalDispatcher(old);server.close();fixture.close();await agent.destroy();await app.close()}
+}
+run().then(()=>process.exit(0),e=>{console.log("FAIL",e.name,e.code,e.stack.split("\n").find(l=>l.includes("benchmark-relay")));process.exit(1)});

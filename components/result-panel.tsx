@@ -701,8 +701,8 @@ export function ResultPanel({
       >
         <ShieldCheck className="mt-px size-3.5 shrink-0 text-[var(--ok)]" />
         <span>
-          Saves straight to your browser&apos;s Downloads — nothing is stored on our
-          servers and nothing is kept on this device by the site.
+          Check your browser’s Downloads for progress. On iPhone, open Files → Browse → Downloads.
+          On Android, open Files → Downloads. On Windows, press Ctrl+J.
         </span>
       </p>
 

@@ -105,19 +105,8 @@ export default function PrivacyPage() {
                   LampTik tools are free and require no account. We process links to find files.
                   Transfer diagnostics include the platform, response status, timing and byte counts.
                   After a result appears you can opt in to saving its link and file addresses
-                  in this tab for reload recovery. Uncheck it or start another download to clear it. Our own advertising is
-                  labelled Adsterra: one inline 300×250 banner in a reserved
-                  frame, a Social Bar strip and rate-limited partner links.
-                  The links are ordinary anchors, the banner runs in its own
-                  frame, and Adsterra only receives data through those three
-                  surfaces, under its own policy; this site writes no
-                  advertising cookie of its own. Google Analytics 4 and Ahrefs load on every visit;
-                  pressing Accept also starts a Google Tag Manager container,
-                  which carries Clarity and can carry advertising tags. All of
-                  them are listed below.
-                  Google Analytics 4 counts page views under your consent
-                  choice, cookieless until you accept, and is never told which
-                  links you download.
+                  in this tab for reload recovery. Uncheck it or start another download to clear it.
+                  Analytics and third-party ads are optional. Use Privacy settings in the footer to change either choice.
                 </p>
               </section>
 
@@ -177,91 +166,18 @@ export default function PrivacyPage() {
                   Advertising and cookies
                 </h2>
                 <p className="mt-2">
-                  Advertising on this site comes from Adsterra, a third-party
-                  advertising network, in three labelled places: one inline
-                  300×250 banner inside its reserved frame, the Social Bar
-                  strip at the bottom of the viewport, and sponsor cards
-                  (&ldquo;Sponsored · Ad&rdquo;). Sponsor links open only when selected. A started download is handed to the browser
-                  immediately; the next one unlocks after a ten-second countdown
-                  shown in the result panel.
+                  Adsterra display banners and the Social Bar only load with advertising permission.
+                  These services may use cookies and receive device and network information.
+                  Labelled sponsored links are separate and open the partner’s site only when selected.
+                  Its own privacy policy then applies.
                 </p>
-                <ul className="mt-3 space-y-2.5">
-                  <li className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span>
-                      <strong className="text-[var(--text)]">Two ad scripts, both Adsterra.</strong>{" "}
-                      The 300×250 loader is requested inside a same-origin
-                      frame in each reserved box after first paint — under the
-                      tool and in a guide&apos;s opening section — plus, at
-                      desktop widths, a 728×90 leaderboard below the tool
-                      from its own zone; none of them can shift the layout or
-                      cover the tool, and blocking one leaves the sponsor card
-                      in its place. The Social Bar script is in the document
-                      head, so it is requested on every visit and does not
-                      wait for an Accept. It paints its own fixed strip (351×150
-                      at the top of a 390px phone), so the header holds its
-                      content below it, and the privacy bar still lifts itself
-                      above a strip a network paints on the bottom edge, so the
-                      two never overlap; while it runs, the site&apos;s own
-                      bottom partner bar is not mounted. Their creatives run in their own cross-origin
-                      frames, and only those frames and a partner page you
-                      open send anything to Adsterra, which may set its own
-                      cookie or identifier there under its own policy; this
-                      site writes none and cannot read it. No service worker
-                      is served or registered. Your Accept choice does not
-                      change the banner or the partner links: it sets Google
-                      Consent Mode to granted for analytics and advertising
-                      storage on the Google tags, and Decline keeps it denied,
-                      so Google Analytics 4 runs cookieless. It is also the
-                      switch for Clarity, whose container does not load until
-                      you press Accept. The Social Bar is not gated by it: that
-                      script is in the document head and loads on every visit.
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span>
-                      <strong className="text-[var(--text)]">What loads without a choice.</strong>{" "}
-                      The GA4 tag loads two measurement IDs and Ahrefs counts
-                      page views; before an Accept, GA4 runs cookieless.
-                      Accepting also starts a Google Tag Manager container
-                      (GTM-PF5KDMW4), which is where the Clarity tag lives. GTM
-                      is a tag manager: the tags it fires are configured in
-                      Google&apos;s dashboard, not in this codebase, and it can
-                      carry advertising or remarketing tags, so accepting can
-                      start those too.
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span>
-                      <strong className="text-[var(--text)]">A sponsor click opens a partner page.</strong>{" "}
-                      Selecting a labelled sponsor link opens the offer in a new tab on
-                      Adsterra&apos;s own domain, which
-                      is a different site: it may set its own cookies or
-                      identifiers, under its own privacy policy. We neither see
-                      nor receive that data, and no file exists behind it.
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
-                    <span>
-                      <strong className="text-[var(--text)]">You can decline it entirely.</strong>{" "}
-                      The downloader is fully functional whether or not you
-                      open a sponsor card, and blocking third-party cookies in
-                      your browser does not affect a download. You can opt out
-                      of interest-based advertising at{" "}
-                      <a
-                        href="https://www.aboutads.info/choices/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[var(--accent-text)] underline underline-offset-4"
-                      >
-                        aboutads.info
-                      </a>
-                      .
-                    </span>
-                  </li>                </ul>
+                <p className="mt-3">
+                  Analytics permission enables Google Analytics and Ahrefs. Google Tag Manager, which can
+                  load Clarity or advertising tags, requires both permissions. Google advertising storage
+                  remains disabled. You can decline optional services without losing any tools.
+                  Withdrawing permission reloads this page to stop running scripts. Clear prior cookies
+                  through your browser settings.
+                </p>
               </section>
 
               <section>
@@ -286,17 +202,9 @@ export default function PrivacyPage() {
                   <li className="flex gap-3">
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
-                      <strong className="text-[var(--text)]">Advertising cookies: none written by this site.</strong>{" "}
-                      The banner is a cross-origin frame and the sponsor
-                      cards are ordinary links; Adsterra may set its own cookie
-                      or identifier only inside that frame or after you follow
-                      one to its page, under its own policy; this site writes
-                      no advertising cookie and cannot read Adsterra&apos;s.
-                      Cookies only enter the picture there, and that
-                      page&apos;s own policy governs them from then on. The Google Tag Manager
-                      container can also run advertising or remarketing tags,
-                      configured in Google&apos;s dashboard; those would write
-                      their own cookies under Google&apos;s policies.
+                      <strong className="text-[var(--text)]">Advertising cookies.</strong>{" "}
+                      With permission, Adsterra scripts can load in the page or a banner frame.
+                      A sponsor site can set its own cookies when you follow a link.
                     </span>
                   </li>
                   <li className="flex gap-3">
@@ -304,19 +212,8 @@ export default function PrivacyPage() {
                     <span>
                       <strong className="text-[var(--text)]">Analytics cookies.</strong>{" "}
                       Google Analytics 4 may set the <code className="text-[var(--text)]">_ga</code>{" "}
-                      cookie once you press Accept, so a returning visit is not
-                      counted as a new person. Until then it runs in Google
-                      Consent Mode with storage denied: no cookie is set and the
-                      hit carries no identifier that could tie it to a returning
-                      device. Declining keeps that cookieless mode permanently.
-                      Microsoft Clarity arrives through our Google Tag Manager
-                      container, which does not load before an Accept, and from
-                      then on sets the{" "}
-                      <code className="text-[var(--text)]">_clck</code> and{" "}
-                      <code className="text-[var(--text)]">_clsk</code> cookies.
-                      There is no fingerprinting and no tracking
-                      pixel beyond these tags; the sponsor cards themselves are
-                      links.
+                      cookie after analytics permission. Third-party tags may set their own cookies
+                      if activated. Declining both options prevents these scripts from loading.
                     </span>
                   </li>
                 </ul>

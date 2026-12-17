@@ -1,7 +1,7 @@
 const fs=require('fs'),ts=require('typescript'),assert=require('node:assert/strict');
 const transpile=s=>ts.transpileModule(s,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText;
 const c=fs.readFileSync('components/downloader.tsx','utf8');
-const src=c.slice(c.indexOf("async function claimYouTubeJob"),c.indexOf("const STEPS ="));
+const src=c.slice(c.indexOf("async function claimYouTubeJob"),c.indexOf("function LoadingConsole"));
 const mod={},guard={};
 new Function("exports",transpile(fs.readFileSync("lib/youtube-stream-url.ts","utf8")))(guard);
 new Function("exports","require",transpile(fs.readFileSync("lib/youtube-client.ts","utf8")))(mod,()=>guard);

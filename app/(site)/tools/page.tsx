@@ -117,7 +117,7 @@ export default function ToolsPage() {
                 <span className="text-gradient mt-1 block">Sorted by what you need.</span>
               </h1>
               <p className="pretty mt-4 max-w-xl text-base leading-relaxed text-[var(--text-2)]">
-                <Link className="underline" href="#studio">Open the free creator tools</Link> to plan a video, or browse the downloaders by platform.
+                <Link className="underline" href="#studio">Open the free creator tools</Link> to check an export. For example, a 60-second video at 8 Mbps plus 128 kbps audio is about 60.96 MB before container overhead.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2">

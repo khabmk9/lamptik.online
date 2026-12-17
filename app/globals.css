@@ -1468,3 +1468,11 @@ html[data-consent="1"] .consent-bar { display: none; }
     animation-duration: 60s;
   }
 }
+
+/* No third-party creative is mounted before consent. Keep the optional
+   sponsor link compact until a display frame is actually eligible. */
+html:not([data-display-ads="on"]) .ad-reserve[data-ad-slot] {
+  aspect-ratio: auto;
+  min-height: 0;
+  height: 4rem;
+}

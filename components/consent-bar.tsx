@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
-  readConsent,
+  AD_KEY, allowAds, CONSENT_EVENT, readConsent,
   writeConsent,
   type ConsentDecision,
 } from "@/components/consent-mode";
@@ -39,8 +39,27 @@ export function ConsentBar() {
   /** Pixels to lift the bar by, so it never sits under a bottom ad strip. */
   const [lift, setLift] = useState(0);
 
+  const [custom, setCustom] = useState(false);
+  const [analytics, setAnalytics] = useState(false);
+  const [ads, setAds] = useState(false);
   useEffect(() => {
     if (readConsent()) setHidden(true);
+    function show() {
+      document.documentElement.removeAttribute("data-consent");
+      setHidden(false);
+      setAnalytics(readConsent() === "granted");
+      setAds(allowAds());
+      setCustom(true);
+    }
+    function sync(e: StorageEvent) {
+      if (e.key === null || e.key === AD_KEY || e.key === "lamptik-consent-v2") location.reload();
+    }
+    window.addEventListener("lamptik:settings", show);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener("lamptik:settings", show);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   /**
@@ -90,8 +109,11 @@ export function ConsentBar() {
     };
   }, []);
 
-  function decide(decision: ConsentDecision) {
-    writeConsent(decision);
+  function decide(decision: ConsentDecision, adChoice: ConsentDecision = decision) {
+    const revoke = (readConsent() === "granted" && decision === "denied") ||
+      (allowAds() && adChoice === "denied");
+    writeConsent(decision, adChoice);
+    if (revoke) location.reload();
     try {
       document.documentElement.setAttribute("data-consent", "1");
     } catch {
@@ -108,7 +130,7 @@ export function ConsentBar() {
         // Runs during HTML parsing, before the panel below is painted.
         dangerouslySetInnerHTML={{
           __html:
-            'try{if(localStorage.getItem("lamptik-consent"))document.documentElement.setAttribute("data-consent","1")}catch(e){}',
+            'try{if(localStorage.getItem("lamptik-consent-v2"))document.documentElement.setAttribute("data-consent","1")}catch(e){}',
         }}
       />
       <div
@@ -120,47 +142,57 @@ export function ConsentBar() {
         }
       >
         <div className="panel p-2.5 sm:p-3.5">
-          {/* Phones get one line so the bar stays short enough to clear the
-              Download CTA on a 600px-tall viewport. */}
-          <p className="text-xs leading-relaxed text-[var(--text-2)] sm:hidden">
-            Ads: Adsterra links.{" "}
-            <Link
-              href="/privacy"
-              className="text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-2"
-            >
-              Policy
-            </Link>
+          <p className="text-xs leading-relaxed text-[var(--text-2)]">
+            Allow optional analytics and Adsterra ads? Tools work either way.{" "}
+            <Link href="/privacy" className="underline">Privacy</Link>
           </p>
-          <p className="hidden text-sm leading-relaxed text-[var(--text-2)] sm:block">
-            <span className="micro mr-1.5 text-xs text-[var(--text-3)]">Privacy</span>
-            Selecting a labelled sponsor link opens an offer in a new tab. Accept to allow
-            analytics cookies; decline keeps the site cookieless. Stored on this
-            device.{" "}
-            <Link
-              href="/privacy"
-              className="text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-2"
-            >
-              Policy
-            </Link>
-          </p>
+          {custom && (
+            <div className="flex flex-wrap gap-x-4 text-sm">
+              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={analytics} onChange={e=>setAnalytics(e.target.checked)} /> Analytics</label>
+              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={ads} onChange={e=>setAds(e.target.checked)} /> Adsterra ads</label>
+            </div>
+          )}
           <div className="mt-2 flex gap-2">
             <button
               type="button"
               onClick={() => decide("granted")}
-              className="btn btn-primary h-7 flex-1 px-3 text-xs font-semibold sm:h-8 sm:text-sm"
+              className="btn btn-secondary min-h-10 flex-1 px-3 text-xs font-semibold sm:h-8 sm:text-sm"
             >
-              Accept
+              Accept all
             </button>
             <button
               type="button"
               onClick={() => decide("denied")}
-              className="btn btn-ghost h-7 flex-1 px-3 text-xs sm:h-8 sm:text-sm"
+              className="btn btn-secondary min-h-10 flex-1 px-3 text-xs sm:h-8 sm:text-sm"
             >
               Decline
+            </button>
+            <button type="button" className="btn btn-ghost min-h-10 px-2 text-xs" onClick={() => custom ? decide(analytics ? "granted" : "denied", ads ? "granted" : "denied") : setCustom(true)}>
+              {custom ? "Save choices" : "Manage"}
             </button>
           </div>
         </div>
       </div>
     </>
   );
+}
+
+export function PrivacySettings() {
+  return <button type="button" className="min-h-10 underline" onClick={()=>window.dispatchEvent(new Event("lamptik:settings"))}>Privacy settings</button>;
+}
+
+export function OptionalService({ purpose, children }: {
+  purpose: "analytics" | "ads" | "both"; children: React.ReactNode;
+}) {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    function check() {
+      const analytics = readConsent() === "granted";
+      setEnabled(purpose === "analytics" ? analytics : purpose === "ads" ? allowAds() : analytics && allowAds());
+    }
+    check();
+    window.addEventListener(CONSENT_EVENT, check);
+    return () => window.removeEventListener(CONSENT_EVENT, check);
+  }, [purpose]);
+  return enabled ? <>{children}</> : null;
 }

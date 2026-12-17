@@ -1,3 +1,4 @@
+import { siteUrl } from "@/lib/site";
 import type { Metadata } from "next";
 
 import { NotFoundView } from "@/components/not-found-view";
@@ -15,6 +16,7 @@ import { RootDocument } from "@/components/root-document";
  * found".
  */
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Page not found",
   robots: { index: false, follow: true },
 };

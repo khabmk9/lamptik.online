@@ -227,6 +227,8 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               <div className="min-w-0 lg:col-span-7">
                 <Downloader platform={platform} />
                 <CreatorToolkitBar className="mt-3" />
+                {platform === "facebook" && <p className="mt-3 text-sm text-[var(--text-2)]">For a live broadcast, wait for the replay. Copy the public video link from Share once the replay plays from the beginning.</p>}
+                {platform === "instagram" && <p className="mt-3 text-sm text-[var(--text-2)]">Copy the link from the Reel itself. A profile link or a carousel of photos does not identify a single video.</p>}
               </div>
             </div>
 

@@ -63,7 +63,13 @@ export function GET(request: Request) {
 </head>
 <body>
 <script type="text/javascript">atOptions = ${atOptions};</script>
-<script type="text/javascript" data-cfasync="false" src=${JSON.stringify(unit.loader)}></script>
+<script>
+try {
+  if (window.parent !== window && localStorage.getItem("lamptik-ad-choice-v2") === "granted") {
+    document.write('<script data-cfasync="false" src=' + JSON.stringify(${JSON.stringify(unit.loader)}) + '><' + '/script>');
+  }
+} catch {}
+</script>
 </body>
 </html>`;
 

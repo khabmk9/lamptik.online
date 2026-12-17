@@ -51,7 +51,7 @@ export interface DownloaderCopy {
 
 /** English defaults — the platform pages pass no locale and get exactly what they had. */
 export const ENGLISH_DOWNLOADER_COPY: DownloaderCopy = {
-  placeholder: "Paste a TikTok, Instagram, Facebook or YouTube link",
+  placeholder: "Paste video link",
   inputLabel: "Video link",
   paste: "Paste",
   pasteHint: "Paste video link from clipboard",

@@ -41,6 +41,22 @@ let configured = false;
 /** Guards against two effects queueing the same idle config before either runs. */
 let scheduled = false;
 
+export function safeLanding(href: string) {
+  const url = new URL(href);
+  const safe = new URL(/^(?:\/[a-z0-9-]+)*\/?$/i.test(url.pathname) ? url.pathname : "/", url.origin);
+  const allowed = {
+    utm_source: /^(youtube|instagram|facebook|tiktok)$/,
+    utm_medium: /^organic_social$/,
+    utm_campaign: /^creator_workflows$/,
+    utm_content: /^(day(0[1-9]|[1-8][0-9]|90)|long(0[1-9]|1[0-2]))$/,
+  };
+  for (const [field, rule] of Object.entries(allowed)) {
+    const values = url.searchParams.getAll(field);
+    if (values.length === 1 && rule.test(values[0])) safe.searchParams.set(field, values[0]);
+  }
+  return safe.href;
+}
+
 export function GoogleAnalytics() {
   useEffect(() => {
     if (!gaMeasurementIds.length || configured || scheduled) return;
@@ -56,7 +72,7 @@ export function GoogleAnalytics() {
       configured = true;
       gtag("js", new Date());
       for (const id of gaMeasurementIds) gtag("config", id, {
-        page_location: location.origin + location.pathname,
+        page_location: safeLanding(location.href),
         page_referrer: document.referrer ? new URL(document.referrer).origin : "",
       });
     });

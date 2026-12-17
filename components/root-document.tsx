@@ -1,5 +1,5 @@
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
-import { ConsentBar } from "@/components/consent-bar";
+import { ConsentBar, OptionalService } from "@/components/consent-bar";
 import { ConsentModeScript } from "@/components/consent-mode";
 import { GoogleAnalytics } from "@/components/google-analytics";
 import { GoogleTagManager } from "@/components/google-tag-manager";
@@ -96,16 +96,9 @@ export function RootDocument({
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         {/* Consent Mode v2 defaults must run before any Google script. */}
         <ConsentModeScript />
-        {/* Google Tag Manager (GTM-PF5KDMW4), after the consent defaults and
-            gated on an Accept: the container is where Clarity's tag lives. */}
-        <GoogleTagManager />
-        {/* Ahrefs Web Analytics: cookieless page counts, verified by the
-            data-key attribute on this tag. Loaded once per document. */}
-        <AhrefsAnalytics />
-        {/* Adsterra Social Bar (zone 31823106): one script tag in the head,
-            parsed with the document, so it mounts on load instead of waiting
-            for hydration or an Accept; `async` keeps the parser free. */}
-        <SocialBarAd />
+        <OptionalService purpose="both"><GoogleTagManager /></OptionalService>
+        <OptionalService purpose="analytics"><AhrefsAnalytics /></OptionalService>
+        <OptionalService purpose="ads"><SocialBarAd /></OptionalService>
       </head>
       <body className="min-h-dvh">
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
@@ -116,17 +109,7 @@ export function RootDocument({
         {/* The Social Bar is one script tag in the head, above. */}
         <AdOverlayGuard />
         {children}
-        {/* The one ad script on the page runs in a frame `VisualAdSlot` creates
-            inside its reserved 300×250 box after paint — never here, never at
-            document level. The legacy Monetag MultiTag (105 KB) and its Web
-            Push worker are gone: they competed with first paint and froze the
-            UI on mobile while a creative hung. The Social Bar tag in the
-            head, above, is the only third-party script this document loads. */}
-        {/* One Google tag for the whole site, configured for both GA4
-            destinations (G-TLNZNDJD4J and G-8YQHV877RV). Rendered here so it
-            exists exactly once per document, after the Consent Mode defaults
-            in <head>. */}
-        <GoogleAnalytics />
+        <OptionalService purpose="analytics"><GoogleAnalytics /></OptionalService>
         {/* Field LCP / CLS / INP per pageview, flushed on page hide into the
             same GA4 events as everything else (see components/web-vitals.tsx).
             Rendered here so both root layouts report exactly once. */}

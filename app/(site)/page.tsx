@@ -157,8 +157,8 @@ export default function HomePage() {
               full-width on phones. Everything here paints immediately — the
               entrance motion starts below the fold, where it cannot delay the
               largest contentful paint. */}
-          <section className="relative pb-8 pt-3 sm:pb-14 sm:pt-6 lg:pt-16">
-            <div className="shell grid items-start gap-4 sm:gap-8 lg:grid-cols-12 lg:gap-10">
+          <section className="relative pb-8 pt-2 sm:pb-14 sm:pt-5 lg:pt-9">
+            <div className="shell grid items-start gap-1 sm:gap-5 lg:grid-cols-12 lg:gap-10">
               <div className="min-w-0 lg:col-span-5">
                 {/* Mobile fold: the breadcrumb costs ~20px above the CTA and
                     the sticky header already carries the navigation, so it is
@@ -174,16 +174,12 @@ export default function HomePage() {
                   Free · No app or account required
                 </p>
 
-                <h1 className="display-1 mt-2 max-sm:!text-3xl sm:max-lg:!text-4xl text-[var(--text)] sm:mt-6">
-                  TikTok video downloader
-                  <span className="text-gradient mt-1 block">
-                    MP4 or MP3.
-                  </span>
+                <h1 className="display-1 mt-1 max-sm:!text-2xl sm:max-lg:!text-4xl lg:!text-5xl text-[var(--text)] sm:mt-4">
+                  TikTok <span className="text-gradient">video downloader</span>
                 </h1>
 
-                <p className="body-3 mt-4 max-w-[680px] text-[var(--text-2)] sm:mt-6">
-                  Paste a public TikTok link to save a video or its sound.
-                  LampTik runs in your browser. No sign-up required.
+                <p className="mt-1 text-sm text-[var(--text-2)] sm:mt-4 sm:text-base">
+                  Paste a public link for MP4 or MP3.
                 </p>
 
                 <div className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">

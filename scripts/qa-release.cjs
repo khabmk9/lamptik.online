@@ -1,0 +1,23 @@
+const fs=require("node:fs"),path=require("node:path"),{spawnSync}=require("node:child_process");
+const out=path.resolve(process.env.QA_DIR||".scratch/qa-release");
+fs.mkdirSync(out,{recursive:true});
+function run(exe,args,env={}){
+  const result=spawnSync(exe,args,{stdio:"inherit",env:{...process.env,...env},timeout:900000});
+  if(result.status!==0)throw Error("Check failed: "+path.basename(args[0])+" "+(result.error?.code||result.status));
+}
+const node=process.execPath,python=process.env.QA_PYTHON||(process.platform==="win32"?"python":"python3");
+const npm=process.env.npm_execpath;
+const key=path.join(out,"localhost.key"),cert=path.join(out,"localhost.crt");
+const env={QA_TLS_KEY:key,QA_TLS_CERT:cert,NODE_PATH:path.join(out,"node_modules"),PLAYWRIGHT_BROWSERS_PATH:path.join(out,"browsers")};
+if(!npm)throw Error("Run via npm run qa:release");
+if(!process.argv.includes("--reuse")){
+  run(node,[npm,"install","--prefix",out,"--no-audit","--no-fund","--ignore-scripts","playwright@1.66.0"]);
+  run(node,[path.join(env.NODE_PATH,"playwright/cli.js"),"install","chromium","firefox","webkit"],env);
+}
+run(process.env.QA_OPENSSL||"openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=localhost","-keyout",key,"-out",cert,"-addext","subjectAltName=IP:127.0.0.1"]);
+if(!process.argv.includes("--built"))run(node,[npm,"run","verify"]);
+for(const test of ["ad-fit","ad-slots","archive-sources","direct-media","mirror-recovery","transfer","providers"])
+  run(node,["scripts/check-"+test+".cjs"]);
+for(const test of ["test_growth_report","test_daily_report","audit-growth"])run(python,["-B","scripts/"+test+".py"]);
+for(const test of ["benchmark-relay","qa-crawl","check-consent","growth-browser","measure-home"])
+  run(node,["scripts/"+test+".cjs","candidate-"],env);

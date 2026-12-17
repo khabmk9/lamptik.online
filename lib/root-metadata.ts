@@ -36,6 +36,7 @@ export const rootMetadata: Metadata = {
   // same-scheme hops and none only when a secure page links to plain HTTP.
   referrer: "no-referrer-when-downgrade",
   openGraph: {
+    images: [new URL("/opengraph-image", siteUrl)],
     type: "website",
     url: siteUrl,
     siteName: siteConfig.name,
@@ -44,6 +45,7 @@ export const rootMetadata: Metadata = {
     locale: "en_US",
   },
   twitter: {
+    images: [new URL("/opengraph-image", siteUrl)],
     card: "summary_large_image",
     title: siteConfig.title,
     description: siteConfig.description,

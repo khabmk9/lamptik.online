@@ -42,6 +42,12 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
   const label = toolLabel(tool);
   /** Snippet block + comparison rows, keyed by slug (see quick-answers.ts). */
   const answer = SUB_TOOL_ANSWERS[tool.slug];
+  const tips: Record<string, string> = {
+    "tiktok-video-download-iphone": "Missing from Photos? In Safari open Downloads, tap the file, then Share → Save Video if offered. Look in Files under iCloud Drive or On My iPhone if the list is empty.",
+    "vt-tiktok-com-downloader": "If a short link opens the app instead of the post, open it in a browser and copy the final public post address. Remove extra chat text before pasting.",
+    "instagram-reels-audio": "Play the original Reel with sound on first. If the track is missing there too, check your original recording. Changing an MP4 extension to MP3 cannot recover sound.",
+    "tiktok-photo-downloader": "Keep your slides in sequence. For example, rename the first three images 01, 02 and 03 before importing them into an editor. Saving the pictures does not save the soundtrack.",
+  };
 
   /**
    * Content revision date for the Article node.
@@ -237,8 +243,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
           </section>
 
           <section id="how" className="seo-section section-pad scroll-mt-24 border-t border-[var(--line)]">
-            <div className="shell mb-10">
-            </div>
+            {tips[tool.slug] && <p className="shell mb-6 max-w-3xl text-base text-[var(--text-2)]">{tips[tool.slug]}</p>}
             <div className="shell max-w-3xl">
               <p className="eyebrow">
                 <span aria-hidden="true" className="eyebrow-dot" />

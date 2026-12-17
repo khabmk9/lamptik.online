@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
-import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
+import { allowAds, CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import { trackEvent } from "@/lib/analytics";
 import {
   AD_FORMATS,
@@ -89,6 +89,13 @@ export function VisualAdSlot({
 
   const format = formatFor(variant);
   /** True when the full creative fits inside the reserved box. */
+  const [allowed, setAllowed] = useState(false);
+  useEffect(() => {
+    const check = () => setAllowed(allowAds());
+    check();
+    window.addEventListener(CONSENT_EVENT, check);
+    return () => window.removeEventListener(CONSENT_EVENT, check);
+  }, []);
   const [fits, setFits] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
@@ -146,7 +153,7 @@ export function VisualAdSlot({
     if (variant === "sticky-bottom") return;
     // A frame that is `display: none` still fetches the loader, so the
     // desktop placement mounts nothing on a phone, where its box is hidden.
-    if (!fits) return;
+    if (!fits || !allowed) return;
     const host = adHostRef.current;
     if (!host) return;
     reported.current = false;
@@ -284,7 +291,7 @@ export function VisualAdSlot({
       // own document and timers down with it.
       host.replaceChildren();
     };
-  }, [fits, format, variant]);
+  }, [fits, format, variant, allowed]);
 
   useEffect(() => {
     if (variant !== "sticky-bottom") return;

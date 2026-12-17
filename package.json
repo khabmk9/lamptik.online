@@ -4,6 +4,7 @@
   "private": true,
   "description": "LAMP TIK — a fast, no-watermark TikTok video downloader.",
   "scripts": {
+    "qa:release": "node scripts/qa-release.cjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

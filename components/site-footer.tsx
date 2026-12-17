@@ -1,4 +1,5 @@
 "use client";
+import { PrivacySettings } from "@/components/consent-bar";
 
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
@@ -260,6 +261,7 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
 
         <div className="flex flex-col gap-3 text-xs text-[var(--text-2)] sm:flex-row sm:items-center sm:justify-between sm:text-sm">
           <p className="pretty">{copyright}</p>
+          <PrivacySettings />
           <p className="inline-flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-[var(--ok)]" />
             {copy?.legalNote ?? "Download only content you have the right to use."}

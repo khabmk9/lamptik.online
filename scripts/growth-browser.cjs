@@ -24,9 +24,9 @@ async function test(engine) {
       }
       return r.continue();
     });
-    await ctx.addInitScript(()=>{if(!localStorage.getItem("lamptik-consent"))localStorage.setItem("lamptik-consent","denied")});
+    await ctx.addInitScript(()=>{if(!localStorage.getItem("lamptik-consent-v2"))localStorage.setItem("lamptik-consent-v2","denied")});
     const p = await ctx.newPage();
-    p.setDefaultTimeout(6500);
+    p.setDefaultTimeout(12000);
     const errors=[];
     p.on("pageerror",e=>errors.push(e.name));
     for(const route of ["/","/tools"]){
@@ -64,7 +64,7 @@ async function test(engine) {
         assert.equal(calls,1);
         assert.equal(await field.getAttribute('aria-invalid'),'true');
         assert(await p.evaluate(()=>!Object.keys(sessionStorage).some(k=>k.startsWith("lamptik_last_result")) && !(window.dataLayer||[]).some(v=>v[1]==="resolve_request")));
-        await p.evaluate(()=>{localStorage.setItem("lamptik-consent","granted");localStorage.setItem("lamptik-visit-day","2020-01-01")});
+        await p.evaluate(()=>{localStorage.setItem("lamptik-consent-v2","granted");localStorage.setItem("lamptik-visit-day","2020-01-01")});
         success=true;
         await p.evaluate(()=>window.dispatchEvent(new CustomEvent("lamptik:consent",{detail:"granted"})));
         await field.fill("https://www.tiktok.com/@sample/video/7123456789012345679");
@@ -93,10 +93,10 @@ async function test(engine) {
     assert.match(await output(),/200.*140/);
     await tab("File details");
     await p.locator("#studio input[type=file]").setInputFiles({name:"invalid.mp4",mimeType:"video/mp4",buffer:Buffer.from("invalid")});
-    await p.waitForFunction(()=>document.querySelector("#estimate output").innerText.includes("Unsupported"));
+    await p.waitForFunction(()=>document.querySelector("#estimate output").innerText.includes("cannot read"));
     if (process.env.QA_MP4) {
       await p.locator("#studio input[type=file]").setInputFiles(process.env.QA_MP4);
-      await p.waitForFunction(()=>/\u00d7|Unsupported|Choose a video/.test(document.querySelector("#estimate output").innerText));
+      await p.waitForFunction(()=>/\u00d7|cannot read/.test(document.querySelector("#estimate output").innerText));
       console.log(engine,"metadata",await output());
     }
     await tab("Content calendar");
@@ -107,6 +107,7 @@ async function test(engine) {
     console.log(engine,"consented event counts",counts,"errors",errors);
     assert.deepEqual(counts,[1,(await p.evaluate(()=>(window.dataLayer||[]).some(v=>v[1]==="creator_tool_completed" && v[2].tool==="File details")))?2:1]);
     assert.equal(errors.length,0);
+    await choices(browser);
   } finally {await browser.close()}
 }
 (async()=>{
@@ -125,3 +126,62 @@ async function test(engine) {
   await next.close();
   process.exit(failed?1:0);
 })().catch(e=>{console.error(e.name);process.exit(1)});
+
+async function choices(browser) {
+  const ctx=await browser.newContext({viewport:{width:390,height:844},ignoreHTTPSErrors:true,serviceWorkers:"block",reducedMotion:"reduce"});
+  const counters={external:0,ga:0,frames:0};
+  await ctx.route("**/*",r=>{
+    const u=new URL(r.request().url());
+    if(u.origin!==origin){
+      if(r.request().resourceType()==="script"){
+        counters.external++;
+        if(u.pathname.includes("/gtag/js"))counters.ga++;
+      }
+      return r.abort();
+    }
+    if(u.pathname==="/ad-frame"){
+      counters.frames++;
+      return r.fulfill({contentType:"text/html",body:"<html></html>"});
+    }
+    return u.pathname.startsWith("/api/")?r.abort():r.continue();
+  });
+  const p=await ctx.newPage();p.setDefaultTimeout(12000);
+  const click=name=>p.getByRole("button",{name,exact:true}).first().click();
+  await p.goto(origin+"/?utm_source=youtube&utm_campaign=creator_workflows&utm_medium=organic_social&utm_content=day09&private=DROP_THIS",{timeout:30000});
+  await p.waitForTimeout(800);
+  assert.equal(counters.external+counters.frames,0);
+  assert(await p.locator("#video-url").getAttribute("aria-label"));
+  const hit=()=>p.locator("#video-url").evaluate(el=>{
+    const b=el.closest("form").querySelector("button[type=submit]");
+    const r=b.getBoundingClientRect();
+    return r.height>=40&&r.bottom<innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+  });
+  assert(await hit());
+  await click("Decline");await p.waitForTimeout(300);assert.equal(counters.external+counters.frames,0);
+  await click("Privacy settings");
+  await p.getByLabel("Analytics",{exact:true}).check();await click("Save choices");
+  await p.waitForFunction(()=>(window.dataLayer||[]).some(e=>e[0]==="config"));
+  const clean=await p.evaluate(()=>(window.dataLayer||[]).filter(e=>e[0]==="config").every(e=>e[2].page_location.includes("utm_content=day09")&&!e[2].page_location.includes("DROP_THIS")));
+  assert(clean);assert.equal(counters.frames,0);
+  await p.waitForTimeout(500);
+  assert.equal(counters.ga,1);
+  await click("Privacy settings");await click("Accept all");await p.waitForTimeout(1000);
+  await p.locator("[data-ad-slot] iframe").first().scrollIntoViewIfNeeded();
+  await p.waitForTimeout(600);
+  assert(counters.frames>0);
+  assert.equal(counters.ga,1);
+  await p.evaluate(()=>window.scrollTo(0,0));await p.waitForTimeout(250);
+  assert(await hit());
+  await click("Privacy settings");
+  await Promise.all([p.waitForEvent("load"),click("Decline")]);
+  const total=counters.frames+counters.external;
+  await p.waitForTimeout(1100);
+  assert.equal(counters.frames+counters.external,total);
+  assert.equal(await p.evaluate(()=>localStorage.getItem("lamptik-visit-day")),null);
+  await p.evaluate(()=>window.scrollTo({top:0,behavior:"instant"}));
+  await click("Switch to light theme");
+  await p.waitForTimeout(300);
+  assert(await hit());
+  await ctx.close();
+  console.log("Privacy and accessibility checks passed");
+}

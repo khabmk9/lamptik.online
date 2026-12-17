@@ -314,6 +314,7 @@ export function UrlField({
         <input
           ref={inputRef}
           id="video-url"
+          aria-label={copy?.placeholder ?? accentConfig.placeholder}
           name="url"
           type="url"
           inputMode="url"
@@ -340,7 +341,7 @@ export function UrlField({
               inputRef.current?.focus();
             }}
             aria-label="Clear link"
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-3)] transition-colors duration-200 hover:bg-[var(--field-strong)] hover:text-[var(--text)]"
+            className="grid size-10 shrink-0 place-items-center rounded-lg text-[var(--text-3)] transition-colors duration-200 hover:bg-[var(--field-strong)] hover:text-[var(--text)]"
           >
             <X className="size-4" />
           </button>
@@ -358,7 +359,7 @@ export function UrlField({
           disabled={busy}
           aria-label={t.pasteHint}
           title={t.pasteHint}
-          className="btn btn-ghost h-9 shrink-0 gap-1.5 border border-[var(--glass-border)] bg-[var(--field)] px-2 text-xs sm:h-10 sm:px-2.5 sm:text-sm"
+          className="btn btn-ghost h-11 shrink-0 gap-1.5 border border-[var(--glass-border)] bg-[var(--field)] px-2 text-xs sm:h-10 sm:px-2.5 sm:text-sm"
         >
           <ClipboardPaste className="size-3.5" />
           <span className="whitespace-nowrap">{t.paste}</span>
@@ -423,7 +424,7 @@ export function UrlField({
             href={`https://www.youtube.com/watch?v=${encodeURIComponent(detected.videoId)}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-[var(--text-3)] transition-colors hover:text-[var(--text)]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-[var(--text-3)] transition-colors hover:text-[var(--text)]"
           >
             Watch on YouTube <span aria-hidden="true">↗</span>
           </a>
@@ -437,7 +438,7 @@ export function UrlField({
               // must never suppress. A plain anchor also keeps it working in
               // in-app browsers that swallow window.open.
               data-testid="youtube-fallback-sponsor"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 text-sm font-medium text-[var(--text-2)] transition-colors hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 text-sm font-medium text-[var(--text-2)] transition-colors hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
             >
               Sponsored offer
               <span aria-hidden="true">↗</span>

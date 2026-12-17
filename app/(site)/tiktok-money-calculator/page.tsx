@@ -34,6 +34,7 @@ export default function TiktokMoneyCalculatorPage() {
   return (
     <CreatorToolPage tool={tool}>
       <MoneyCalculator />
+      <p className="mt-4 text-sm text-[var(--text-2)]">For example, 10,000 total views with 55% qualifying gives 5,500 eligible views. Compare that figure with your statement before estimating earnings.</p>
     </CreatorToolPage>
   );
 }
