@@ -58,7 +58,7 @@ export function errorResponse(
 
   if (appError.code === "UPSTREAM_ERROR") {
     // Unexpected failures are useful in server logs, but never leak to clients.
-    console.error("[lamptik] unexpected error:", error);
+    console.error("[lamptik] upstream error", appError.code);
   }
 
   return NextResponse.json(

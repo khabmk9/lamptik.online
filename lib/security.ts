@@ -11,14 +11,8 @@ import { isPrivateHostname } from "@/lib/url-guard";
  *  - `readBoundedJson` — rejects oversized JSON bodies before parsing so a
  *    hostile client can't force the server to buffer megabytes.
  *
- * IMPORTANT: the old policy also matched every host against a fixed CDN
- * suffix list. That list could not keep up with reality — TikTok/TikWM/
- * Instagram/Facebook rotate dozens of dynamic regional CDN domains
- * (`*.muscdn.com`, `*.akamaized.net`, `*.tiktokcdn-*.com` variants, signed
- * one-shot hosts) — and a valid signed URL on an unlisted host was rejected
- * as "That media source isn't allowed", which surfaced to users as
- * "The CDN link has expired". The SSRF core is the *private-network* check,
- * not a hostname regex, so any public https host is now allowed.
+ * Public HTTPS is a prerequisite. Media relay requests also require a
+ * provider destination and socket-level address checks in relay-policy.ts.
  */
 
 /** Maximum /api/fetch JSON body: 4 KiB (a video URL is ~100 bytes). */

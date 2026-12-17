@@ -428,7 +428,7 @@ export function UrlField({
           >
             Watch on YouTube <span aria-hidden="true">↗</span>
           </a>
-          {smartlinkUrl && errorCode !== "VIDEO_LIVE" ? (
+          {smartlinkUrl && errorCode !== "PROVIDER_PAUSED" && errorCode !== "VIDEO_LIVE" ? (
             <a
               href={smartlinkUrl}
               target="_blank"
@@ -447,7 +447,7 @@ export function UrlField({
         </div>
       ) : null}
 
-      {error && errorCode !== "VIDEO_LIVE" && smartlinkUrl && detected?.platform === "youtube" && detected.videoId ? (
+      {error && errorCode !== "PROVIDER_PAUSED" && errorCode !== "VIDEO_LIVE" && smartlinkUrl && detected?.platform === "youtube" && detected.videoId ? (
         <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-3)]">
           <span className="font-semibold uppercase tracking-wide">Sponsored</span> — the
           offer opens a partner page in a new tab;

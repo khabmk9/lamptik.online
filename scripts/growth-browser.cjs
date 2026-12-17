@@ -52,8 +52,10 @@ async function test(engine) {
         await field.focus();
         await p.keyboard.press("Tab");
         assert(await field.evaluate(el=>el!==document.activeElement));
-        await p.getByText(/Fill example link/).first().click();
-        await p.waitForFunction(()=>document.querySelector("#video-url").value.includes("aqz-KE-bpKQ"));
+        assert.equal(await p.getByText(/Fill example link/).count(),0);
+        await field.fill("https://www.youtube.com/watch?v=aqz-KE-bpKQ");
+        await field.press("Enter");
+        await p.getByText(/YouTube downloads are temporarily unavailable/).first().waitFor({timeout:4000});
         assert.equal(calls,0);
         await field.fill("invalid");
         await field.press("Enter");

@@ -1,3 +1,4 @@
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { assembleYouTubeMedia } from "@/lib/media";
@@ -47,6 +48,7 @@ function claimSuccess(body: ClaimApiSuccess): NextResponse {
  * hop chain end to end when the visitor downloads.
  */
 export async function POST(request: NextRequest) {
+  if (paused("youtube")) return pauseResponse("youtube");
   try {
     return await handleClaim(request);
   } catch {

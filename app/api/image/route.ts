@@ -1,3 +1,7 @@
+import { mediaRequest } from "@/lib/relay-policy";
+import { rateLimit } from "@/lib/rate-limit";
+import { getClientIp } from "@/lib/request";
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AppError, errorResponse } from "@/lib/errors";
@@ -48,7 +52,7 @@ function parseTarget(raw: string | null): URL {
     throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
   }
 
-  if (isBlockedHost(url.hostname)) {
+  if (url.port || url.hash || raw.length > 4096 || !isAllowedImageHost(url.hostname) || isBlockedHost(url.hostname)) {
     throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
   }
 
@@ -76,6 +80,9 @@ function safePart(value: string | null, fallback: string): string {
  * bytes are piped straight through — nothing is buffered in memory.
  */
 export async function GET(request: NextRequest) {
+  if (paused("tiktok")) return pauseResponse("tiktok");
+  if (request.url.length > 16384) return new Response(null,{status:414});
+  if (!rateLimit("image:"+getClientIp(request.headers), 90, 60000).ok) return new Response(null,{status:429});
   let target: URL;
   try {
     target = parseTarget(request.nextUrl.searchParams.get("u"));
@@ -93,17 +100,13 @@ export async function GET(request: NextRequest) {
   let upstream: Response | null = null;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      const response = await fetch(target, {
-        redirect: "manual",
-        cache: "no-store",
-        signal: abort.signal,
-        headers: {
+      const response = await mediaRequest(target, {
+          "Accept-Encoding": "identity",
           Accept: "image/avif,image/webp,image/png,image/*;q=0.8",
           Referer: "https://www.tikwm.com/",
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-        },
-      });
+      }, abort.signal);
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -112,15 +115,7 @@ export async function GET(request: NextRequest) {
 
         // Relative Location is resolved against the hop we just asked for.
         const next = new URL(location, target);
-        if (
-          next.protocol !== "https:" ||
-          next.username ||
-          next.password ||
-          isBlockedHost(next.hostname)
-        ) {
-          break;
-        }
-        target = next;
+        target = parseTarget(next.href);
         continue;
       }
 
@@ -158,7 +153,7 @@ export async function GET(request: NextRequest) {
   }
 
   const contentType = (upstream.headers.get("content-type") ?? "").toLowerCase();
-  if (!contentType.startsWith("image/")) {
+  if (!/^image\/(jpeg|png|gif|webp|avif)(;|$)/.test(contentType)) {
     await upstream.body.cancel().catch(() => undefined);
     return errorResponse(
       new AppError(

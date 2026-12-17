@@ -1,3 +1,5 @@
+import { detectPlatform } from "@/lib/url-guard";
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AppError, errorResponse, toAppError } from "@/lib/errors";
@@ -74,6 +76,8 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const provider = detectPlatform(url);
+    if (provider && paused(provider)) return pauseResponse(provider);
     // assertInputUrl (inside resolveMedia) enforces HTTPS, private-IP
     // blocking, and the platform host allowlist before any fetch happens.
     // request.signal aborts upstream work if the client disconnects.

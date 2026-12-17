@@ -1,11 +1,11 @@
 const http=require("node:http"), crypto=require("node:crypto"), assert=require("node:assert/strict");
-const {getGlobalDispatcher,setGlobalDispatcher,Agent}=require("undici");
+const {fetch,getGlobalDispatcher,setGlobalDispatcher,Agent}=require("undici");
 const {once}=require("node:events");
 const {setTimeout:delay}=require("node:timers/promises");
 const originPort=3497, port=3498;
 const local="http://127.0.0.1:"+originPort;
-const host="https://fixture.example.org";
-const relay="http://127.0.0.1:"+port+"/api/download?platform=youtube&kind=video&u=";
+const host="https://fixture.tiktokcdn.com";
+const relay="http://127.0.0.1:"+port+"/api/download?platform=tiktok&kind=video&u=";
 const block=Buffer.alloc(65536);
 for(let i=0;i<block.length;i++)block[i]=(i*7+(i>>8))%251;
 block.write("ftypisom",4);
@@ -22,6 +22,8 @@ let aborted=false,hits=0;
 async function serve(req,res){
   hits++;
   const [path,mode]=req.url.slice(1).split("/");
+  if(mode==="redirect")return res.writeHead(302,{Location:"https://outside.example/video"}).end();
+  if(mode==="timeout")return;
   const size=Number(path);
   let from=0,to=size-1;
   const match=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
@@ -47,7 +49,7 @@ async function serve(req,res){
   if(!res.destroyed)res.end();
 }
 async function measure(label,url,range,deadline=30000){
-  const begin=performance.now(),base=process.memoryUsage.rss();
+  const cpu=process.cpuUsage(),begin=performance.now(),base=process.memoryUsage.rss();
   let peak=base,first=null,received=0,status=0,cr=null,length=null,type=null;
   const timer=setInterval(()=>peak=Math.max(peak,process.memoryUsage.rss()),10);
   const hash=crypto.createHash("sha256");
@@ -71,10 +73,19 @@ async function measure(label,url,range,deadline=30000){
   }catch(e){error=e.name==="TimeoutError"?(received?"body timeout":"first byte timeout"):e.name}
   clearInterval(timer);
   const ms=Math.round(performance.now()-begin);
-  const result={label,status,type,length,cr,received,first,ms,MBps:+(received/1000/Math.max(ms,1)).toFixed(2),peakMiB:Math.round(peak/1048576),deltaMiB:Math.round((peak-base)/1048576),sha:hash.digest("hex"),error};
+  const used=process.cpuUsage(cpu);
+  const result={cpuMs:(used.user+used.system)/1000,label,status,type,length,cr,received,first,ms,MBps:+(received/1000/Math.max(ms,1)).toFixed(2),peakMiB:Math.round(peak/1048576),deltaMiB:Math.round((peak-base)/1048576),sha:hash.digest("hex"),error};
   console.log("BENCH",JSON.stringify(result));return result;
 }
 async function run(){
+  const https=require("node:https"),original=https.request;
+  let unexpected=0;
+  https.request=function(url,opts,cb){
+    if(url.origin===host)return http.request(local+url.pathname,{headers:opts.headers,signal:opts.signal},cb);
+    if(process.argv.includes("--archive") && /(^|\.)archive\.org$/.test(url.hostname))return original(url,opts,cb);
+    unexpected++;
+    throw Error("Unexpected outbound");
+  };
   const fixture=http.createServer(serve);fixture.listen(originPort,"127.0.0.1");await once(fixture,"listening");
   const app=require("next")({dev:false,hostname:"127.0.0.1",port});await app.prepare();
   const server=http.createServer(app.getRequestHandler());server.listen(port,"127.0.0.1");await once(server,"listening");
@@ -87,6 +98,13 @@ async function run(){
   }});
   const target=s=>relay+encodeURIComponent(host+"/"+s);
   try{
+    if(process.argv.includes("--timing")){
+      for(const label of ["cold","warm"]){
+        const result=await measure(label,target(1000000));
+        assert.equal(result.sha,expected(1000000));
+      }
+      return;
+    }
     for(const mb of [1,5,10,25,50,100]){
       const size=mb*1000000,digest=expected(size);
       for(const [label,url] of [["origin",local+"/"+size],["relay",target(size)]]){
@@ -111,19 +129,33 @@ async function run(){
     await delay(800);console.log("CANCEL",aborted,"OUTSIDE attempts",attempts);
     const parallel=await Promise.all([1,2].map(i=>measure("pair"+i,target(5000000))));
     for(const row of parallel)assert.equal(row.sha,expected(5000000));
+    if(!process.argv.includes("--archive")){
+      for(const uri of ["https://outside.example/v","https://fixture.tiktokcdn.com.evil.invalid/","https://fixture.tiktokcdn.com:444/v","https://127.0.0.1/v",host+"/1/redirect"]){
+        for(const base of [relay,relay.split("/download")[0]+"/image?u="]){
+          const r=await fetch(base+encodeURIComponent(uri),{signal:AbortSignal.timeout(15000)});
+          assert(r.status>=400);await r.arrayBuffer();
+        }
+      }
+      const yt="https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+      for(const path of ["fetch","youtube","youtube/claim","youtube/playlist"]){
+        const r=await fetch("http://127.0.0.1:"+port+"/api/"+path,path.endsWith("playlist")?{}:{method:"POST",body:JSON.stringify({url:yt})});
+        await r.arrayBuffer();assert.equal(r.status,503);
+        assert.equal(r.headers.get("x-lamptik-provider-state"),"unavailable");
+      }
+      const blocked=await fetch(relay+encodeURIComponent("https://x.googlevideo.com/video"));
+      assert.equal(blocked.status,503);assert.equal((await blocked.arrayBuffer()).byteLength,0);
+      const timed=await measure("timeout",target("1/timeout"));
+      assert(timed.status>=400 && !timed.received);
+      assert.equal(unexpected,0);
+      console.log("Provider isolation, origin restrictions and timeout verified");
+    }
     if(process.argv.includes("--archive")){
-      const sample="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
-      const source=await measure("mdn",sample);
-      const proxied=await measure("mdnRelay",relay+encodeURIComponent(sample));
-      assert(source.status===200 && source.type==="video/mp4" && source.received>5120 && !source.error && !proxied.error && source.sha===proxied.sha);
-      console.log("MDN verified");
-
       const u="https://archive.org/download/youtube-aqz-KE-bpKQ/aqz-KE-bpKQ.mp4";
       const direct=await measure("archive",u,"bytes=0-999999",45000);
-      const via=await measure("archiveRelay",relay+encodeURIComponent(u),"bytes=0-999999",45000);
+      const via=await measure("archiveRelay",relay.replace("platform=tiktok","platform=youtube")+encodeURIComponent(u),"bytes=0-999999",45000);
       assert.equal(direct.received,1000000);assert.equal(via.sha,direct.sha);assert.equal(via.cr,direct.cr);
     }
     assert.equal(invalid.status,416);assert.equal(invalid.cr,"bytes */1000000");assert.equal(attempts,1);assert(aborted);
-  }finally{setGlobalDispatcher(old);server.close();fixture.close();await agent.destroy();await app.close()}
+  }finally{https.request=original;setGlobalDispatcher(old);server.close();fixture.close();await agent.destroy();await app.close()}
 }
 run().then(()=>process.exit(0),e=>{console.log("FAIL",e.name,e.code,e.stack.split("\n").find(l=>l.includes("benchmark-relay")));process.exit(1)});

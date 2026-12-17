@@ -1,3 +1,4 @@
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AppError, errorResponse } from "@/lib/errors";
@@ -39,6 +40,7 @@ function audioDownload(url: string, id: string): string {
  * keeps answering on /api/fetch.
  */
 export async function POST(request: NextRequest) {
+  if (paused("tiktok")) return pauseResponse("tiktok");
   const ip = getClientIp(request.headers);
   const limit = rateLimit(`photo:${ip}`, 20, 60_000);
 

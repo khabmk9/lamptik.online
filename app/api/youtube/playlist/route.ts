@@ -1,3 +1,4 @@
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { cacheGet, cacheSet } from "@/lib/cache";
@@ -20,6 +21,7 @@ const CACHE_TTL_MS = 10 * 60 * 1_000;
  * second extraction path with its own failure modes.
  */
 export async function GET(request: NextRequest) {
+  if (paused("youtube")) return pauseResponse("youtube");
   const ip = getClientIp(request.headers);
   const limit = rateLimit(`playlist:${ip}`, 20, 60_000);
 

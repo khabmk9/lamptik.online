@@ -19,6 +19,28 @@ class Daily(unittest.TestCase):
             w.writerow([day,zone,'lamptik.online',scope,source,'total','all']+values)
         return p
 
+    def test_matched_windows(self):
+        import datetime as dt
+        from daily_report import country_windows
+        end = dt.date(2025, 12, 31)
+        groups = {}
+        for index in range(56):
+            day = (end-dt.timedelta(days=index)).isoformat()
+            for country, views in [('US', 120), ('CA', 1), ('DE', 1)]:
+                groups[day, 'lamptik.online', 'all', 'country', country] = {
+                    'ga4': dict(pageviews=views, sessions=views, successes=1, handoffs=1),
+                    'adsterra': dict(earnings=0.24, impressions=views),
+                    'media': dict(transfer_bytes=900, transfers=3, bandwidth_usd=.02, other_variable_usd=.01)}
+        rows = country_windows(groups, end)
+        self.assertEqual(len(rows), 6)
+        self.assertEqual(rows[0]['pageviews'], 14)
+        self.assertEqual(rows[1]['page_rpm'], 2)
+        self.assertEqual(rows[1]['average_bytes'], 300)
+        self.assertEqual(rows[1]['contribution_usd'], 1.47)
+        del groups[end.isoformat(), 'lamptik.online', 'all', 'country', 'US']['media']
+        self.assertEqual(country_windows(groups, end)[1]['contribution_usd'], 'unavailable')
+        self.assertEqual(country_windows({}, end), 'unavailable')
+
     def test_values(self):
         inputs=[self.file('ga4',[100,20,150,200,50,40,30,40,35]),
                 self.file('adsterra',[2,400]),self.file('digitalocean',[29,20,1,1.3]),

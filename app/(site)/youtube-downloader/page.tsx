@@ -1,3 +1,4 @@
+import { paused, notice } from "@/lib/provider-status";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -26,9 +27,10 @@ import { platformLanguageAlternates } from "@/lib/i18n/platform-landings";
 import { siteUrl } from "@/lib/site";
 
 /** ≤60 chars, keyword first. */
-const TITLE = "YouTube Video Downloader — Check MP4 Availability";
-const SOCIAL_TITLE = "YouTube and Shorts Downloader — Check Available Files";
-const DESCRIPTION =
+const offline = paused("youtube");
+const TITLE = offline ? "YouTube Downloads — Status and File Guide" : "YouTube Video Downloader — Check MP4 Availability";
+const SOCIAL_TITLE = offline ? TITLE : "YouTube and Shorts Downloader — Check Available Files";
+const DESCRIPTION = offline ? notice("youtube") + " Open the original on YouTube. You can still use the creator tools below." :
   "Paste a public YouTube or Shorts link to check for a downloadable MP4. Some videos have no available file. You can still open the original on YouTube.";
 
 export const metadata: Metadata = {
@@ -87,7 +89,7 @@ const FAQS = [
   {
     question: "Do I need to install anything to download YouTube videos?",
     answer:
-      "No. The browser tool on this page resolves YouTube links directly — there is no app to install, and downloads save straight to your device.",
+      "No installation is required. When a file is available, the browser handles the transfer. Check its Downloads list to confirm that it finished.",
   },
   {
     question: "Do Shorts and long videos both work?",
@@ -155,7 +157,7 @@ export default function YouTubeDownloaderPage() {
         name: "LAMP TIK YouTube Video Downloader",
         url: pageUrl,
         description: DESCRIPTION,
-        features: [
+        features: offline ? ["File format guide", "Provider status"] : [
           "YouTube videos as one muxed MP4 — 640×360 measured 2026-11-13",
           "Audio options when supplied by a provider",
           "YouTube Shorts downloader",
@@ -210,7 +212,7 @@ export default function YouTubeDownloaderPage() {
 
                 <h1 className="balance mt-4 text-4xl font-semibold leading-[1.02] tracking-headline sm:mt-5 sm:text-5xl">
                   YouTube videos.
-                  <span className="text-gradient mt-1 block">Check available downloads.</span>
+                  <span className="text-gradient mt-1 block">{offline ? "Download status" : "Check available downloads."}</span>
                 </h1>
 
                 <p className="pretty mt-4 max-w-lg text-base leading-relaxed text-[var(--text-2)] sm:mt-5 sm:text-base">
@@ -220,7 +222,7 @@ export default function YouTubeDownloaderPage() {
                 {/* Facts, not controls — plain text, not pills (Clarity dead
                     clicks landed on these). */}
                 <ul className="mt-6 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)] sm:flex">
-                  {["Limited availability", "Public videos and Shorts", "Audio when available"].map((chip) => (
+                  {(offline ? [] : ["Limited availability", "Public videos and Shorts", "Audio when available"]).map((chip) => (
                     <li key={chip} className="inline-flex items-center gap-1.5">
                       <Glyph name="check" aria-hidden="true" className="size-3 text-[var(--accent-text)]/80" />
                       {chip}
@@ -235,9 +237,9 @@ export default function YouTubeDownloaderPage() {
               </div>
 
               <div className="min-w-0 lg:col-span-7">
-                <Suspense fallback={<Downloader platform="youtube" />}>
+                {offline ? <p className="text-sm" role="status">No download is available here right now. Retrying the same link will not help.</p> : <Suspense fallback={<Downloader platform="youtube" />}>
                   <YouTubeDownloaderWithPrefill />
-                </Suspense>
+                </Suspense>}
                 <CreatorToolkitBar className="mt-3" />
               </div>
             </div>
@@ -254,7 +256,7 @@ export default function YouTubeDownloaderPage() {
                 {[
                   ["Price", "Free"],
                   ["Account", "Not required"],
-                  ["Delivered file", "640×360 measured"],
+                  ["Delivered file", offline ? "Unavailable" : "Check result"],
                   ["Videos", "Shorts + long"],
                 ].map(([term, value]) => (
                   <div
@@ -289,9 +291,8 @@ export default function YouTubeDownloaderPage() {
                 set of renditions — different resolutions, codecs and bitrates —
                 and some high-resolution renditions are published as video-only
                 streams with the audio in a separate file. A downloader that
-                grabs a video-only stream gives you a silent MP4. This page
-                returns the muxed H.264/AAC file and nothing else — measured at
-                640×360 on 2026-11-13 — instead of merging tracks server-side.
+                grabs a video-only stream gives you a silent MP4. A previous test on 2026-11-13 returned a 640×360 file with both tracks.
+                The service does not merge separate tracks. Availability and quality vary.
               </p>
 
               <div className="mt-7 overflow-x-auto rounded-2xl border border-[var(--glass-border)]">
@@ -490,7 +491,7 @@ export default function YouTubeDownloaderPage() {
                 How it works
               </p>
               <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-                YouTube MP4 in three steps
+                {offline ? "How it works when available" : "YouTube MP4 in three steps"}
               </h2>
               <ol className="mt-6 space-y-3">
                 {STEPS.map((step, i) => (

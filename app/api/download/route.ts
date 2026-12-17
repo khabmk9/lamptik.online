@@ -1,3 +1,5 @@
+import { mediaOwner, mediaRequest } from "@/lib/relay-policy";
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isBridgeHost } from "@/lib/bridge-urls";
@@ -192,20 +194,7 @@ async function fetchAllowedMedia(
   let currentUrl = startUrl;
 
   for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-    // Public https only: any platform CDN host is fine (they rotate dozens of
-    // dynamic regional domains), but a redirect must never walk into
-    // localhost / private / link-local space.
-    if (!isPublicMediaUrl(currentUrl)) {
-      throw new AppError("BAD_REQUEST", "That media source isn't allowed.");
-    }
-
-    const response = await fetch(currentUrl, {
-      method: "GET",
-      headers,
-      redirect: "manual",
-      cache: "no-store",
-      signal,
-    });
+    const response = await mediaRequest(new URL(currentUrl), headers, signal);
 
     const location = response.headers.get("location");
     if (response.status >= 300 && response.status < 400 && location) {
@@ -676,9 +665,11 @@ function parseRequest(request: NextRequest): ParsedRequest | AppError {
     return new AppError("BAD_REQUEST", "Choose either a video or audio download.");
   }
   // Strict SSRF gate: https-only, no credentials, and no private/loopback
-  // host — before any fetch. Any public platform CDN host is accepted.
+  // host — before any fetch. Each hop also needs a recognized media destination.
   try {
-    assertPublicMediaUrl(upstreamUrl);
+    const owner = mediaOwner(assertPublicMediaUrl(upstreamUrl));
+    if (!owner || request.url.length > 16384 || (request.headers.get("range")?.length ?? 0) > 64)
+      return new AppError("BAD_REQUEST", "Invalid media request.");
   } catch (error) {
     if (error instanceof AppError) return error;
     return new AppError("BAD_REQUEST", "That media source isn't allowed.");
@@ -951,6 +942,11 @@ export async function GET(request: NextRequest) {
   }
 
   const parsed = parseRequest(request);
+  if (!(parsed instanceof AppError)) {
+    const owner = mediaOwner(new URL(parsed.upstreamUrl));
+    if (paused(parsed.platform)) return pauseResponse(parsed.platform, true);
+    if (owner && paused(owner)) return pauseResponse(owner, true);
+  }
   if (parsed instanceof AppError) return failDownload();
 
   if (parsed.range !== null) {
@@ -986,6 +982,11 @@ export async function HEAD(request: NextRequest) {
   }
 
   const parsed = parseRequest(request);
+  if (!(parsed instanceof AppError)) {
+    const owner = mediaOwner(new URL(parsed.upstreamUrl));
+    if (paused(parsed.platform)) return pauseResponse(parsed.platform, true);
+    if (owner && paused(owner)) return pauseResponse(owner, true);
+  }
   if (parsed instanceof AppError) {
     return new Response(null, { status: parsed.status });
   }

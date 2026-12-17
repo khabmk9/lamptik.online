@@ -14,6 +14,7 @@ FIELDS = {
     'adsterra': 'earnings impressions',
     'digitalocean': 'starts completed errors outbound_gib',
     'billing': 'fixed_usd variable_usd overage_usd',
+    'media': 'transfer_bytes transfers bandwidth_usd other_variable_usd',
     'gsc': 'clicks impressions',
 }
 DIMS = {'total', 'country', 'device', 'landing', 'provider'}
@@ -105,6 +106,49 @@ def dashboard(groups):
             'hypothetical_30_days_at_2_rpm': {n: round(n*30*2/1000, 2) for n in MILESTONES}}
 
 
+def country_windows(groups, through):
+    """Only measured media attribution. Never apportion host totals or pool consent scopes."""
+    if through >= dt.datetime.now(dt.timezone.utc).date():
+        raise ValueError('Use a completed UTC day')
+    windows = []
+    for count, offset in [(7, 0), (28, 0), (28, 28)]:
+        end = through - dt.timedelta(days=offset)
+        days = [(end-dt.timedelta(days=i)).isoformat() for i in range(count)]
+        markets = {}
+        for (date, site, scope, dim, country), data in groups.items():
+            if dim == 'country' and date in days and set(data) & {'ga4', 'media', 'adsterra'}:
+                markets.setdefault((site, scope, country), {})[date] = data
+        buckets = {}
+        for (site, scope, country), rows in markets.items():
+            def total(source, key):
+                values = [rows.get(day, {}).get(source, {}).get(key) for day in days]
+                return None if None in values else sum(values)
+            views = total('ga4', 'pageviews')
+            impressions = total('adsterra', 'impressions')
+            sparse = max(views or 0, impressions or 0) < 100
+            key = (site, scope, 'Pooled sparse markets' if sparse else country)
+            values = dict(pageviews=views, sessions=total('ga4', 'sessions'),
+                          successful_resolves=total('ga4', 'successes'), handoffs=total('ga4', 'handoffs'),
+                          publisher_impressions=impressions, earnings=total('adsterra', 'earnings'),
+                          transferred=total('media', 'transfer_bytes'), transfers=total('media', 'transfers'),
+                          bandwidth_usd=total('media', 'bandwidth_usd'), other=total('media', 'other_variable_usd'))
+            bucket = buckets.setdefault(key, dict.fromkeys(values, 0))
+            for field, value in values.items():
+                bucket[field] = None if None in (bucket[field], value) else bucket[field]+value
+        for (site, scope, country), row in sorted(buckets.items()):
+            average = ratio(row.pop('transferred'), row.pop('transfers'))
+            earned, cost, other = row['earnings'], row['bandwidth_usd'], row.pop('other')
+            margin = None if None in (earned, cost, other) else earned-cost-other
+            confidence = 'incomplete' if None in (*row.values(), margin, average) else 'descriptive only'
+            if country == 'Pooled sparse markets':
+                confidence = 'sparse'
+            windows.append(display(dict(start=days[-1], end=days[0], site=site, scope=scope,
+                                        country=country, **row, average_bytes=average,
+                                        page_rpm=ratio(earned, row['pageviews'], 1000),
+                                        contribution_usd=margin, confidence=confidence)))
+    return windows or MISSING
+
+
 SEARCH = 'start end timezone query page country device clicks impressions position previous_impressions coverage google_canonical'.split()
 
 
@@ -155,12 +199,16 @@ if __name__ == '__main__':
     p.add_argument('files', nargs='*')
     p.add_argument('--columns', action='store_true')
     p.add_argument('--search')
+    p.add_argument('--through', type=dt.date.fromisoformat, help='Last complete UTC date for country windows')
     args = p.parse_args()
     if args.columns:
         for src, fields in FIELDS.items():
             print(src, ','.join(COMMON+fields.split()))
         print('search', ','.join(SEARCH))
     else:
-        report = dashboard(read_daily(args.files))
+        groups = read_daily(args.files)
+        report = dashboard(groups)
+        if args.through:
+            report['country_windows'] = country_windows(groups, args.through)
         report['search_review'] = search(args.search) if args.search else MISSING
         print(json.dumps(report, indent=2))

@@ -50,7 +50,7 @@ export function isPrivateHostname(hostname: string): boolean {
   }
 
   // IPv6 unique-local / link-local.
-  if (/^f[cd]/.test(host) || /^fe80:/.test(host)) return true;
+  if (host.includes(":") && (/^f[cd]/.test(host) || /^fe80:/.test(host))) return true;
 
   return false;
 }
@@ -110,6 +110,7 @@ export function assertInputUrl(raw: string): { url: URL; platform: PlatformType 
   if (url.protocol !== "https:") {
     throw new AppError("INVALID_URL", "Only https links are accepted.");
   }
+  if (url.port) throw new AppError("INVALID_URL", "Custom ports are not supported.");
   if (url.username || url.password) {
     throw new AppError("INVALID_URL", "That URL contains embedded credentials.");
   }

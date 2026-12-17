@@ -1,3 +1,4 @@
+import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AppError, errorResponse, toAppError } from "@/lib/errors";
@@ -32,6 +33,7 @@ export const maxDuration = 60;
  * breakage stays visible.
  */
 export async function POST(request: NextRequest) {
+  if (paused("youtube")) return pauseResponse("youtube");
   const ip = getClientIp(request.headers);
   const limit = rateLimit(`youtube:${ip}`, 35, 60_000);
   if (!limit.ok) {

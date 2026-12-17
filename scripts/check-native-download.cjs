@@ -2,7 +2,11 @@ const {chromium}=require("playwright"),fs=require("node:fs"),crypto=require("nod
 const port=3495,origin="http://127.0.0.1:"+port;
 const app=require("next")({dev:false,hostname:"127.0.0.1",port});
 const media="https://developer.mozilla.org/shared-assets/videos/flower.mp4";
-const link="/api/download?kind=video&platform=youtube&u="+encodeURIComponent(media);
+// Map only this QA process's synthetic destination to the licensed sample.
+const https=require("node:https"),original=https.request;
+const testMedia="https://fixture.tiktokcdn.com/flower.mp4";
+https.request=(url,opts,cb)=>original(url.href===testMedia?new URL(media):url,opts,cb);
+const link="/api/download?kind=video&platform=tiktok&u="+encodeURIComponent(testMedia);
 async function test(channel){
   const browser=await chromium.launch({channel,headless:true});
   try{

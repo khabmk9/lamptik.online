@@ -29,6 +29,7 @@ function usePrefersReducedMotion() {
 }
 
 
+import { notice, paused } from "@/lib/provider-status";
 import { PlatformSwitcher } from "@/components/platform-switcher";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ResultPanel } from "@/components/result-panel";
@@ -443,6 +444,11 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   async function restoreLastResult(): Promise<void> {
     const last = readLastResult();
     if (!last) return;
+    const prior = (await import("@/lib/detect")).detectLink(last.url);
+    if (!prior || paused(prior.platform)) {
+      clearLastResult();
+      return;
+    }
     if (window.location.pathname !== "/") {
       const { detectLink } = await import("@/lib/detect");
       const detected = detectLink(last.url);
@@ -804,6 +810,14 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     setSample(isSample);
     setRemember(false);
     clearLastResult();
+    if (detectedIncoming && paused(detectedIncoming.platform)) {
+      abortRef.current = null;
+      if (tickerRef.current !== null) window.clearInterval(tickerRef.current);
+      setStatus("idle");
+      setError(notice(detectedIncoming.platform));
+      setFailureCode("PROVIDER_PAUSED");
+      return;
+    }
     lastSubmittedUrlRef.current = url;
     // The visitor submitted a real link: the tool is in use, so the post-intent
     // push networks may load from here on (lib/ad-intent.ts). Fires once per
@@ -925,6 +939,10 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             break;
           }
           const apiError = body && !body.ok ? body.error : null;
+          if (response.headers.has("X-LampTik-Provider-State")) {
+            if (abortRef.current === controller) fail(apiError);
+            return;
+          }
           lastApiError = apiError;
           if (response.status === 429) {
             if (abortRef.current === controller) fail(apiError ?? { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
@@ -1100,6 +1118,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           // A live stream has no file to retry for; every other failure gets the
           // forced second pass through the engine waterfall.
           onRetry={
+            failureCode === "PROVIDER_PAUSED" ||
             failureCode === "VIDEO_LIVE" ||
             failureCode === "VIDEO_NOT_FOUND" ||
             failureCode === "VIDEO_PRIVATE"
@@ -1110,6 +1129,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           copy={t}
         />
 
+        {notice(platform) && !error && <p role="status" className="mt-2 text-sm">{notice(platform)}</p>}
         <UrlPrefixTip />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-[var(--text-2)] sm:text-sm">
@@ -1117,7 +1137,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             <ShieldCheck className="size-3.5 shrink-0 text-[var(--ok)]" />
             <span>{t.privacy}</span>
           </span>
-          <button
+          {!paused("youtube") && (<button
             type="button"
             disabled={isLoading}
             onClick={loadSample}
@@ -1128,7 +1148,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
               name="arrow-up-right"
               className="size-3 transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px"
             />
-          </button>
+          </button>)}
         </div>
 
         {/* SnapTik "ad sandwich" — top slice. A high-visibility banner sits
