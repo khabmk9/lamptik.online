@@ -267,6 +267,12 @@ export default function HomePage() {
             >
               <span className="micro text-xs text-[var(--text-3)]">Popular</span>
               <Link
+                href="/tools#studio"
+                className="text-[var(--text-2)] underline underline-offset-4"
+              >
+                Free video size and bitrate calculator
+              </Link>
+              <Link
                 href="/apps"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >

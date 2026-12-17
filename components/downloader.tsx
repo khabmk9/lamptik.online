@@ -41,10 +41,11 @@ import { PLATFORMS, type Platform } from "@/lib/platforms";
 import { downloaderCopy, type DownloaderCopy } from "@/lib/i18n/ui";
 import type { LocaleCode } from "@/lib/i18n/types";
 import type { MediaPayload } from "@/lib/media";
+import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import { trackEvent } from "@/lib/analytics";
 import type { ApiFailure, ApiSuccess, ApiResponse, VideoInfo } from "@/lib/tiktok/types";
 
-const SAMPLE_URL = "https://www.tiktok.com/@scout2015/video/6718335390845095173";
+const SAMPLE_URL = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
 
 type Status = "idle" | "loading" | "success";
 
@@ -65,7 +66,7 @@ function saveLastResult(url: string, video: VideoInfo, media: MediaPayload): voi
   try {
     window.sessionStorage.setItem(
       resultCacheKey(),
-      JSON.stringify({ savedAt: Date.now(), url, video, media }),
+      JSON.stringify({ optedIn: true, savedAt: Date.now(), url, video, media }),
     );
   } catch {
     // Safari private mode / quota errors — persistence is best-effort.
@@ -92,13 +93,14 @@ function readLastResult(): LastResolvedResult | null {
     const raw = window.sessionStorage.getItem(resultCacheKey());
     if (!raw) return null;
     const parsed = JSON.parse(raw) as {
+      optedIn?: boolean;
       savedAt?: unknown;
       url?: unknown;
       video?: VideoInfo;
       media?: MediaPayload;
     };
     // Stale entries self-delete; the visitor re-resolves with one tap.
-    if (typeof parsed.savedAt !== "number" || Date.now() - parsed.savedAt > RESULT_CACHE_TTL_MS) {
+    if (parsed.optedIn !== true || typeof parsed.savedAt !== "number" || Date.now() - parsed.savedAt > RESULT_CACHE_TTL_MS) {
       window.sessionStorage.removeItem(resultCacheKey());
       return null;
     }
@@ -478,6 +480,22 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   // mobile reload). A `?shared_url=` hand-off skips the restore so the
   // fresh resolve wins; a manual “Download Another Video” reset already
   // cleared the cache above.
+  const [remember, setRemember] = useState(false);
+  const [sample, setSample] = useState(false);
+  const [attemptId, setAttemptId] = useState("");
+  const submitting = useRef(false);
+  const viewedPlatform = useRef<string | null>(null);
+  useEffect(() => {
+    function recordView() {
+      if (readConsent() !== "granted" || viewedPlatform.current === platform) return;
+      viewedPlatform.current = platform;
+      trackEvent("tool_view", { platform });
+    }
+    recordView();
+    window.addEventListener(CONSENT_EVENT, recordView);
+    return () => window.removeEventListener(CONSENT_EVENT, recordView);
+  }, [platform]);
+
   const restoredRef = useRef(false);
   useEffect(() => {
     if (restoredRef.current) return;
@@ -515,6 +533,8 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     // injection, no focus — UrlField ignores same-nonce seeds anyway) and
     // the auto-scroll effect below is suppressed for this first success.
     skipNextResultScrollRef.current = true;
+    setRemember(true);
+    lastSubmittedUrlRef.current = last.url;
     setVideo(last.video);
     setMedia(last.media);
     setStatus("success");
@@ -685,6 +705,11 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   }, []);
 
   function reset() {
+    if (!sample) trackEvent("download_another", { platform, attempt_id: attemptId });
+    setRemember(false);
+    exampleInserted.current = false;
+    setSample(false);
+    setAttemptId("");
     abortRef.current?.abort();
     stopTicker();
     lastFailureRef.current = null;
@@ -698,7 +723,10 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     window.setTimeout(() => inputRef.current?.focus(), 50);
   }
 
+  const exampleInserted = useRef(false);
   function loadSample() {
+    exampleInserted.current = true;
+    trackEvent("sample_started", { platform: "youtube" });
     setSeed((current) => ({ value: SAMPLE_URL, nonce: current.nonce + 1 }));
     inputRef.current?.focus();
   }
@@ -809,7 +837,16 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   }
 
   async function handleSubmitUrl(rawUrl: string, options: { force?: boolean } = {}) {
-    if (isLoading) return;
+    if (isLoading || submitting.current) return;
+    submitting.current = true;
+    try {
+      await resolveInput(rawUrl, options);
+    } finally {
+      submitting.current = false;
+    }
+  }
+
+  async function resolveInput(rawUrl: string, options: { force?: boolean }) {
     // Sanitize messy mobile share-sheet text: extract the first valid video
     // URL from surrounding words instead of rejecting the paste.
     // (UrlField already submits a detected URL, but direct calls and quirky
@@ -838,6 +875,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     setMedia(null);
     setElapsedMs(0);
     setBackupNote(null);
+    const isSample = exampleInserted.current && url === SAMPLE_URL;
+    exampleInserted.current = false;
+    const attempt = createToastId();
+    setAttemptId(attempt);
+    setSample(isSample);
+    setRemember(false);
+    clearLastResult();
     lastSubmittedUrlRef.current = url;
     // The visitor submitted a real link: the tool is in use, so the post-intent
     // push networks may load from here on (lib/ad-intent.ts). Fires once per
@@ -858,7 +902,10 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     // selection rules); every other platform uses the shared resolver. Both
     // are open to any browser — there is no install gate.
     const platform = detectedIncoming?.platform ?? "unknown";
-    trackEvent("resolve_request", { platform });
+    if (!isSample) {
+      trackEvent("platform_detected", { platform });
+      trackEvent("resolve_request", { platform, attempt_id: attempt });
+    }
     const endpoint = isYouTube ? "/api/youtube" : "/api/fetch";
 
     /**
@@ -915,7 +962,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     };
 
     const fail = (apiError: { code?: string; message?: string; hint?: string } | null): void => {
-      trackEvent("resolve_failure", { platform });
+      if (!isSample) trackEvent("resolve_error", { platform, reason: apiError?.code ?? "unknown", attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
       const message = finalMessage(apiError);
       lastFailureRef.current = { url, at: Date.now() };
       setStatus("idle");
@@ -1012,19 +1059,14 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       }
 
       lastFailureRef.current = null;
-      trackEvent("resolve_success", { platform: payload.media.platform });
+      trackEvent(isSample ? "sample_completed" : "resolve_success", { platform: payload.media.platform, attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
       setVideo(payload.video);
       setMedia(payload.media);
       setStatus("success");
-      // Persist for Back/Forward/refresh survival (see restore effect below).
-      saveLastResult(url, payload.video, payload.media);
       notify({
         kind: "success",
         title: "Stream ready",
-        description:
-          payload.video.quality === "hd"
-            ? `HD ${PLATFORMS[payload.media.platform].videoNoun} source, no watermark.`
-            : "Clean source stream resolved.",
+        description: "Choose an available format below.",
       });
 
     } catch (requestError) {
@@ -1032,7 +1074,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       if (abortRef.current !== controller) return;
       const timedOut =
         requestError instanceof DOMException && requestError.name === "AbortError";
-      trackEvent("resolve_failure", { platform, reason: timedOut ? "timeout" : "network" });
+      if (!isSample) trackEvent("resolve_error", { platform, reason: timedOut ? "timeout" : "network", attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
       const message = timedOut
         ? "The resolver timed out. Try again in a moment."
         : "Network error. Check your connection and try again.";
@@ -1155,10 +1197,11 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           </span>
           <button
             type="button"
+            disabled={isLoading}
             onClick={loadSample}
             className="group inline-flex shrink-0 items-center gap-1 underline-offset-4 transition-colors duration-200 hover:text-[var(--text-2)] hover:underline"
           >
-            {t.sample}
+            {t.sample} · YouTube
             <Glyph
               name="arrow-up-right"
               className="size-3 transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px"
@@ -1201,6 +1244,8 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             >
               <div className="rule mb-5" />
               <ResultPanel
+                sample={sample}
+                attemptId={attemptId}
                 media={media}
                 video={video}
                 onReset={reset}
@@ -1208,6 +1253,17 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
                 onReresolve={(url) => void submitRef.current(url, { force: true })}
                 copy={t}
               />
+              {!sample && (
+                <label className="mt-4 flex min-h-11 items-center gap-3 text-sm text-[var(--text-2)]">
+                  <input type="checkbox" checked={remember} onChange={event => {
+                    const enabled = event.currentTarget.checked;
+                    setRemember(enabled);
+                    if (enabled && lastSubmittedUrlRef.current) saveLastResult(lastSubmittedUrlRef.current, video, media);
+                    else clearLastResult();
+                  }} />
+                  {t.restore}
+                </label>
+              )}
             </div>
           ) : null}
         </>

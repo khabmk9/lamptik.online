@@ -268,6 +268,7 @@ export function VisualAdSlot({
       format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
     host.appendChild(frame);
+    if (readConsent() === "granted") trackEvent("ad_slot_requested", { placement: variant, format });
 
     return () => {
       setFilled(false);

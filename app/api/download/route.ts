@@ -253,6 +253,7 @@ function handOffToCdn(upstreamUrl: string): Response {
       Location: upstreamUrl,
       "Cache-Control": "no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }
@@ -337,18 +338,43 @@ function countOnFirstChunk(
   source: ReadableStream<Uint8Array>,
   event: TransferStarted,
 ): ReadableStream<Uint8Array> {
-  let counted = false;
-  return source.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        if (!counted) {
-          counted = true;
-          countTransferStarted(event);
+  const reader = source.getReader();
+  const start = Date.now();
+  let bytes = 0;
+  let finished = false;
+  function record(outcome: "end" | "cancel" | "error") {
+    if (finished) return;
+    finished = true;
+    const { platform, kind, status } = event;
+    console.log("[download] transfer " + JSON.stringify({
+      platform, kind, status, outcome, bytes, elapsed_ms: Date.now() - start,
+    }));
+  }
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      try {
+        const { value, done } = await reader.read();
+        if (finished) return;
+        if (done) {
+          record("end");
+          controller.close();
+          return;
         }
-        controller.enqueue(chunk);
-      },
-    }),
-  );
+        if (!bytes && value.byteLength) countTransferStarted(event);
+        bytes += value.byteLength;
+        controller.enqueue(value);
+      } catch {
+        if (!finished) {
+          record("error");
+          controller.error(new Error("Media transfer interrupted"));
+        }
+      }
+    },
+    cancel(reason) {
+      record("cancel");
+      return reader.cancel(reason);
+    },
+  }, { highWaterMark: 0 });
 }
 
 function failDownload(): Response {
@@ -360,6 +386,7 @@ function failDownload(): Response {
     headers: {
       "Cache-Control": "no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
     },
   });
 }
@@ -834,14 +861,27 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     // Signed CDN URLs must never be cached by a shared cache.
     "Cache-Control": "no-store, max-age=0",
     "X-Content-Type-Options": "nosniff",
+    "X-Robots-Tag": "noindex, nofollow",
   });
 
   // Forward the exact byte length (partial for 206) so mobile download
   // managers can run multi-threaded, resumable transfers.
-  const length = upstream.headers.get("content-length");
-  if (length !== null) headers.set("Content-Length", String(length));
-
   const contentRange = upstream.headers.get("content-range");
+  // Some CDNs send chunked single ranges. Only infer an identity payload's
+  // length from a complete, internally consistent Content-Range.
+  const encoding = upstream.headers.get("content-encoding");
+  let length = encoding && encoding !== "identity" ? null : upstream.headers.get("content-length");
+  if (!length && isPartial && (!encoding || encoding === "identity")) {
+    const match = contentRange?.match(/^bytes (\d+)-(\d+)\/(\d+)$/i);
+    if (match) {
+      const [start, end, total] = match.slice(1).map(Number);
+      if ([start, end, total].every(Number.isSafeInteger) && start <= end && end < total) {
+        length = String(end - start + 1);
+      }
+    }
+  }
+  if (length !== null) headers.set("Content-Length", length);
+
   if (contentRange) headers.set("Content-Range", contentRange);
 
   return new Response(
@@ -900,7 +940,7 @@ export async function GET(request: NextRequest) {
   try {
     return await attemptMedia(request, parsed, true);
   } catch (error) {
-    console.error("[download] unexpected failure:", error instanceof Error ? error.message : "unknown");
+    console.error("[download] unexpected failure", error instanceof Error ? error.name : "unknown");
     return failDownload();
   }
 }

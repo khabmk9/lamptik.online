@@ -3,7 +3,7 @@
 
 import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck, Zap } from "lucide-react";
 import { Glyph } from "@/components/glyph";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { trackEvent, type DownloadEventMeta } from "@/lib/analytics";
 import { formatBytes, formatDuration } from "@/lib/format";
@@ -40,6 +40,8 @@ interface ResultPanelProps {
   media: MediaPayload;
   /** Full record (real TikTok data; synthesized for Instagram/Facebook). */
   video: VideoInfo;
+  sample?: boolean;
+  attemptId?: string;
   onReset: () => void;
   onNotify: (toast: Omit<ToastItem, "id">) => void;
   /** Fire the cache-busting re-resolve (POST /api/fetch {force:true}) for a
@@ -89,19 +91,27 @@ interface DownloadStarted {
 export function ResultPanel({
   media,
   video,
+  sample = false,
+  attemptId,
   onReset,
   onNotify,
   onReresolve,
   copy,
 }: ResultPanelProps) {
   const t = copy ?? ENGLISH_DOWNLOADER_COPY;
-  /** The paid surface: the Adsterra Smartlink, shown as a visible
-   *  sponsored card and also opened (within its cap) on a download click. */
+  /** Optional sponsored link, separate from file hand-off. */
   const sponsorUrl = smartlinkUrl;
   const [previewFailed, setPreviewFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
   const platform = media.platform;
+  const viewed = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (attemptId && !sample && viewed.current !== attemptId) {
+      viewed.current = attemptId;
+      trackEvent("result_view", { platform, attempt_id: attemptId });
+    }
+  }, [attemptId, sample, platform]);
   const platformConfig = PLATFORMS[platform];
 
   /** Same-origin attachment URL for any https upstream (SSRF-checked server-side). */
@@ -270,7 +280,7 @@ export function ResultPanel({
     // Click intent, not completion: the browser owns the transfer once it
     // starts, so no client code can observe the last byte (see the privacy
     // page — nothing about the file is tracked).
-    trackEvent("download_start", { platform, ...meta });
+    if (!sample) trackEvent("format_selected", { platform, ...meta, attempt_id: attemptId });
     const frame = document.createElement("iframe");
     frame.style.display = "none";
     frame.setAttribute("aria-hidden", "true");
@@ -289,6 +299,7 @@ export function ResultPanel({
     // Live until the proxied stream has had its full 300s window — removing
     // the frame earlier aborts a still-streaming download.
     window.setTimeout(() => frame.remove(), 300_000);
+    if (!sample) trackEvent("download_handoff", { platform, ...meta, attempt_id: attemptId });
     setStarted({
       attemptId: Date.now(),
       kind,
@@ -314,7 +325,7 @@ export function ResultPanel({
   function startDownloadDirect(kind: string, directUrl: string, meta: DownloadEventMeta) {
     if (!directUrl) return;
     if (rejectKnownYouTubeInterstitial(directUrl)) return;
-    trackEvent("download_start", { platform, ...meta });
+    if (!sample) trackEvent("format_selected", { platform, ...meta, attempt_id: attemptId });
     const anchor = document.createElement("a");
     anchor.href = directUrl;
     // Keep the origin tab in place. Known job URLs are rejected before this
@@ -327,6 +338,7 @@ export function ResultPanel({
     document.body.appendChild(anchor);
     anchor.click();
     window.setTimeout(() => anchor.remove(), 30_000);
+    if (!sample) trackEvent("download_handoff", { platform, ...meta, attempt_id: attemptId });
     setStarted({
       attemptId: Date.now(),
       kind,
@@ -410,13 +422,11 @@ export function ResultPanel({
         ) : (
           <>
         <ShieldCheck aria-hidden="true" className="size-3.5 shrink-0 text-[var(--ok)]" />
-        <span className="font-medium text-[var(--text-2)]">Verified stream</span>
+        <span className="font-medium text-[var(--text-2)]">Typical format</span>
         <span aria-hidden="true">·</span>
         <span className="font-mono tabular-nums">{STREAM_SPEC[platform]}</span>
         <span aria-hidden="true">·</span>
-        <span>watermark-free</span>
-        <span aria-hidden="true">·</span>
-        <span>no re-encode</span>
+        <span>Quality varies by source</span>
           </>
         )}
       </div>

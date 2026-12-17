@@ -102,12 +102,10 @@ export default function PrivacyPage() {
                   The short version
                 </h2>
                 <p className="mt-2">
-                  LAMP TIK does not require an account, does not store the links
-                  you download, and keeps no activity log. The one thing written
-                  per download is an anonymous counter — which platform, and
-                  whether the transfer started — never the link, the file name
-                  or your IP. The only data stored about you lives in your own
-                  browser (theme and privacy choices). Our own advertising is
+                  LampTik tools are free and require no account. We process links to find files.
+                  Transfer diagnostics include the platform, response status, timing and byte counts.
+                  After a result appears you can opt in to saving its link and file addresses
+                  in this tab for reload recovery. Uncheck it or start another download to clear it. Our own advertising is
                   labelled Adsterra: one inline 300×250 banner in a reserved
                   frame, a Social Bar strip and rate-limited partner links.
                   The links are ordinary anchors, the banner runs in its own
@@ -149,8 +147,9 @@ export default function PrivacyPage() {
                     <span>
                       <strong className="text-[var(--text)]">Local preferences.</strong>{" "}
                       Your theme and ad-consent choices are stored in your
-                      browser&apos;s local storage on your device, never on our
-                      servers.
+                      browser&apos;s local storage on your device. With analytics consent,
+                      we also store the last UTC visit date locally to count visits on a later day.
+                      Withdrawing consent removes that date.
                     </span>
                   </li>
                   <li className="flex gap-3">
@@ -271,10 +270,9 @@ export default function PrivacyPage() {
                 </h2>
                 <p className="mt-2">
                   A cookie is a small text file placed on your device by a
-                  website. LAMP TIK itself only uses local storage — a browser
-                  feature with the same purpose — and only for two choices you
-                  make: your theme (dark/light) and your advertising consent.
-                  Neither is sent to our servers.
+                  website. We use local storage for preferences and optional tab storage for
+                  result recovery. We discard expired results on the next check after ten minutes.
+                  Close the tab to end the session.
                 </p>
                 <ul className="mt-3 space-y-2.5">
                   <li className="flex gap-3">
@@ -282,7 +280,7 @@ export default function PrivacyPage() {
                     <span>
                       <strong className="text-[var(--text)]">Strictly necessary.</strong>{" "}
                       The theme and consent values in your browser&apos;s
-                      local storage, and nothing else.
+                      local storage.
                     </span>
                   </li>
                   <li className="flex gap-3">

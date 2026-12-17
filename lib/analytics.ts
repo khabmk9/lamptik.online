@@ -1,3 +1,4 @@
+import { readConsent } from "@/components/consent-mode";
 import { gtagCommand, pushDataLayerEvent } from "@/lib/gtag";
 
 /**
@@ -115,6 +116,11 @@ export interface DownloadEventMeta {
  * push networks are allowed to load. Its `trigger` dimension is what turns
  * "did gating cost us impressions?" into a query instead of an argument. */
 export type AnalyticsEvent =
+  | "tool_view" | "paste_attempt" | "paste_success" | "platform_detected"
+  | "resolve_error" | "result_view" | "format_selected" | "download_handoff"
+  | "download_another" | "sample_started" | "sample_completed"
+  | "creator_tool_opened" | "creator_tool_completed" | "sponsor_link_clicked"
+  | "ad_slot_requested" | "pwa_install" | "return_visit"
   | "resolve_request"
   | "resolve_failure"
   | "resolve_success"
@@ -130,7 +136,7 @@ export type AnalyticsEvent =
 /**
  * Send one GA4 event.
  *
- * Consent is not checked here on purpose: Google Consent Mode decides at
+ * Custom events require affirmative consent. Google handles automatic page views at
  * collection time. With `analytics_storage: denied` the hit still leaves as a
  * cookieless ping, which is exactly what the privacy policy describes.
  */
@@ -138,7 +144,8 @@ export function trackEvent(
   name: AnalyticsEvent,
   params: Record<string, string | number | boolean | undefined>,
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || readConsent() !== "granted") return;
+  if (Object.values(params).some(value => typeof value === "string" && /https?:|[?&](?:url|token)=/i.test(value))) return;
 
   // Mirrored into `dataLayer` so a GTM trigger can use the same event. GTM
   // reads plain objects, gtag.js reads commands — one push per consumer.

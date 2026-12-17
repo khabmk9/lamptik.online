@@ -15,6 +15,7 @@ import {
 
 import type { ToastItem } from "@/components/toast";
 import { PlatformIcon } from "@/components/platform-icons";
+import { trackEvent } from "@/lib/analytics";
 import { cn } from "@/lib/cn";
 import { detectLink, extractLinkText, type DetectedLink } from "@/lib/detect";
 import { isTruncatedYouTubeId, YOUTUBE_TRUNCATED_ID_MESSAGE } from "@/lib/youtube-id";
@@ -183,7 +184,7 @@ export function UrlField({
 
     const link = detectLink(input);
     if (!link) {
-      setLocalError("That isn’t a TikTok, Instagram, Facebook, or YouTube video link.");
+      setLocalError(!input.trim() ? "Paste a public video link first." : "That isn’t a TikTok, Instagram, Facebook, or YouTube video link.");
       onNotify({
         kind: "error",
         title: "Invalid video link",
@@ -211,6 +212,7 @@ export function UrlField({
    *
    */
   function handlePasteClick() {
+    trackEvent("paste_attempt", { platform });
     const field = inputRef.current;
     field?.focus();
     if (field?.value) field.select();
@@ -228,6 +230,7 @@ export function UrlField({
     const text = event.clipboardData.getData("text");
     if (!text.trim()) return;
 
+    trackEvent("paste_success", { platform });
     const pasted = clipPastedText(text);
     const link = detectLink(pasted);
     const value = extractLinkText(pasted);

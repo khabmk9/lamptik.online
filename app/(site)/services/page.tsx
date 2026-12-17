@@ -17,8 +17,8 @@ import { siteConfig, siteUrl } from "@/lib/site";
  * downloader two rows below reads as a hobby, not a business.
  *
  * Everything claimed here is true of the codebase that hosts it: this site is
- * a Next.js 15 App Router app, the resolver is a Python service reached over a
- * Cloudflare tunnel, and the same repository ships a Manifest V3 extension and
+ * a Next.js 15 App Router app with media API routes. The repository includes
+ * a Manifest V3 extension and
  * a signed Android client. No invented client counts, testimonials or prices —
  * the quote is per project and stated in writing before any code is written.
  */
@@ -57,7 +57,7 @@ const OFFERINGS = [
     icon: Server,
     title: "Media & downloader tools",
     body: "The hardest part of a downloader is not the button, it is everything behind it: short-link resolution, signature handling, transcoding, and an upstream that changes behaviour without warning. This is the stack running the site you are on.",
-    points: ["Stream resolution & fallbacks", "MP4 / M4A / MP3 pipelines", "Cloud bridges that survive IP blocks"],
+    points: ["Stream resolution & fallbacks", "MP4 / M4A / MP3 pipelines", "Range requests and recovery"],
   },
   {
     icon: Chrome,
@@ -309,12 +309,13 @@ export default function ServicesPage() {
               />
               <div className="relative">
                 <h2 className="balance text-2xl font-semibold tracking-tight sm:text-3xl">
-                  Tell me what you need built.
+                  What do you want to build?
                 </h2>
                 <p className="pretty mt-2 max-w-lg text-sm leading-relaxed text-[var(--text-2)]">
-                  A short brief is enough to get a fixed quote back — what it does, who uses
-                  it, and your deadline. If the scope is unclear I will ask rather than guess
-                  at a number.
+                  Try our <Link className="underline" href="/tools#studio">browser-based video tools</Link> or
+                  the <Link className="underline" href="/tiktok-safe-zone-checker">safe zone preview</Link> as examples of our work.
+                  All LampTik tools are free. For custom development, describe the audience, workflow, devices and deadline.
+                  Please leave out passwords and private links.
                 </p>
                 <div className="mt-6 flex flex-wrap items-center gap-3">
                   <Link href="/contact" className="btn btn-primary h-11 gap-2 px-5 text-sm font-semibold">
@@ -322,7 +323,7 @@ export default function ServicesPage() {
                     <Glyph name="arrow-up-right" className="size-4" />
                   </Link>
                   <a
-                    href="mailto:support@lamptik.online?subject=Project%20brief"
+                    href="mailto:support@lamptik.online?subject=Project%20brief&body=Audience%3A%20%0AWorkflow%3A%20%0ADevices%3A%20%0ATimeline%3A%20%0ABudget%20range%20%28optional%29%3A%20"
                     className="btn btn-secondary h-11 px-5 text-sm font-medium"
                   >
                     support@lamptik.online

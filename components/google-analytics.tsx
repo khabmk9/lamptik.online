@@ -1,5 +1,6 @@
 "use client";
 
+import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import Script from "next/script";
 import { useEffect } from "react";
 
@@ -54,7 +55,10 @@ export function GoogleAnalytics() {
       if (configured) return;
       configured = true;
       gtag("js", new Date());
-      for (const id of gaMeasurementIds) gtag("config", id);
+      for (const id of gaMeasurementIds) gtag("config", id, {
+        page_location: location.origin + location.pathname,
+        page_referrer: document.referrer ? new URL(document.referrer).origin : "",
+      });
     });
 
     return () => {
@@ -73,7 +77,25 @@ export function GoogleAnalytics() {
    * queued before the App Router starts the navigation.
    */
   useEffect(() => {
+    function recordDay() {
+      const key = "lamptik-visit-day";
+      try {
+        if (readConsent() !== "granted") return localStorage.removeItem(key);
+        const today = new Date().toISOString().slice(0, 10);
+        const previous = localStorage.getItem(key);
+        if (previous === today) return;
+        localStorage.setItem(key, today);
+        if (previous && previous < today) trackEvent("return_visit", {});
+      } catch { /* Storage may be unavailable. */ }
+    }
+    recordDay();
+    window.addEventListener(CONSENT_EVENT, recordDay);
+    const installed = () => trackEvent("pwa_install", {});
+    window.addEventListener("appinstalled", installed);
     function onClick(event: MouseEvent) {
+      if (event.target instanceof Element && event.target.closest('a[rel~="sponsored"]')) {
+        trackEvent("sponsor_link_clicked", { placement: event.target.closest("[data-ad-slot]")?.getAttribute("data-ad-slot") ?? "partner" });
+      }
       const anchor =
         event.target instanceof Element ? event.target.closest("a[data-platform]") : null;
       const to = anchor?.getAttribute("data-platform");
@@ -84,7 +106,11 @@ export function GoogleAnalytics() {
       });
     }
     document.addEventListener("click", onClick, true);
-    return () => document.removeEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener(CONSENT_EVENT, recordDay);
+      window.removeEventListener("appinstalled", installed);
+      document.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   if (!gaMeasurementIds.length) return null;

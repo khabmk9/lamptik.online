@@ -1,3 +1,4 @@
+import { CreatorBench } from "@/components/tools/creator-bench";
 import type { Metadata } from "next";
 import { Glyph } from "@/components/glyph";
 import Link from "next/link";
@@ -31,9 +32,9 @@ import { pageAlternates, siteUrl } from "@/lib/site";
  * Content comes from `GROUPED_TOOLS`, so a tool added to the sub-tool index
  * appears here — and in the schema's ItemList — without touching this file.
  */
-const TITLE = "All 18 Download Tools — Video, Audio & Photos";
+const TITLE = "Free Video Tools – Bitrate, Aspect Ratio & Captions | LampTik";
 const DESCRIPTION =
-  "All eighteen LAMP TIK downloaders in one place: YouTube MP4 and MP3, TikTok photos and Stories, Instagram Reels audio, Facebook and X video.";
+  "Estimate video file size and bitrate, check aspect ratio and captions, inspect a local file or plan posts. Free browser tools and downloaders without sign-up.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -112,22 +113,19 @@ export default function ToolsPage() {
                 The index
               </p>
               <h1 className="balance mt-4 max-w-2xl text-4xl font-semibold leading-[1.03] tracking-headline sm:text-5xl">
-                Every downloader.
+                Free video tools.
                 <span className="text-gradient mt-1 block">Sorted by what you need.</span>
               </h1>
               <p className="pretty mt-4 max-w-xl text-base leading-relaxed text-[var(--text-2)]">
-                {GROUPED_TOOL_COUNT} tools across four platforms, all served by the same
-                resolver. Pick the task you came for — a file format, a post that expires, a
-                phone, a short link — and the page that answers it is one click away.
+                <Link className="underline" href="#studio">Open the free creator tools</Link> to plan a video, or browse the downloaders by platform.
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-2">
                 {[
                   `${GROUPED_TOOL_COUNT} tools`,
-                  "4 platforms",
-                  "9 languages",
+                  "Browser tools",
                   "No account",
-                  "No watermark",
+                  "No payment",
                 ].map((chip) => (
                   <span
                     key={chip}
@@ -184,6 +182,7 @@ export default function ToolsPage() {
 
           {/* Creator micro-tools, above the downloader groups: these are the
               queries the DR 80+ download giants do not answer, so they lead. */}
+          <CreatorBench />
           <section id="creator-tools" className="section-pad scroll-mt-24 border-t border-[var(--line)]">
             <div className="shell">
               <p className="eyebrow">
