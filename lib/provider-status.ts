@@ -32,3 +32,12 @@ export function pauseResponse(name: string, attachment = false) {
   return attachment ? new Response(null, {status: 503, headers}) :
     Response.json({ok: false, error: {code: "PROVIDER_PAUSED", message: notice(name)}}, {status: 503, headers});
 }
+
+export function modeLabel(name: string) {
+  switch (providerState(name)) {
+    case "maintenance": return "Maintenance";
+    case "unavailable": return "Paused";
+    case "degraded": return "Limited";
+    default: return "";
+  }
+}

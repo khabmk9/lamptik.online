@@ -1,5 +1,6 @@
 "use client";
 
+import { modeLabel } from "@/lib/provider-status";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -163,7 +164,7 @@ export function SiteHeader() {
                         )}
                       />
                     ) : null}
-                    <span className="whitespace-nowrap">{item.label}</span>
+                    <span className="whitespace-nowrap">{item.label}{item.platform && modeLabel(item.platform) && <span className="ml-1 text-xs">({modeLabel(item.platform)})</span>}</span>
                     {/* Neon hairline that sweeps in from the left — transform only. */}
                     <span
                       aria-hidden="true"
@@ -237,7 +238,7 @@ export function SiteHeader() {
                       : "text-[var(--text-2)]",
                   )}
                 >
-                  {item.short}
+                  {item.short}{item.platform && modeLabel(item.platform) && <span className="ml-1 text-xs">({modeLabel(item.platform)})</span>}
                 </Link>
               );
             })}

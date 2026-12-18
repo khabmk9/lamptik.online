@@ -136,7 +136,7 @@ def country_windows(groups, through):
             for field, value in values.items():
                 bucket[field] = None if None in (bucket[field], value) else bucket[field]+value
         for (site, scope, country), row in sorted(buckets.items()):
-            average = ratio(row.pop('transferred'), row.pop('transfers'))
+            average = ratio(row['transferred'], row.pop('transfers'))
             earned, cost, other = row['earnings'], row['bandwidth_usd'], row.pop('other')
             margin = None if None in (earned, cost, other) else earned-cost-other
             confidence = 'incomplete' if None in (*row.values(), margin, average) else 'descriptive only'
@@ -144,6 +144,8 @@ def country_windows(groups, through):
                 confidence = 'sparse'
             windows.append(display(dict(start=days[-1], end=days[0], site=site, scope=scope,
                                         country=country, **row, average_bytes=average,
+                                        revenue_per_session=ratio(earned, row['sessions']),
+                                        contribution_margin_pct=ratio(margin, earned, 100),
                                         page_rpm=ratio(earned, row['pageviews'], 1000),
                                         contribution_usd=margin, confidence=confidence)))
     return windows or MISSING

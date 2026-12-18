@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import type { Metadata } from "next";
 
 import { PlatformPage } from "@/components/platform-page";
@@ -5,9 +6,9 @@ import { platformLanguageAlternates } from "@/lib/i18n/platform-landings";
 import { siteConfig, siteUrl } from "@/lib/site";
 
 /** ≤60 chars, keyword first. */
-const TITLE = "Instagram Reels Downloader - Save Public Reels as MP4";
-const SOCIAL_TITLE = TITLE;
-const DESCRIPTION =
+const TITLE = paused("instagram") ? "Instagram Downloader | Status" : "Instagram Reels Downloader - Save Public Reels as MP4";
+const SOCIAL_TITLE = paused("instagram") ? TITLE : TITLE;
+const DESCRIPTION = notice("instagram") ||
   "Download a public Instagram Reel or video post as MP4 with available audio. Paste a Reel or post link on iPhone, Android or desktop. No app required.";
 
 export const metadata: Metadata = {

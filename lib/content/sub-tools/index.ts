@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import type { SubTool } from "@/lib/content/sub-tool-types";
 
 import { entry as canada } from "./download-videos-canada";
@@ -41,7 +42,7 @@ import { entry as youtubeVideoIphone } from "./youtube-video-download-iphone";
  * favour of the platform pages, with the questions worth keeping moved onto
  * them. See the redirects in next.config.ts.
  */
-export const SUB_TOOLS: readonly SubTool[] = [
+const entries: readonly SubTool[] = [
   tiktokMp3,
   youtubeToMp3,
   facebookReels,
@@ -81,6 +82,20 @@ export const SUB_TOOLS: readonly SubTool[] = [
   // ends") is the only live-stream phrasing that can be answered truthfully.
   facebookLiveReplay,
 ];
+
+export const SUB_TOOLS: readonly SubTool[] = entries.map((tool) => {
+  const message = notice(tool.platform);
+  if (!message) return tool;
+  if (!paused(tool.platform)) return { ...tool, description: message + " " + tool.description };
+  // The bitrate guide and converter share the same application name.
+  const topic = tool.slug === "youtube-mp3-320kbps" ? "YouTube MP3 bitrate and 320 kbps" : tool.appName;
+  const description = message + " " + topic + " guide and format limitations.";
+  return {
+    ...tool, title: topic + " | Status", socialTitle: topic + " | Status",
+    description, lede: description, h1Lead: topic, h1Accent: "Download status",
+    features: ["File format guide", "Availability information"],
+  };
+});
 
 export const SUB_TOOL_MAP: Readonly<Record<string, SubTool>> = Object.fromEntries(
   SUB_TOOLS.map((tool) => [tool.slug, tool]),

@@ -1,5 +1,6 @@
 "use client";
 
+import { notice } from "@/lib/provider-status";
 import { ArrowRight, ClipboardPaste, Link2, Loader2, X, Zap } from "lucide-react";
 import {
   startTransition,
@@ -279,7 +280,7 @@ export function UrlField({
   );
 
   /** Desktop status detail under the field (the badge lives in the bar). */
-  const statusDetail = detected
+  const statusDetail = detected && notice(detected.platform) ? notice(detected.platform) : detected
     ? detected.platform === "tiktok" && detected.videoId
       ? `Detected TikTok ${detected.isShort ? "short link" : "video"} · id ${detected.videoId.slice(0, 8)}…`
       : `Detected ${accentConfig.videoNoun}${detected.isShort ? " short link" : " link"} · ready to fetch`

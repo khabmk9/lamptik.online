@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, MonitorPlay, Music2, ShieldCheck } from "lucide-react";
@@ -27,9 +28,9 @@ import { TOOL_SEO } from "@/lib/content/tool-seo";
 import { GUIDE_LIST } from "@/lib/content/guides";
 import { LANDING_LANGUAGES, siteConfig, siteUrl } from "@/lib/site";
 
-const TITLE = "TikTok Video Downloader – Save MP4 or MP3 | LampTik";
-const SOCIAL_TITLE = TITLE;
-const DESCRIPTION =
+const TITLE = paused("tiktok") ? "TikTok Downloader | Status" : "TikTok Video Downloader – Save MP4 or MP3 | LampTik";
+const SOCIAL_TITLE = paused("tiktok") ? TITLE : TITLE;
+const DESCRIPTION = notice("tiktok") ||
   "Paste a public TikTok link to find available MP4 video and MP3 audio options. Try the full video address if a short link fails. No app required.";
 
 export const metadata: Metadata = {

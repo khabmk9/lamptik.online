@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import Link from "next/link";
 import { Globe } from "lucide-react";
 import { Glyph } from "@/components/glyph";
@@ -88,7 +89,7 @@ export function LocalizedLanding({
         "@id": `${pageUrl}/#app`,
         name: copy.title,
         url: pageUrl,
-        description: copy.description,
+        description: notice(platform) || copy.description,
         applicationCategory: "MultimediaApplication",
         operatingSystem: "All (Web Browser)",
         browserRequirements: "Requires JavaScript",
@@ -106,7 +107,7 @@ export function LocalizedLanding({
       howToNode({
         id: `${pageUrl}/#howto`,
         name: copy.stepsHeading,
-        description: copy.description,
+        description: notice(platform) || copy.description,
         steps: copy.steps,
         url: pageUrl,
         anchor: "how",
@@ -119,7 +120,7 @@ export function LocalizedLanding({
       articleNode({
         url: pageUrl,
         headline: copy.title,
-        description: copy.description,
+        description: notice(platform) || copy.description,
         updatedAt: LANDING_UPDATED_AT,
         lang: copy.htmlLang,
       }),
@@ -231,7 +232,7 @@ export function LocalizedLanding({
                   <p className="text-sm font-semibold tracking-tight">{copy.tool.heading}</p>
                   <p className="text-xs text-[var(--text-3)]">{copy.tool.note}</p>
                 </div>
-                <Downloader platform={platform} locale={copy.code} />
+                {paused(platform) ? <p role="status">{notice(platform)}</p> : <Downloader platform={platform} locale={copy.code} />}
               </div>
             </div>
 

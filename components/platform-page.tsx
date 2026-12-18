@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import Link from "next/link";
 import { Glyph } from "@/components/glyph";
 
@@ -145,7 +146,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
         id: `${pageUrl}/#app`,
         name: APP_NAMES[platform],
         url: pageUrl,
-        description: `${content.lede} ${seo.lede}`,
+        description: `${notice(platform) || content.lede} ${seo.lede}`,
         features: content.appFeatures,
       }),
       howToNode({
@@ -200,14 +201,14 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                 </h1>
 
                 <p className="pretty mt-4 max-w-lg text-base leading-relaxed text-[var(--text-2)] sm:mt-5 sm:text-base">
-                  {content.lede}
+                  {notice(platform) || content.lede}
                 </p>
 
                 {/* Facts, not controls. Bordered pills here read as buttons —
                     Clarity logged 27% of mobile sessions tapping them and
                     getting nothing. Plain text removes the affordance. */}
                 <ul className="mt-6 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)] sm:flex">
-                  {content.chips.map((chip) => (
+                  {!paused(platform) && content.chips.map((chip) => (
                     <li key={chip} className="inline-flex items-center gap-1.5">
                       <Glyph name="check" aria-hidden="true" className="size-3 text-[var(--accent-text)]/80" />
                       {chip}
@@ -225,7 +226,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               </div>
 
               <div className="min-w-0 lg:col-span-7">
-                <Downloader platform={platform} />
+                {paused(platform) ? <p role="status">{notice(platform)}</p> : <Downloader platform={platform} />}
                 <CreatorToolkitBar className="mt-3" />
                 {platform === "facebook" && <p className="mt-3 text-sm text-[var(--text-2)]">For a live broadcast, wait for the replay. Copy the public video link from Share once the replay plays from the beginning.</p>}
                 {platform === "instagram" && <p className="mt-3 text-sm text-[var(--text-2)]">Copy the link from the Reel itself. A profile link or a carousel of photos does not identify a single video.</p>}

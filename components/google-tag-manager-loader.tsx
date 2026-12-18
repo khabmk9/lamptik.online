@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-import { CONSENT_EVENT, readConsent, type ConsentDecision } from "@/components/consent-mode";
+import { CONSENT_EVENT, allowAds, readConsent, type ConsentDecision } from "@/components/consent-mode";
 
 /**
  * Loads the GTM container after `load` — and only once the visitor accepts.
@@ -24,36 +24,27 @@ import { CONSENT_EVENT, readConsent, type ConsentDecision } from "@/components/c
  */
 let started = false;
 
-const SNIPPET = (id: string) =>
-  `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});` +
-  `var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';` +
-  `j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;` +
-  `f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer',${JSON.stringify(id)});`;
-
-/** Inject once: immediately if the document is already loaded, else on `load`
- *  with a 6s cap so a slow third-party resource cannot strand the container. */
 function start(containerId: string) {
-  if (started) return;
+  if (started || !allowAds() || readConsent() !== "granted") return;
   started = true;
-
-  const inject = () => {
-    try {
-      // eslint-disable-next-line no-new-func -- the container bootstrap is
-      // Google's own snippet, and running it as a function keeps this file
-      // free of a second inline <script> the parser would execute at once.
-      new Function(SNIPPET(containerId))();
-    } catch {
-      // Analytics must never break the tool.
+  function inject() {
+    window.clearTimeout(timer);
+    window.removeEventListener("load", inject);
+    if (!allowAds() || readConsent() !== "granted") {
+      started = false;
+      return;
     }
-  };
-
-  if (document.readyState === "complete") {
-    window.setTimeout(inject, 0);
-    return;
+    if (document.getElementById("lamptik-gtm")) return;
+    const tag = document.createElement("script");
+    tag.id = "lamptik-gtm";
+    tag.async = true;
+    tag.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(containerId);
+    const target = window as Window & { dataLayer?: unknown[] };
+    (target.dataLayer ??= []).push({ "gtm.start": Date.now(), event: "gtm.js" });
+    document.head.appendChild(tag);
   }
-
-  window.addEventListener("load", inject, { once: true });
-  window.setTimeout(inject, 6_000);
+  if (document.readyState !== "complete") window.addEventListener("load", inject, { once: true });
+  const timer = window.setTimeout(inject, document.readyState === "complete" ? 0 : 6000);
 }
 
 export function GoogleTagManagerLoader({ containerId }: { containerId: string }) {

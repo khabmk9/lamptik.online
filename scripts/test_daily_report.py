@@ -36,6 +36,9 @@ class Daily(unittest.TestCase):
         self.assertEqual(rows[0]['pageviews'], 14)
         self.assertEqual(rows[1]['page_rpm'], 2)
         self.assertEqual(rows[1]['average_bytes'], 300)
+        self.assertEqual(rows[1]['transferred'], 6300)
+        self.assertEqual(rows[1]['revenue_per_session'], .002)
+        self.assertEqual(rows[1]['contribution_margin_pct'], 87.5)
         self.assertEqual(rows[1]['contribution_usd'], 1.47)
         del groups[end.isoformat(), 'lamptik.online', 'all', 'country', 'US']['media']
         self.assertEqual(country_windows(groups, end)[1]['contribution_usd'], 'unavailable')

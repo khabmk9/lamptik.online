@@ -7,6 +7,45 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
   await new Promise(r=>server.listen(port,"127.0.0.1",r));
   const browser=await chromium.launch();
   try{
+    // Intercept every third-party request. Count loader attempts, never impressions.
+    for (const [analytics, ads] of [[false,false],[true,false],[false,true],[true,true]]) {
+      const ctx=await browser.newContext({viewport:{width:1366,height:900},serviceWorkers:"block",ignoreHTTPSErrors:true});
+      await ctx.addInitScript(([a,b])=>{
+        localStorage.setItem("lamptik-consent-v2",a?"granted":"denied");
+        localStorage.setItem("lamptik-ad-choice-v2",b?"granted":"denied");
+      },[analytics,ads]);
+      let ga=0,gtm=0,frames=0;
+      await ctx.route("**/*",r=>{
+        const url=new URL(r.request().url());
+        if(url.origin===origin){
+          if(url.pathname.startsWith("/ad-frame"))frames++;
+          return url.pathname.startsWith("/api/")?r.abort():r.continue();
+        }
+        if(url.hostname==="www.googletagmanager.com"){
+          if(url.pathname==="/gtm.js")gtm++;
+          if(url.pathname==="/gtag/js")ga++;
+        }
+        return r.abort();
+      });
+      const page=await ctx.newPage();
+      await page.goto(origin,{timeout:30000});
+      await page.waitForTimeout(analytics && ads ? 7100 : 2500);
+      const {configs,distinct}=await page.evaluate(()=>{
+        const ids=(window.dataLayer||[]).filter(e=>e[0]==="config").map(e=>e[1]);
+        return {configs:ids.length,distinct:new Set(ids.filter(Boolean)).size};
+      });
+      // The two default GA properties share one loader. Check per destination.
+      const expected=new Set([process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID??"default-one",
+        process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID_2??"default-two"]
+        .flatMap(v=>v.split(",")).map(v=>v.trim()).filter(Boolean)).size;
+      console.log("Consent",analytics,ads,{ga,gtm,frames,configs});
+      assert.equal(ga,Number(analytics && expected>0));
+      assert.equal(configs,analytics?expected:0);
+      assert.equal(distinct,configs);
+      assert.equal(gtm,Number(analytics && ads && process.env.NEXT_PUBLIC_GTM_ID?.trim()!==""));
+      assert.equal(frames>0,ads);
+      await ctx.close();
+    }
     for(const width of [390,1366]){
       const ctx=await browser.newContext({viewport:{width,height:900},serviceWorkers:"block",ignoreHTTPSErrors:true});
       let frameScripts=0,topScripts=0;

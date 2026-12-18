@@ -1,5 +1,6 @@
 "use client";
 
+import { modeLabel } from "@/lib/provider-status";
 import Link from "next/link";
 
 import { PlatformIcon } from "@/components/platform-icons";
@@ -33,6 +34,7 @@ export function PlatformSwitcher({ active }: { active: Platform }) {
             data-platform-from={active}
             className={cn("seg-item", isActive && "is-active")}
           >
+            {modeLabel(id) && <span title={modeLabel(id)} aria-label={modeLabel(id)}>{modeLabel(id) === "Limited" ? "!" : "Ⅱ"}</span>}
             <PlatformIcon platform={id} className="size-4 shrink-0" />
             <span className="whitespace-nowrap sm:hidden">{config.shortLabel}</span>
             <span className="hidden whitespace-nowrap sm:inline">{config.switcherLabel}</span>

@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import Link from "next/link";
 import { Glyph } from "@/components/glyph";
 import { SpotlightArea } from "@/components/spotlight-area";
@@ -60,10 +61,10 @@ export function PlatformGrid() {
                   {config.switcherLabel}
                 </h3>
                 <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
-                  {config.blurb}
+                  {notice(id) || config.blurb}
                 </p>
                 <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--tool-ink)]">
-                  Open downloader
+                  {paused(id) ? "View status" : "Open downloader"}
                   <span className="transition-transform duration-300 group-hover:translate-x-1">
                     →
                   </span>

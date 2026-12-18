@@ -1,3 +1,4 @@
+import { notice } from "@/lib/provider-status";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -47,7 +48,7 @@ export async function generateMetadata({
 
   return {
     title: { absolute: copy.title },
-    description: copy.description,
+    description: notice(platform) ? notice(platform) + " " + copy.title : copy.description,
     keywords: copy.keywords,
     // Only the languages that really have this page, so hreflang never points
     // a crawler at a locale root that covers a different platform.
@@ -60,14 +61,14 @@ export async function generateMetadata({
       url: `${siteUrl}${path}`,
       siteName: "LAMP TIK",
       title: copy.title,
-      description: copy.description,
+      description: notice(platform) ? notice(platform) + " " + copy.title : copy.description,
       locale: copy.htmlLang,
       images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: copy.title }],
     },
     twitter: {
       card: "summary_large_image",
       title: copy.title,
-      description: copy.description,
+      description: notice(platform) ? notice(platform) + " " + copy.title : copy.description,
       images: ["/opengraph-image"],
     },
     other: { "content-language": copy.htmlLang },

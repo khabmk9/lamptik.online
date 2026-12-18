@@ -1,3 +1,4 @@
+import { notice, paused } from "@/lib/provider-status";
 import Link from "next/link";
 import { Glyph } from "@/components/glyph";
 
@@ -41,7 +42,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
   /** Same label the /tools hub prints on this page's card. */
   const label = toolLabel(tool);
   /** Snippet block + comparison rows, keyed by slug (see quick-answers.ts). */
-  const answer = SUB_TOOL_ANSWERS[tool.slug];
+  const answer = paused(tool.platform) ? null : SUB_TOOL_ANSWERS[tool.slug];
   const tips: Record<string, string> = {
     "tiktok-video-download-iphone": "Missing from Photos? In Safari open Downloads, tap the file, then Share → Save Video if offered. Look in Files under iCloud Drive or On My iPhone if the list is empty.",
     "vt-tiktok-com-downloader": "If a short link opens the app instead of the post, open it in a browser and copy the final public post address. Remove extra chat text before pasting.",
@@ -162,7 +163,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
                 {/* Facts, not controls: plain text, no pill, no button look.
                     Clarity counted these as dead clicks on phones. */}
                 <ul className="mt-6 hidden flex-wrap items-center gap-x-4 gap-y-2 text-xs text-[var(--text-3)] sm:flex">
-                  {tool.chips.map((chip) => (
+                  {!paused(tool.platform) && tool.chips.map((chip) => (
                     <li key={chip} className="inline-flex items-center gap-1.5">
                       <Glyph name="check" aria-hidden="true" className="size-3 text-[var(--accent-text)]/80" />
                       {chip}
@@ -180,7 +181,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
               </div>
 
               <div className="min-w-0 lg:col-span-7">
-                {tool.toolKind === "photo" ? (
+                {paused(tool.platform) ? <p role="status">{notice(tool.platform)}</p> : tool.toolKind === "photo" ? (
                   <PhotoDownloader />
                 ) : tool.toolKind === "playlist" ? (
                   <PlaylistBrowser />
@@ -195,7 +196,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
 
             <div className="shell mt-10 sm:mt-12">
               <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {tool.facts.map(([term, value]) => (
+                {!paused(tool.platform) && tool.facts.map(([term, value]) => (
                   <div
                     key={term}
                     className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] px-4 py-3"
