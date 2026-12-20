@@ -4,6 +4,7 @@ import { Glyph } from "@/components/glyph";
 import { SpotlightArea } from "@/components/spotlight-area";
 
 import { PlatformIcon } from "@/components/platform-icons";
+import { GROUPED_TOOL_COUNT } from "@/lib/content/sub-tools/groups";
 import { CREATOR_TOOLS } from "@/lib/creator-tools";
 import { PLATFORM_LIST, PLATFORMS } from "@/lib/platforms";
 
@@ -109,7 +110,8 @@ export function PlatformGrid() {
         </SpotlightArea>
 
         {/* Hub link: the platform cards cover the four main downloaders, but a
-            visitor hunting "mp3" or "stories" needs the fifteen task pages. */}
+            visitor hunting "mp3" or "stories" needs the task pages. The count
+            comes from the same registry the hub renders. */}
         <Link
           href="/tools"
           className="group mt-3.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl border border-[var(--glass-border)] bg-[var(--field)] px-4 py-3.5 transition-colors duration-200 hover:border-[var(--glass-border-hover)]"
@@ -121,7 +123,7 @@ export function PlatformGrid() {
             Every format and device question, sorted by task.
           </span>
           <span className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-[var(--accent-text)]">
-            All 15 tools
+            All {GROUPED_TOOL_COUNT} tools
             <Glyph name="arrow-up-right" className="size-3.5 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </span>
         </Link>

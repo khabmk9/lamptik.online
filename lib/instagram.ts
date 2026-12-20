@@ -1,8 +1,7 @@
 import { AppError } from "@/lib/errors";
-import { runWaterfall, WATERFALL_TIMEOUT_MS } from "@/lib/load-balancer";
+import { runWaterfall } from "@/lib/load-balancer";
 import {
   cleanCaption,
-  DEFAULT_TIMEOUT_MS,
   DESKTOP_UA,
   timedFetch,
   withTimeoutSignal,
@@ -373,7 +372,7 @@ async function tierEmbed(target: ShortcodeTarget, signal: AbortSignal): Promise<
   const html = await fetchHtml(
     `https://www.instagram.com/p/${target.shortcode}/embed/captioned/`,
     signal,
-    12_000,
+    9_000,
   );
   const { videoUrl, videoCandidates, duration, thumbnail, title, author } = extractFromHtml(html);
   if (!videoUrl && !thumbnail) {
@@ -403,7 +402,7 @@ async function tierJson(target: ShortcodeTarget, signal: AbortSignal): Promise<I
   const response = await timedFetch(
     `https://www.instagram.com/p/${target.shortcode}/?__a=1&__d=dis`,
     { headers: JSON_HEADERS, cache: "no-store", redirect: "follow", signal },
-    12_000,
+    9_000,
   );
 
   if (response.status === 404) {
@@ -451,7 +450,7 @@ async function tierJson(target: ShortcodeTarget, signal: AbortSignal): Promise<I
 
 /** Tier 3: OpenGraph meta tags on the public post page. */
 async function tierOpenGraph(target: ShortcodeTarget, signal: AbortSignal): Promise<InstagramSource> {
-  const html = await fetchHtml(target.canonicalUrl, signal, 12_000);
+  const html = await fetchHtml(target.canonicalUrl, signal, 9_000);
   const { videoUrl, videoCandidates, duration, thumbnail, title, author } = extractFromHtml(html);
 
   if (!videoUrl && !thumbnail) {
@@ -491,7 +490,13 @@ export async function extractInstagram(
     );
   }
 
-  const signal = withTimeoutSignal(externalSignal, DEFAULT_TIMEOUT_MS);
+  // Whole-resolve budget. It must exceed one tier's own budget plus the MP4
+  // probe: each tier was previously wrapped in the 4.5s waterfall default
+  // while its fetch allowed 12s, so a healthy slow tier was cut off and
+  // failed over needlessly.
+  const TIER_TIMEOUT_MS = 10_000;
+  const RESOLVE_BUDGET_MS = 24_000;
+  const signal = withTimeoutSignal(externalSignal, RESOLVE_BUDGET_MS);
   const tiers: Array<(t: ShortcodeTarget, s: AbortSignal) => Promise<InstagramSource>> = [
     tierEmbed,
     tierJson,
@@ -514,8 +519,8 @@ export async function extractInstagram(
       const result = await runWaterfall([
         {
           name: tierNames[index],
-          timeoutMs: WATERFALL_TIMEOUT_MS,
-          fn: () => tiers[index](target, signal),
+          timeoutMs: TIER_TIMEOUT_MS,
+          fn: (tierSignal) => tiers[index](target, AbortSignal.any([signal, tierSignal])),
         },
       ]);
       // First tier that finds an actual video stream wins — but only after

@@ -805,8 +805,10 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     setBackupNote(null);
     const isSample = exampleInserted.current && url === SAMPLE_URL;
     exampleInserted.current = false;
-    const attempt = createToastId();
-    setAttemptId(attempt);
+    // Anonymous per-submission id: sent with the API request so the server's
+    // resolve line carries the same id as the GA4 resolve_* events below.
+    const attemptKey = createToastId();
+    setAttemptId(attemptKey);
     setSample(isSample);
     setRemember(false);
     clearLastResult();
@@ -840,7 +842,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     const platform = detectedIncoming?.platform ?? "unknown";
     if (!isSample) {
       trackEvent("platform_detected", { platform });
-      trackEvent("resolve_request", { platform, attempt_id: attempt });
+      trackEvent("resolve_request", { platform, attempt_id: attemptKey });
     }
     const endpoint = isYouTube ? "/api/youtube" : "/api/fetch";
 
@@ -898,7 +900,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     };
 
     const fail = (apiError: { code?: string; message?: string; hint?: string } | null): void => {
-      if (!isSample) trackEvent("resolve_error", { platform, reason: apiError?.code ?? "unknown", attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
+      if (!isSample) trackEvent("resolve_error", { platform, reason: apiError?.code ?? "unknown", attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
       const message = finalMessage(apiError);
       lastFailureRef.current = { url, at: Date.now() };
       setStatus("idle");
@@ -926,7 +928,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             headers: { "Content-Type": "application/json" },
             // `force` bypasses the server's 3-minute resolve cache — the
             // download-retry path (an expired signed CDN URL must re-sign).
-            body: JSON.stringify({ url, force: options.force === true }),
+            body: JSON.stringify({ url, force: options.force === true, attempt: attemptKey }),
             signal: controller.signal,
           });
           const body = (await response.json().catch(() => null)) as ApiResponse | null;
@@ -999,7 +1001,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       }
 
       lastFailureRef.current = null;
-      trackEvent(isSample ? "sample_completed" : "resolve_success", { platform: payload.media.platform, attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
+      trackEvent(isSample ? "sample_completed" : "resolve_success", { platform: payload.media.platform, attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
       setVideo(payload.video);
       setMedia(payload.media);
       setStatus("success");
@@ -1014,7 +1016,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       if (abortRef.current !== controller) return;
       const timedOut =
         requestError instanceof DOMException && requestError.name === "AbortError";
-      if (!isSample) trackEvent("resolve_error", { platform, reason: timedOut ? "timeout" : "network", attempt_id: attempt, elapsed_ms: Math.round(performance.now() - startedAt) });
+      if (!isSample) trackEvent("resolve_error", { platform, reason: timedOut ? "timeout" : "network", attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
       const message = timedOut
         ? "The resolver timed out. Try again in a moment."
         : "Network error. Check your connection and try again.";

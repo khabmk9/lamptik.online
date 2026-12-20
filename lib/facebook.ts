@@ -1,8 +1,7 @@
 import { AppError } from "@/lib/errors";
-import { runWaterfall, WATERFALL_TIMEOUT_MS } from "@/lib/load-balancer";
+import { runWaterfall } from "@/lib/load-balancer";
 import {
   cleanCaption,
-  DEFAULT_TIMEOUT_MS,
   DESKTOP_UA,
   MOBILE_UA,
   timedFetch,
@@ -555,7 +554,11 @@ export async function extractFacebook(
     );
   }
 
-  const signal = withTimeoutSignal(externalSignal, DEFAULT_TIMEOUT_MS);
+  // A page fetch allows 8s and the mirror ladder tries several hosts, so the
+  // 12s metadata budget cut off a healthy slow page. Each page attempt now
+  // owns a 9s tier budget and the whole resolve gets 24s.
+  const PAGE_TIMEOUT_MS = 10_000;
+  const signal = withTimeoutSignal(externalSignal, 24_000);
 
   // Resolve short links first so parsing runs against the canonical page.
   let finalUrl = parsed.canonicalUrl;
@@ -592,8 +595,8 @@ export async function extractFacebook(
       page = await runWaterfall([
         {
           name: `fb:page:${new URL(attempt.url).hostname}`,
-          timeoutMs: WATERFALL_TIMEOUT_MS,
-          fn: () => fetchPage(attempt, signal),
+          timeoutMs: PAGE_TIMEOUT_MS,
+          fn: (tierSignal) => fetchPage(attempt, AbortSignal.any([signal, tierSignal])),
         },
       ]);
     } catch {

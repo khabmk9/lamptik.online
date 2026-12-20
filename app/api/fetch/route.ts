@@ -1,4 +1,4 @@
-import { detectPlatform } from "@/lib/url-guard";
+import { detectPlatform, type PlatformType } from "@/lib/url-guard";
 import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -58,6 +58,19 @@ export async function POST(request: NextRequest) {
       "force" in body &&
       (body as { force?: unknown }).force === true,
   );
+  // Optional anonymous attempt id from the browser (a random UUID per submit;
+  // never the link, video id or IP). Echoed on the `[fetch]` outcome line so a
+  // GA4 resolve_request / resolve_success / resolve_error event can be matched
+  // to the server's own outcome. Not a counter line: the log-drain ignores
+  // every prefix except `[download] stream-start ` and `[resolve] `.
+  const rawAttempt =
+    body && typeof body === "object" && "attempt" in body
+      ? (body as { attempt?: unknown }).attempt
+      : undefined;
+  const attempt =
+    typeof rawAttempt === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawAttempt)
+      ? rawAttempt
+      : "";
 
   if (typeof url !== "string" || !url.trim()) {
     return errorResponse(
@@ -75,13 +88,35 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  // One outcome line per resolve, never per upstream hop. The prefix is
+  // distinct from `[resolve]` (the yt-dlp counter lines) on purpose.
+  const startedAt = Date.now();
+  let platform: PlatformType | null = null;
+  const noteOutcome = (outcome: "ok" | "fail", code?: string) => {
+    try {
+      console.log(
+        `[fetch] ${JSON.stringify({
+          platform: platform ?? "unknown",
+          attempt,
+          outcome,
+          durationMs: Date.now() - startedAt,
+          ...(code ? { code } : {}),
+        })}`,
+      );
+    } catch {
+      // A log line must never be able to fail a resolve.
+    }
+  };
+
   try {
-    const provider = detectPlatform(url);
-    if (provider && paused(provider)) return pauseResponse(provider);
+    platform = detectPlatform(url);
+    if (platform && paused(platform)) return pauseResponse(platform);
     // assertInputUrl (inside resolveMedia) enforces HTTPS, private-IP
     // blocking, and the platform host allowlist before any fetch happens.
     // request.signal aborts upstream work if the client disconnects.
     const { media, video, cached } = await resolveMedia(url, request.signal, { fresh: force });
+    platform = media.platform;
+    noteOutcome("ok");
     return NextResponse.json(
       { ok: true, media, video, cached },
       {
@@ -96,7 +131,8 @@ export async function POST(request: NextRequest) {
     // Upstream outages (503/502) answer 200 with `{ ok:false, error }` so a
     // provider hiccup is not counted as a crashed function; input, private
     // and not-found errors keep their real 4xx status.
-    const status = toAppError(error).status;
-    return errorResponse(error, undefined, status >= 500 ? 200 : undefined);
+    const appError = toAppError(error);
+    noteOutcome("fail", appError.code);
+    return errorResponse(error, undefined, appError.status >= 500 ? 200 : undefined);
   }
 }

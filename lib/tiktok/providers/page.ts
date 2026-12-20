@@ -79,7 +79,7 @@ const byBitrateDesc = (a: PageStream, b: PageStream) => b.bitrate - a.bitrate;
  * datacenter IPs, so failures are reported as an unavailable provider rather
  * than a missing video.
  */
-export async function fetchFromTikTokPage(url: string): Promise<ExtractedVideo> {
+export async function fetchFromTikTokPage(url: string, signal?: AbortSignal): Promise<ExtractedVideo> {
   let response: Response;
   try {
     response = await timedFetch(
@@ -93,8 +93,9 @@ export async function fetchFromTikTokPage(url: string): Promise<ExtractedVideo> 
         },
         cache: "no-store",
         redirect: "follow",
+        ...(signal ? { signal } : {}),
       },
-      15_000,
+      8_000,
     );
   } catch {
     throw new AppError("PROVIDER_UNAVAILABLE", "TikTok's page did not respond in time.");

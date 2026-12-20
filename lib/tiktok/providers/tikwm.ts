@@ -54,7 +54,7 @@ function mapProviderError(message: string): AppError {
  * variants. `hdplay` is the high-bitrate, watermark-free MP4; `play` is the
  * standard clean MP4; `music` is the extracted audio (audio/mpeg).
  */
-export async function fetchFromTikwm(url: string): Promise<ExtractedVideo> {
+export async function fetchFromTikwm(url: string, signal?: AbortSignal): Promise<ExtractedVideo> {
   const endpoint = new URL(API_URL);
   endpoint.searchParams.set("url", url);
   endpoint.searchParams.set("hd", "1");
@@ -70,8 +70,9 @@ export async function fetchFromTikwm(url: string): Promise<ExtractedVideo> {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         },
         cache: "no-store",
+        ...(signal ? { signal } : {}),
       },
-      15_000,
+      8_000,
     );
   } catch {
     throw new AppError(
@@ -134,7 +135,8 @@ export async function fetchFromTikwm(url: string): Promise<ExtractedVideo> {
           referer: hdStream.includes("tikwm.com")
             ? "https://www.tikwm.com/"
             : "https://www.tiktok.com/",
-          timeoutMs: 6_000,
+          timeoutMs: 4_000,
+          signal,
         })
       : null;
 

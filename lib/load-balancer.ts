@@ -14,9 +14,14 @@
 export interface WaterfallProvider<T> {
   /** Stable id used for health tracking (e.g. "tiktok:page"). */
   name: string;
-  /** Per-provider timeout. Callers should pass 4500ms per spec. */
+  /** Per-provider timeout, covering the provider's whole work. */
   timeoutMs: number;
-  fn: () => Promise<T>;
+  /**
+   * Provider work. `signal` aborts when `timeoutMs` expires, so a losing
+   * provider stops its own network work instead of running on in the
+   * background and holding sockets open.
+   */
+  fn: (signal: AbortSignal) => Promise<T>;
 }
 
 export const WATERFALL_TIMEOUT_MS = 4_500;
@@ -88,15 +93,29 @@ export function waterfallHealthSnapshot(): Record<string, { failures: number; co
   return out;
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, name: string): Promise<T> {
+function runProvider<T>(provider: WaterfallProvider<T>): Promise<T> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | null = null;
   const timeout = new Promise<never>((_, reject) => {
     timer = setTimeout(
-      () => reject(new Error(`Provider "${name}" timed out after ${timeoutMs}ms`)),
-      timeoutMs,
+      () => {
+        controller.abort();
+        reject(new Error(`Provider "${provider.name}" timed out after ${provider.timeoutMs}ms`));
+      },
+      provider.timeoutMs,
     );
   });
-  return Promise.race([promise, timeout]).finally(() => {
+  let work: Promise<T>;
+  try {
+    work = provider.fn(controller.signal);
+  } catch (error) {
+    if (timer) clearTimeout(timer);
+    return Promise.reject(error);
+  }
+  // A provider that ignores its signal still loses the race at timeoutMs;
+  // swallowing its late rejection keeps an unhandled-rejection free log.
+  work.catch(() => undefined);
+  return Promise.race([work, timeout]).finally(() => {
     if (timer) clearTimeout(timer);
   }) as Promise<T>;
 }
@@ -116,7 +135,7 @@ export async function runWaterfall<T>(providers: Array<WaterfallProvider<T>>): P
   let lastError: unknown = null;
   for (const provider of ordered) {
     try {
-      const result = await withTimeout(provider.fn(), provider.timeoutMs, provider.name);
+      const result = await runProvider(provider);
       recordSuccess(provider.name);
       return result;
     } catch (error) {

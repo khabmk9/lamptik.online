@@ -39,7 +39,9 @@ import path from "node:path";
 const root = process.cwd();
 const guidesPath = path.join(root, "lib/content/guides.ts");
 const subtoolsPath = path.join(root, "lib/content/sub-tools");
-const groupsPath = path.join(root, "lib/content/sub-tools/groups.ts");
+// Group definitions live outside sub-tools/ so the directory scan below never
+// mistakes them for a tool entry (see lib/content/tool-groups.ts).
+const groupsPath = path.join(root, "lib/content/tool-groups.ts");
 const toolSeoPath = path.join(root, "lib/content/tool-seo.ts");
 const sitemapPath = path.join(root, "app/sitemap.ts");
 const sitePath = path.join(root, "app/(site)");

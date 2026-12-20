@@ -7,6 +7,7 @@ import { ShieldCheck } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
 import { Logo } from "@/components/logo";
+import { TOOL_GROUP_SLUG_COUNT } from "@/lib/content/tool-groups";
 import type { FooterCopy, FooterGroupId, FooterLinkId } from "@/lib/i18n/footer-copy";
 import { languageLabel } from "@/lib/i18n/language-labels";
 import type { LocaleCode } from "@/lib/i18n/types";
@@ -75,9 +76,10 @@ const FOOTER_GROUPS: Array<{ id: FooterGroupId; label: string; links: FooterLink
     id: "subTools",
     label: "Sub-tools",
     links: [
-      // The hub, first in the column: it lists all eighteen, so it is the better
-      // entry point for anyone who is not already looking for one format.
-      { href: "/tools", label: "All 18 tools", id: "allTools" },
+      // The hub, first in the column: it lists every grouped tool, so it is
+      // the better entry point for anyone not already looking for one format.
+      // The count is derived from the hub's own registry, never hand-typed.
+      { href: "/tools", label: `All ${TOOL_GROUP_SLUG_COUNT} tools`, id: "allTools" },
       // Creator micro-tools. No `id`: the localized footer copy predates these
       // routes, and their names are product names in every locale.
       { href: "/tiktok-money-calculator", label: "Money calculator" },
@@ -171,6 +173,9 @@ const FOOTER_GROUPS: Array<{ id: FooterGroupId; label: string; links: FooterLink
  */
 export function SiteFooter({ copy }: { copy?: FooterCopy }) {
   const year = new Date().getFullYear();
+  /** Localized labels carry `{n}` so the count always matches the hub. */
+  const withToolCount = (label: string) =>
+    label.replace("{n}", String(TOOL_GROUP_SLUG_COUNT));
   const copyright = (
     copy?.copyright ??
     "© {year} LAMP TIK. Not affiliated with TikTok, ByteDance, Instagram, Facebook, or Meta."
@@ -249,7 +254,7 @@ export function SiteFooter({ copy }: { copy?: FooterCopy }) {
                     href={link.href}
                     className="w-fit text-sm text-[var(--text-2)] transition-colors duration-200 hover:text-[var(--text)]"
                   >
-                    {link.id && copy ? copy.links[link.id] : link.label}
+                    {link.id && copy ? withToolCount(copy.links[link.id]) : link.label}
                   </Link>
                 ))}
               </div>

@@ -9,7 +9,7 @@ import type { ExtractedVideo } from "@/lib/tiktok/types";
  * still carries progressive MP4 URLs when the main page hydration is
  * gated or reshaped. Best-effort: any failure falls through to Tier 3.
  */
-export async function fetchFromEmbed(url: string, videoId: string | null): Promise<ExtractedVideo> {
+export async function fetchFromEmbed(url: string, videoId: string | null, signal?: AbortSignal): Promise<ExtractedVideo> {
   const id = videoId ?? url.match(/\/video\/(\d{5,})/)?.[1];
   if (!id) throw new AppError("PROVIDER_UNAVAILABLE", "Embed tier needs a video id.");
   const target = `https://www.tiktok.com/embed/v2/${id}`;
@@ -24,8 +24,9 @@ export async function fetchFromEmbed(url: string, videoId: string | null): Promi
       },
       cache: "no-store",
       redirect: "follow",
+      ...(signal ? { signal } : {}),
     },
-    8_000,
+    5_000,
   );
   if (!response.ok) {
     await response.body?.cancel().catch(() => undefined);
@@ -50,7 +51,11 @@ export async function fetchFromEmbed(url: string, videoId: string | null): Promi
   }
   if (candidates.length === 0) throw new AppError("PROVIDER_UNAVAILABLE", "Embed had no stream.");
   // Verify first candidate is a real MP4 before claiming success.
-  const probe = await probeMp4(candidates[0], { cacheKey: `tt:embed:${id}:0` }).catch(() => null);
+  const probe = await probeMp4(candidates[0], {
+    cacheKey: `tt:embed:${id}:0`,
+    timeoutMs: 3_000,
+    signal,
+  }).catch(() => null);
   if (probe && !probe.reachable) throw new AppError("PROVIDER_UNAVAILABLE", "Embed stream blocked.");
   const now = Date.now();
   return {

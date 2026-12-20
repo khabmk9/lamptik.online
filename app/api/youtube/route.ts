@@ -66,6 +66,15 @@ export async function POST(request: NextRequest) {
     body && typeof body === "object" && "force" in body &&
     (body as { force?: unknown }).force === true,
   );
+  // Same anonymous attempt id as /api/fetch — see the note there.
+  const rawAttempt =
+    body && typeof body === "object" && "attempt" in body
+      ? (body as { attempt?: unknown }).attempt
+      : undefined;
+  const attempt =
+    typeof rawAttempt === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawAttempt)
+      ? rawAttempt
+      : "";
 
   if (typeof url !== "string" || !url.trim()) {
     return errorResponse(
@@ -76,6 +85,23 @@ export async function POST(request: NextRequest) {
       ),
     );
   }
+
+  const startedAt = Date.now();
+  const noteOutcome = (outcome: "ok" | "fail", code?: string) => {
+    try {
+      console.log(
+        `[fetch] ${JSON.stringify({
+          platform: "youtube",
+          attempt,
+          outcome,
+          durationMs: Date.now() - startedAt,
+          ...(code ? { code } : {}),
+        })}`,
+      );
+    } catch {
+      // A log line must never be able to fail a resolve.
+    }
+  };
 
   try {
     const resolution = await startYouTubeResolution(url, {
@@ -88,6 +114,7 @@ export async function POST(request: NextRequest) {
         new AppError("UNSUPPORTED_URL", "That link resolved to another platform, not YouTube."),
       );
     }
+    noteOutcome("ok");
     return NextResponse.json(
       { ok: true, media, video, cached: false, jobs: resolution.jobs },
       {
@@ -101,7 +128,8 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     // 5xx → 200 soft error: a provider outage is retried by the client and
     // must not be counted as a crashed function.
-    const status = toAppError(error).status;
-    return errorResponse(error, undefined, status >= 500 ? 200 : undefined);
+    const appError = toAppError(error);
+    noteOutcome("fail", appError.code);
+    return errorResponse(error, undefined, appError.status >= 500 ? 200 : undefined);
   }
 }

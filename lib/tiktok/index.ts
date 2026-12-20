@@ -1,6 +1,6 @@
 import { cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
 import { AppError } from "@/lib/errors";
-import { runWaterfall, WATERFALL_TIMEOUT_MS } from "@/lib/load-balancer";
+import { runWaterfall } from "@/lib/load-balancer";
 import { withDownloadLinks } from "@/lib/tiktok/links";
 import { parseTikTokUrl, type ParsedTikTokUrl } from "@/lib/tiktok/parse";
 import { fetchFromEmbed } from "@/lib/tiktok/providers/embed";
@@ -102,19 +102,23 @@ async function extractVideo(parsed: ParsedTikTokUrl): Promise<VideoInfo> {
         fn: () => fetchFromYtdlp(parsed.url, parsed.videoId),
       },
       {
+        // TikWM's own request (up to 8s) plus the HD MP4 probe (up to 4s)
+        // used to run under the 4.5s default budget, so a healthy answer at
+        // ~5s was discarded as a timeout and the slower page/embed tiers were
+        // tried instead. The tier now owns the budget its work needs.
         name: "tiktok:tikwm",
-        timeoutMs: WATERFALL_TIMEOUT_MS,
-        fn: () => fetchFromTikwm(parsed.url),
+        timeoutMs: 12_000,
+        fn: (signal) => fetchFromTikwm(parsed.url, signal),
       },
       {
         name: "tiktok:page",
-        timeoutMs: WATERFALL_TIMEOUT_MS,
-        fn: () => fetchFromTikTokPage(parsed.url),
+        timeoutMs: 9_000,
+        fn: (signal) => fetchFromTikTokPage(parsed.url, signal),
       },
       {
         name: "tiktok:embed",
-        timeoutMs: WATERFALL_TIMEOUT_MS,
-        fn: () => fetchFromEmbed(parsed.url, parsed.videoId),
+        timeoutMs: 7_000,
+        fn: (signal) => fetchFromEmbed(parsed.url, parsed.videoId, signal),
       },
     ]);
     return withDownloadLinks(extracted);
