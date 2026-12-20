@@ -47,22 +47,160 @@ export function cacheSet<T>(key: string, value: T, ttlMs: number): void {
   store.set(key, { value, expiresAt: Date.now() + ttlMs });
 }
 
-/** De-duplicate concurrent extractions of the same video. */
-const inFlight: Map<string, Promise<unknown>> =
-  (globalThis as typeof globalThis & { __lamptikInFlight?: Map<string, Promise<unknown>> })
-    .__lamptikInFlight ?? new Map<string, Promise<unknown>>();
+/**
+ * Shared in-flight work with independent subscriber cancellation.
+ *
+ * One upstream operation runs per key. Each caller owns its own cancellation
+ * signal: cancelling one caller detaches only that caller and never aborts the
+ * shared work while another caller still waits. The upstream operation owns a
+ * separate AbortController, aborted only when the last subscriber leaves or a
+ * bounded deadline expires. A cancelled entry is removed from tracking at once,
+ * so a new caller starts fresh work instead of joining cancelled work.
+ */
+interface SharedSubscriber {
+  resolve: (value: unknown) => void;
+  reject: (reason: unknown) => void;
+  detach: () => void;
+}
 
-(globalThis as typeof globalThis & { __lamptikInFlight?: Map<string, Promise<unknown>> })
+interface SharedJob {
+  controller: AbortController;
+  subscribers: Set<SharedSubscriber>;
+  timer: ReturnType<typeof setTimeout> | null;
+  done: boolean;
+}
+
+const inFlight: Map<string, SharedJob> =
+  (globalThis as typeof globalThis & { __lamptikInFlight?: Map<string, SharedJob> })
+    .__lamptikInFlight ?? new Map<string, SharedJob>();
+
+(globalThis as typeof globalThis & { __lamptikInFlight?: Map<string, SharedJob> })
   .__lamptikInFlight = inFlight;
 
-export function runOnce<T>(key: string, task: () => Promise<T>): Promise<T> {
-  const existing = inFlight.get(key);
-  if (existing) return existing as Promise<T>;
+function abortError(): Error {
+  const error = new Error("Resolution cancelled");
+  error.name = "AbortError";
+  return error;
+}
 
-  const promise = task().finally(() => {
-    inFlight.delete(key);
+export interface RunOnceOptions {
+  /** The calling client's own cancellation signal. */
+  signal?: AbortSignal;
+  /** Bounded deadline for the shared upstream work (ms). */
+  deadlineMs?: number;
+}
+
+export function runOnce<T>(
+  key: string,
+  task: (signal: AbortSignal) => Promise<T>,
+  options: RunOnceOptions = {},
+): Promise<T> {
+  const clientSignal = options.signal;
+  if (clientSignal?.aborted) return Promise.reject(abortError());
+
+  let entry = inFlight.get(key);
+  if (!entry) {
+    const controller = new AbortController();
+    const subscribers = new Set<SharedSubscriber>();
+    const job: SharedJob = { controller, subscribers, timer: null, done: false };
+    entry = job;
+
+    const finish = () => {
+      job.done = true;
+      if (job.timer) {
+        clearTimeout(job.timer);
+        job.timer = null;
+      }
+      if (inFlight.get(key) === job) inFlight.delete(key);
+    };
+
+    if (typeof options.deadlineMs === "number" && options.deadlineMs > 0) {
+      job.timer = setTimeout(() => controller.abort(), options.deadlineMs);
+      (job.timer as unknown as { unref?: () => void }).unref?.();
+    }
+
+    let work: Promise<T>;
+    try {
+      work = Promise.resolve(task(controller.signal));
+    } catch (error) {
+      work = Promise.reject(error);
+    }
+
+    const settled = work.then(
+      (value) => {
+        finish();
+        // Cancelled upstream work never resolves a subscriber.
+        if (controller.signal.aborted) {
+          const error = abortError();
+          for (const sub of [...subscribers]) {
+            subscribers.delete(sub);
+            sub.reject(error);
+          }
+          return;
+        }
+        for (const sub of [...subscribers]) {
+          subscribers.delete(sub);
+          sub.resolve(value);
+        }
+      },
+      (error) => {
+        finish();
+        for (const sub of [...subscribers]) {
+          subscribers.delete(sub);
+          sub.reject(error);
+        }
+      },
+    );
+    // A job whose subscribers all left can still settle; keep that handled.
+    settled.catch(() => undefined);
+
+    inFlight.set(key, job);
+  }
+
+  const job = entry;
+  return new Promise<T>((resolve, reject) => {
+    let detached = false;
+    const sub: SharedSubscriber = {
+      resolve: (value) => finishSub(undefined, value),
+      reject: (error) => finishSub(error, undefined),
+      detach: () => finishSub(undefined, undefined, true),
+    };
+
+    function removeAbortListener() {
+      if (clientSignal && onAbort) clientSignal.removeEventListener("abort", onAbort);
+    }
+
+    function finishSub(error?: unknown, value?: unknown, silent = false) {
+      if (detached) return;
+      detached = true;
+      job.subscribers.delete(sub);
+      removeAbortListener();
+      if (silent) return;
+      if (error) reject(error);
+      else resolve(value as T);
+    }
+
+    function onAbort() {
+      if (detached) return;
+      detached = true;
+      job.subscribers.delete(sub);
+      removeAbortListener();
+      // Cancel upstream work only when no subscriber remains. A cancelled job
+      // is dropped from tracking at once, so a new caller starts fresh work
+      // rather than joining an aborted job.
+      if (job.subscribers.size === 0 && !job.done) {
+        job.done = true;
+        if (job.timer) {
+          clearTimeout(job.timer);
+          job.timer = null;
+        }
+        if (inFlight.get(key) === job) inFlight.delete(key);
+        job.controller.abort();
+      }
+      reject(abortError());
+    }
+
+    job.subscribers.add(sub);
+    if (clientSignal) clientSignal.addEventListener("abort", onAbort, { once: true });
   });
-
-  inFlight.set(key, promise);
-  return promise;
 }

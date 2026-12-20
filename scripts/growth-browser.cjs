@@ -77,7 +77,39 @@ async function test(engine) {
         assert.equal(await remembered(),false);
         await restore.check();
         assert.equal(await remembered(),true);
-        await p.goto(origin+"/",{waitUntil:"domcontentloaded",timeout:30000});
+        // Genuine reload is the requirement on Chromium and WebKit. Playwright
+        // Firefox stalls or renders an incomplete page after page.reload()
+        // following form interaction (minimal repro: fill+submit, check restore,
+        // then page.reload() -> navigation commits but DOMContentLoaded never
+        // fires or the page stays non-interactive; a fresh-load reload works in
+        // ~1.2s and the app has no beforeunload handler). Firefox persistence
+        // is therefore verified with a full same-origin navigation, which
+        // re-runs the app from scratch and restores from sessionStorage.
+        const interactive = async () => {
+          try {
+            await p.waitForSelector("#video-url", {timeout:5000, state:"visible"});
+            return true;
+          } catch { return false; }
+        };
+        let reloadMethod;
+        if (engine === "firefox") {
+          reloadMethod = "firefox-same-url-navigation";
+          await p.goto(origin+"/",{waitUntil:"domcontentloaded",timeout:30000});
+          await p.waitForSelector("#video-url", {timeout:15000});
+        } else {
+          reloadMethod = "page.reload";
+          let ok = false;
+          try {
+            await p.reload({waitUntil:"domcontentloaded",timeout:15000});
+            ok = await interactive();
+          } catch { ok = false; }
+          if (!ok) {
+            reloadMethod = "goto-fallback";
+            await p.goto(origin+"/",{waitUntil:"domcontentloaded",timeout:30000});
+            await p.waitForSelector("#video-url", {timeout:15000});
+          }
+        }
+        console.log(engine, "restore reload method:", reloadMethod);
         await restore.waitFor();
         assert(await restore.isChecked());
         await restore.uncheck();

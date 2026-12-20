@@ -21,7 +21,7 @@ export const CONSENT_EVENT = "lamptik:consent";
  */
 export function ConsentModeScript() {
   const code = [
-    "try{if(localStorage.getItem('lamptik-ad-choice-v2')==='granted')document.documentElement.dataset.displayAds='on'}catch(e){}",
+    "try{if(localStorage.getItem('lamptik-ad-choice-v2')==='granted'){document.documentElement.dataset.displayAds='on';document.documentElement.style.setProperty('--lamptik-header-pad','168px')}}catch(e){}",
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
     "gtag('consent','default',{",

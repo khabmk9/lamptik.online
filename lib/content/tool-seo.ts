@@ -264,9 +264,9 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
         theirs: "They pull from the DASH manifest and hand you a video-only stream — then quietly ship no audio at all",
       },
       {
-        label: "DASH-only HEVC",
-        ours: "Reels that only expose HEVC or VP9 over DASH are remuxed into a plain H.264 MP4 that opens anywhere",
-        theirs: "A file Safari refuses to open, or a black frame with sound and no picture",
+        label: "DASH and HEVC",
+        ours: "Only a progressive MP4 carrying both picture and sound is accepted. A Reel that exposes only DASH or HEVC is explained instead of handed over as a silent or unplayable file",
+        theirs: "A video-only DASH stream with no audio, or an HEVC file Safari refuses to open",
       },
       {
         label: "Audio sync",
@@ -275,8 +275,8 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       },
       {
         label: "Reel quality",
-        ours: "The highest-bitrate 1080×1920 rendition, untouched — never upscaled, never re-compressed",
-        theirs: "A screen recording of the player: soft, 60 fps motion smeared to 24",
+        ours: "The best progressive MP4 Instagram exposes for that post, untouched — never upscaled, never re-compressed. The panel prints its real dimensions and byte size",
+        theirs: "A screen recording of the player, or a small rendition labelled Full HD",
       },
       {
         label: "Login wall",
@@ -447,8 +447,8 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
     ],
     comparison: [
       {
-        label: "Candidate probing",
-        ours: "Every `progressive_url` and `playable_url` candidate is probed in parallel; the fastest muxed stream wins",
+        label: "Candidate checking",
+        ours: "Candidates from `progressive_url` and `playable_url` are checked for a muxed H.264 + AAC stream before one is offered",
         theirs: "One guessed rendition, and a spinner forever when the guess was wrong",
       },
       {
@@ -462,8 +462,8 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
         theirs: "“Enter your Facebook password to continue” — the shape of a credential phish",
       },
       {
-        label: "1GB+ uploads",
-        ours: "Long uploads stream through the proxy with no size ceiling and no timeout",
+        label: "Long uploads",
+        ours: "The file streams through the proxy without being buffered in memory, and an expired CDN link can be re-resolved and retried",
         theirs: "“File too large”, or a connection that dies at 80% and restarts from zero",
       },
       {

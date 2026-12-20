@@ -3,7 +3,7 @@
 import { modeLabel } from "@/lib/provider-status";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
@@ -71,27 +71,21 @@ export function SiteHeader() {
    * value gives both, and the scrim grows with the box, so the strip sits on
    * the fade instead of on the content.
    */
-  // Reserve the Social Bar clearance from the first client render when ads are
-  // consented, so the header does not shift after hydration. The Social Bar
-  // mounts later (consent-gated, after hydration) and measures ~168 px;
-  // starting at that value keeps the first paint stable. A lazy initializer
-  // runs during hydration, before paint, so no CLS is recorded.
-  const [clearance, setClearance] = useState(() => {
-    if (typeof window === "undefined") return 0;
-    try {
-      const consent = localStorage.getItem("lamptik-consent-v2");
-      const adChoice = localStorage.getItem("lamptik-ad-choice-v2");
-      if (consent === "granted" && adChoice === "granted") return 168;
-    } catch {}
-    return 0;
-  });
-  const foundStripRef = useRef(clearance > 0);
+  // Hydration-safe clearance: the header always renders the same inline style
+  // (`var(--lamptik-header-pad)`), so server HTML and the first client render
+  // match. The pre-paint consent script sets the variable to the Social Bar
+  // clearance (168px) when ads are consented, and this effect refines it to the
+  // measured strip height or releases it when no strip appears, so there is no
+  // inline value derived from localStorage during render and no hydration
+  // mismatch. A CSS variable change never changes the element's own markup.
+  const foundStripRef = useRef(false);
 
   useEffect(() => {
+    const root = document.documentElement;
     const measure = () => {
       const vh = window.innerHeight;
       let drop = 0;
-      for (const el of Array.from(document.documentElement.children)) {
+      for (const el of Array.from(root.children)) {
         if (!(el instanceof HTMLElement)) continue;
         if (el === document.body || el === document.head) continue;
         const style = getComputedStyle(el);
@@ -108,31 +102,27 @@ export function SiteHeader() {
       }
       if (drop > 0) {
         foundStripRef.current = true;
-        setClearance(drop);
+        root.style.setProperty("--lamptik-header-pad", `${drop}px`);
+      } else if (foundStripRef.current) {
+        // The strip was present and is now gone (dismissed): release the
+        // reservation so it never leaves a permanent gap.
+        foundStripRef.current = false;
+        root.style.removeProperty("--lamptik-header-pad");
       }
-      // Do not collapse to 0 here: the initial reservation (above) must
-      // survive until we are sure the strip will not mount, otherwise the
-      // header shifts and records CLS.
     };
 
     measure();
     const observer = new MutationObserver(measure);
-    observer.observe(document.documentElement, { childList: true });
+    observer.observe(root, { childList: true });
     window.addEventListener("resize", measure);
-    const scan = window.setInterval(measure, 1000);
-    const stop = window.setTimeout(() => {
-      window.clearInterval(scan);
-      // If no strip was ever found, the Social Bar did not mount (failure or
-      // blocker). Remove the reservation then; this is a late, non-initial
-      // shift and only happens in the failure case.
-      if (!foundStripRef.current) setClearance(0);
-    }, 20_000);
-
+    // Keep watching: a slow loader can paint the strip after 20s, and a strip
+    // the visitor dismisses disappears later. Releasing the reservation on a
+    // timer moved the whole page late (measured CLS 0.113 desktop / 0.185
+    // mobile when the creative never arrived), so the reservation is held
+    // while ads are consented and released only when the strip is gone.
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
-      window.clearTimeout(stop);
-      window.clearInterval(scan);
     };
   }, []);
   /** The tool the visitor is on, for GA4's `platform_switch` event. The
@@ -143,9 +133,8 @@ export function SiteHeader() {
 
   return (
     <header
-      className="sticky top-0 z-[2147483647] isolate pt-3 sm:pt-4"
-      style={clearance ? { paddingTop: clearance } : undefined}
-      suppressHydrationWarning
+      className="sticky top-0 z-[2147483647] isolate"
+      style={{ paddingTop: "var(--lamptik-header-pad)" }}
     >
       {/* Scrim: fades the page out behind the floating bar so content never
           shows through the gutter above a sticky header. */}

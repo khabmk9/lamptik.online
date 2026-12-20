@@ -15,19 +15,18 @@ export const metadata: Metadata = {
   title: { absolute: TITLE },
   description: DESCRIPTION,
   keywords: [
-    "facebook private video download",
-    "facebook private video downloader online",
+    "facebook video download",
+    "facebook video downloader",
     "facebook watch video download hd",
     "facebook reel downloader hd",
     "fb.watch video download",
-    "Facebook private video downloader",
     "Facebook video download without watermark",
     "Facebook video downloader HD",
     "download Facebook videos MP4",
     "Facebook Reels downloader",
     "fb.watch video downloader",
     "save Facebook video online free",
-    "download long Facebook video 1080p",
+    "download long Facebook video",
   ],
   // Only the languages that actually carry this page — see the Reels page.
   alternates: {

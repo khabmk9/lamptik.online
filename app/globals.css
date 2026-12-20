@@ -31,6 +31,12 @@
     u+2193, u+2212, u+2215, u+feff, u+fffd;
 }
 
+@media (min-width: 640px) {
+  :root {
+    --lamptik-header-pad: 1rem;
+  }
+}
+
 @font-face {
   font-family: "Manrope Fallback";
   src: local("Arial");
@@ -132,6 +138,13 @@
      but no blur to composite. */
   --mobile-surface: rgba(15, 21, 34, 0.96);
   --mobile-surface-2: #0d1421;
+
+  /* Header top padding. The default matches the old `pt-3 sm:pt-4`. The
+     pre-paint consent script raises it to the Social Bar clearance, and the
+     header's measure effect updates or releases it — so the server HTML and
+     the first client render are identical (no inline value depends on
+     localStorage) and the reserved space is in place before first paint. */
+  --lamptik-header-pad: 0.75rem;
 
   /* Platform-reactive tool tokens. Defaults live here so `.tool-cta`,
      `.tool-badge` and `.tool-field` still paint a real gradient and glow

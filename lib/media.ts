@@ -83,24 +83,8 @@ const MEDIA_TTL_MS = 3 * 60 * 1_000;
  */
 const RESOLVE_DEADLINE_MS = 25_000;
 
-function withDeadline(
-  external: AbortSignal | undefined,
-  ms: number,
-): { signal: AbortSignal; clear: () => void } {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  (timer as unknown as { unref?: () => void }).unref?.();
-  const onAbort = () => controller.abort();
-  if (external?.aborted) controller.abort();
-  else external?.addEventListener("abort", onAbort, { once: true });
-  return {
-    signal: controller.signal,
-    clear: () => {
-      clearTimeout(timer);
-      external?.removeEventListener("abort", onAbort);
-    },
-  };
-}
+/** Counter so each forced refresh gets its own in-flight slot. */
+let freshSeq = 0;
 
 /** Map any VideoInfo (real TikTok or synthesized IG/FB) to the unified shape. */
 function mediaFromVideo(video: VideoInfo, canonicalUrl: string): MediaPayload {
@@ -463,13 +447,10 @@ export async function resolveMedia(
     cacheDelete(cacheKey);
   }
 
-  const build = async (): Promise<ResolvedMedia> => {
-    // YouTube keeps its own 60s route budget and dedicated engine; the other
-    // platforms share the 25s end-to-end deadline below the browser's 28s
-    // timeout.
-    const deadline =
-      platform === "youtube" ? null : withDeadline(signal, RESOLVE_DEADLINE_MS);
-    const resolveSignal = deadline?.signal;
+  // `resolveSignal` is the shared job's own controller signal. It is aborted
+  // only when the last subscriber leaves or the bounded deadline expires, so
+  // one client's cancellation never aborts work other clients still wait for.
+  const build = async (resolveSignal: AbortSignal): Promise<ResolvedMedia> => {
     try {
       let built: { media: MediaPayload; video: VideoInfo };
       switch (platform) {
@@ -487,10 +468,18 @@ export async function resolveMedia(
           break;
       }
       const result: ResolvedMedia = { ...built, cached: false };
+      // Cancelled work never becomes a cached success.
+      if (resolveSignal.aborted) {
+        throw new AppError(
+          "PROVIDER_UNAVAILABLE",
+          "This video took too long to resolve.",
+          "Please try again in a moment.",
+        );
+      }
       cacheSet(cacheKey, result, MEDIA_TTL_MS);
       return result;
     } catch (error) {
-      if (resolveSignal?.aborted) {
+      if (resolveSignal.aborted) {
         throw new AppError(
           "PROVIDER_UNAVAILABLE",
           "This video took too long to resolve.",
@@ -498,13 +487,16 @@ export async function resolveMedia(
         );
       }
       throw error;
-    } finally {
-      deadline?.clear();
     }
   };
 
-  // A forced refresh must never join an in-flight *stale* resolve.
-  const resolved = options.fresh ? await build() : await runOnce(cacheKey, build);
+  // A forced refresh must never join an in-flight *stale* resolve, so it gets
+  // its own tracking key while still writing under the canonical cache key.
+  const sharedKey = options.fresh ? `${cacheKey}:fresh:${++freshSeq}` : cacheKey;
+  const resolved = await runOnce(sharedKey, build, {
+    signal,
+    deadlineMs: platform === "youtube" ? undefined : RESOLVE_DEADLINE_MS,
+  });
 
   return { ...resolved, cached: false };
 }

@@ -26,7 +26,7 @@ if(!process.argv.includes("--reuse")){
 }
 run(process.env.QA_OPENSSL||"openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=localhost","-keyout",key,"-out",cert,"-addext","subjectAltName=IP:127.0.0.1"]);
 if(!process.argv.includes("--built"))run(node,[npm,"run","verify"]);
-for(const test of ["ad-fit","ad-slots","archive-sources","direct-media","mirror-recovery","transfer","providers","resolver-timeouts"])
+for(const test of ["ad-fit","ad-slots","archive-sources","direct-media","mirror-recovery","transfer","providers","resolver-timeouts","cache-concurrency"])
   run(node,["scripts/check-"+test+".cjs"]);
 for(const test of ["test_growth_report","test_daily_report","audit-growth"])run(python[0],[...python.slice(1),"-B","scripts/"+test+".py"]);
 for(const test of ["benchmark-relay","qa-crawl","check-consent","check-analytics-attempts","growth-browser","measure-home"])
