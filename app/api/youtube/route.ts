@@ -76,16 +76,6 @@ export async function POST(request: NextRequest) {
       ? rawAttempt
       : "";
 
-  if (typeof url !== "string" || !url.trim()) {
-    return errorResponse(
-      new AppError(
-        "INVALID_URL",
-        "Paste a YouTube link first.",
-        "Supported: youtube.com/watch, youtu.be share links, and /shorts/ clips.",
-      ),
-    );
-  }
-
   const startedAt = Date.now();
   const noteOutcome = (outcome: "ok" | "fail", code?: string) => {
     try {
@@ -103,6 +93,17 @@ export async function POST(request: NextRequest) {
     }
   };
 
+  if (typeof url !== "string" || !url.trim()) {
+    noteOutcome("fail", "INVALID_URL");
+    return errorResponse(
+      new AppError(
+        "INVALID_URL",
+        "Paste a YouTube link first.",
+        "Supported: youtube.com/watch, youtu.be share links, and /shorts/ clips.",
+      ),
+    );
+  }
+
   try {
     const resolution = await startYouTubeResolution(url, {
       fresh: force,
@@ -110,6 +111,7 @@ export async function POST(request: NextRequest) {
     });
     const { media, video } = assembleYouTubeMedia(resolution.meta, resolution.streams);
     if (media.platform !== "youtube") {
+      noteOutcome("fail", "UNSUPPORTED_URL");
       return errorResponse(
         new AppError("UNSUPPORTED_URL", "That link resolved to another platform, not YouTube."),
       );

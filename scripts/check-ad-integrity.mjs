@@ -13,6 +13,7 @@
  *
  *   npm run check:ads
  *   npm run check:ads -- --paths=/,/instagram --widths=390
+ *   npm run check:ads -- --consent=granted  # measure the ads-on reserved boxes
  *   npm run check:ads -- --self-test        # prove the detector detects
  *
  * Exit codes: 0 = every rule held, 1 = at least one violated, 2 = no browser
@@ -27,6 +28,13 @@ const PATHS = pathList(option("paths", "AD_CHECK_PATHS") ?? "/,/tools,/guides");
 const ALLOW_SKIP = flag("allow-skip");
 const VERBOSE = flag("verbose");
 const SELF_TEST = flag("self-test");
+/**
+ * `--consent=granted` seeds the ad consent choice before page scripts run, so
+ * the audit measures the ads-on layout (reserved 300×250 / 728×90 boxes).
+ * Without it the page stays in its no-consent state: ad frames are not
+ * created and the sponsor card is the intentional 4rem compact placeholder.
+ */
+const CONSENT = option("consent", "AD_CHECK_CONSENT");
 
 /**
  * Read the things the rules talk about out of the live box model:
@@ -168,7 +176,15 @@ const AUDIT = `(() => {
     }
   }
 
-  return { pathname: location.pathname, vw, vh, overlays, slots, controls };
+  return {
+    pathname: location.pathname,
+    vw,
+    vh,
+    overlays,
+    slots,
+    controls,
+    displayAds: document.documentElement.dataset.displayAds === 'on',
+  };
 })()`;
 
 /** Drop these into the page so the self-test can prove each rule fires. */
@@ -230,6 +246,24 @@ function judge({ route, width, audit, failures }) {
   }
 
   for (const slot of audit.slots) {
+    if (!audit.displayAds) {
+      // No ad consent: no creative frame is mounted and the sponsor card is
+      // the deliberate 4rem (64px) compact placeholder, not a 300×250 box.
+      // A slot hidden by its own responsive CSS (the desktop leaderboard on a
+      // narrow viewport) has a 0×0 box and is not a placeholder defect.
+      if (slot.width === 0 || slot.height === 0) continue;
+      if (Math.abs(slot.height - 64) > 8) {
+        failures.push({
+          route,
+          width,
+          code: "reserve",
+          slot: slot.format,
+          reason: `compact placeholder is ${slot.width}×${slot.height}px, expected 64px tall while display ads are off`,
+          hint: "the no-consent placeholder must stay compact and must not reserve a large empty box",
+        });
+      }
+      continue;
+    }
     if (slot.delta === null) {
       failures.push({
         route,
@@ -294,6 +328,17 @@ async function main() {
   if (!session) process.exit(2);
   const { cdp, stop } = session;
   const sessionId = await openPage(cdp);
+  if (CONSENT === "granted") {
+    await cdp.send(
+      "Page.addScriptToEvaluateOnNewDocument",
+      {
+        source:
+          "try{localStorage.setItem('lamptik-ad-choice-v2','granted');" +
+          "localStorage.setItem('lamptik-consent-v2','granted');}catch(e){}",
+      },
+      sessionId,
+    );
+  }
 
   const rows = [];
   const failures = [];
@@ -389,6 +434,9 @@ async function main() {
   let selfTestFailed = false;
   if (SELF_TEST) {
     const route = PATHS[0];
+    // The fixture plants a collapsed slot without display ads on, so the
+    // compact-placeholder rule is what must flag it.
+
     await cdp.send(
       "Emulation.setDeviceMetricsOverride",
       { width: 390, height: 900, deviceScaleFactor: 1, mobile: true },

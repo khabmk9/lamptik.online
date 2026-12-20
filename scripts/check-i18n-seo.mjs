@@ -42,6 +42,12 @@ import { appendFileSync, writeFileSync } from "node:fs";
 
 const ORIGIN = (process.env.I18N_ORIGIN ?? "https://www.lamptik.online").replace(/\/+$/, "");
 const RTL = new Set(["ar", "ur", "fa", "he"]);
+/**
+ * Per-request ceiling. Without it a slow or stalled origin (the live site can
+ * take 10s+ for one HTML page from some networks) made the whole check hang
+ * with no output instead of failing visibly.
+ */
+const REQUEST_TIMEOUT_MS = Number(process.env.I18N_TIMEOUT_MS ?? 20_000);
 /** Where the workflow expects the issue body; nothing is written when unset. */
 const REPORT_PATH = (process.env.I18N_REPORT_PATH ?? "").trim();
 const SELF_TEST = process.argv.includes("--self-test");
@@ -116,7 +122,10 @@ function renderFailures(failures, counts) {
 }
 
 async function fetchPage(path) {
-  const response = await fetch(`${ORIGIN}${toPath(path)}`, { redirect: "manual" });
+  const response = await fetch(`${ORIGIN}${toPath(path)}`, {
+    redirect: "manual",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
   const html = await response.text();
   const links = [...html.matchAll(/<link\b[^>]*>/gi)].map((match) => match[0]);
   const alternates = links
@@ -183,7 +192,9 @@ if (home.status !== 200 || !home.alternates.length) {
 const languages = clusterLanguages(home);
 const roots = [...languages.keys()].filter((path) => path !== "/");
 
-const sitemap = await (await fetch(`${ORIGIN}/sitemap.xml`)).text();
+const sitemap = await (
+  await fetch(`${ORIGIN}/sitemap.xml`, { signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) })
+).text();
 const sitemapPaths = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
   .map((match) => toPath(match[1]))
   .filter(Boolean);

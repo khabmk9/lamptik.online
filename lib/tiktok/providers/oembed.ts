@@ -11,7 +11,7 @@ export interface OEmbedProbe {
  * TikTok's official oEmbed endpoint is used only to distinguish "the video
  * exists but TikTok blocked media extraction" from "the video is gone".
  */
-export async function probeOEmbed(url: string): Promise<OEmbedProbe | null> {
+export async function probeOEmbed(url: string, signal?: AbortSignal): Promise<OEmbedProbe | null> {
   try {
     const endpoint = new URL("https://www.tiktok.com/oembed");
     endpoint.searchParams.set("url", url);
@@ -25,6 +25,7 @@ export async function probeOEmbed(url: string): Promise<OEmbedProbe | null> {
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
         },
         cache: "no-store",
+        ...(signal ? { signal } : {}),
       },
       7_000,
     );

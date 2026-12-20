@@ -20,8 +20,8 @@ import type { VideoCodec } from "@/lib/tiktok/types";
  *   Tier 3 — OpenGraph meta tags (og:video / og:image) on the post page
  *
  * Every tier is isolated: a throw in one falls through to the next, and all
- * network work is bounded by an abort timeout (12s metadata budget) that
- * also honors a client-disconnect signal.
+ * network work is bounded by a per-tier 10s budget inside a 24s resolve
+ * budget that also honors the caller's overall deadline/disconnect signal.
  */
 
 const HTML_HEADERS: Record<string, string> = {
@@ -475,7 +475,7 @@ async function tierOpenGraph(target: ShortcodeTarget, signal: AbortSignal): Prom
 
 /**
  * Resolve an Instagram reel/post/tv URL through all three tiers with a hard
- * 12-second metadata budget and client-disconnect propagation.
+ * 24-second resolve budget and client-disconnect propagation.
  */
 export async function extractInstagram(
   rawUrl: string,
@@ -511,11 +511,12 @@ export async function extractInstagram(
   for (let index = 0; index < tiers.length; index += 1) {
     if (signal.aborted) break;
     try {
-      // Each tier runs through the waterfall balancer: strict 4.5s timeout
-      // + 60s cooldown after 3 straight failures, so a dead tier never
-      // blocks the next one. Tier 1 /embed/captioned/ bypasses main-page
-      // login walls; Tier 2 mobile JSON/oEmbed; Tier 3 OG meta + graceful
-      // retry hint when Vercel IPs hit an is_from_rle login redirect.
+      // Each tier runs through the waterfall balancer: a 10s tier budget
+      // covering its fetch plus MP4 probe, and a 60s cooldown after 3
+      // straight failures, so a dead tier never blocks the next one. Tier 1
+      // /embed/captioned/ bypasses main-page login walls; Tier 2 mobile
+      // JSON/oEmbed; Tier 3 OG meta + graceful retry hint when Vercel IPs hit
+      // an is_from_rle login redirect.
       const result = await runWaterfall([
         {
           name: tierNames[index],

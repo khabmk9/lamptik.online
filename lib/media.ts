@@ -74,6 +74,34 @@ export interface ResolvedMedia {
  */
 const MEDIA_TTL_MS = 3 * 60 * 1_000;
 
+/**
+ * End-to-end resolve deadline for the non-YouTube platforms. The browser
+ * aborts at 28s, so the server must stop before that: providers are cancelled
+ * and the visitor gets a clear timeout instead of orphan work that keeps
+ * running after the client gave up. Individual tier budgets still decide
+ * which healthy provider wins; this only caps the worst case.
+ */
+const RESOLVE_DEADLINE_MS = 25_000;
+
+function withDeadline(
+  external: AbortSignal | undefined,
+  ms: number,
+): { signal: AbortSignal; clear: () => void } {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  (timer as unknown as { unref?: () => void }).unref?.();
+  const onAbort = () => controller.abort();
+  if (external?.aborted) controller.abort();
+  else external?.addEventListener("abort", onAbort, { once: true });
+  return {
+    signal: controller.signal,
+    clear: () => {
+      clearTimeout(timer);
+      external?.removeEventListener("abort", onAbort);
+    },
+  };
+}
+
 /** Map any VideoInfo (real TikTok or synthesized IG/FB) to the unified shape. */
 function mediaFromVideo(video: VideoInfo, canonicalUrl: string): MediaPayload {
   const isHd = video.quality === "hd";
@@ -126,10 +154,11 @@ function mediaFromVideo(video: VideoInfo, canonicalUrl: string): MediaPayload {
 async function resolveTikTokPlatform(
   url: string,
   fresh = false,
+  signal?: AbortSignal,
 ): Promise<{ media: MediaPayload; video: VideoInfo }> {
   // The TikTok resolver keeps its own 3-minute cache; a forced refresh must
   // bypass it too, otherwise the "fresh" URL is the same expired stream.
-  const { video } = await resolveVideo(url, { fresh });
+  const { video } = await resolveVideo(url, { fresh, signal });
   return { media: mediaFromVideo(video, url), video };
 }
 
@@ -140,8 +169,8 @@ async function resolveTikTokPlatform(
  * locked to the resolving machine's IP, so Server 01 rides the proxy that
  * verifies every hop instead of betting the visitor's browser on a copy.
  */
-async function universalInstagramSource(url: string): Promise<InstagramSource> {
-  const hit = await universalYtdlpHit(url, "instagram");
+async function universalInstagramSource(url: string, signal?: AbortSignal): Promise<InstagramSource> {
+  const hit = await universalYtdlpHit(url, "instagram", signal);
   if (!hit.video) {
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp exposed no Instagram stream.");
   }
@@ -160,8 +189,8 @@ async function universalInstagramSource(url: string): Promise<InstagramSource> {
 }
 
 /** Universal yt-dlp tier for Facebook — same contract shape as above. */
-async function universalFacebookSource(url: string): Promise<FacebookSource> {
-  const hit = await universalYtdlpHit(url, "facebook");
+async function universalFacebookSource(url: string, signal?: AbortSignal): Promise<FacebookSource> {
+  const hit = await universalYtdlpHit(url, "facebook", signal);
   if (!hit.video) {
     throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp exposed no Facebook stream.");
   }
@@ -181,14 +210,18 @@ async function universalFacebookSource(url: string): Promise<FacebookSource> {
 }
 
 /** Instagram adapter: universal tier → scraper waterfall → synthetic VideoInfo. */
-async function resolveInstagramPlatform(url: string): Promise<{ media: MediaPayload; video: VideoInfo }> {
+async function resolveInstagramPlatform(
+  url: string,
+  signal?: AbortSignal,
+): Promise<{ media: MediaPayload; video: VideoInfo }> {
   let source: InstagramSource;
   try {
-    source = await universalInstagramSource(url);
-  } catch {
+    source = await universalInstagramSource(url, signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
     // Universal engine unavailable/down — the proven scraper waterfall is
     // still exactly as fast and complete as before. Zero regression.
-    source = await extractInstagram(url);
+    source = await extractInstagram(url, signal);
   }
 
   if (source.isPhotoOnly || !source.videoUrl) {
@@ -342,12 +375,16 @@ async function resolveYouTubePlatform(url: string): Promise<{ media: MediaPayloa
 }
 
 /** Facebook adapter: universal tier → extractor → same-origin downloads → synthetic VideoInfo. */
-async function resolveFacebookPlatform(url: string): Promise<{ media: MediaPayload; video: VideoInfo }> {
+async function resolveFacebookPlatform(
+  url: string,
+  signal?: AbortSignal,
+): Promise<{ media: MediaPayload; video: VideoInfo }> {
   let source: FacebookSource;
   try {
-    source = await universalFacebookSource(url);
-  } catch {
-    source = await extractFacebook(url);
+    source = await universalFacebookSource(url, signal);
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    source = await extractFacebook(url, signal);
   }
   const primary = source.videoHd ?? source.videoSd;
 
@@ -427,24 +464,43 @@ export async function resolveMedia(
   }
 
   const build = async (): Promise<ResolvedMedia> => {
-    let built: { media: MediaPayload; video: VideoInfo };
-    switch (platform) {
-      case "tiktok":
-        built = await resolveTikTokPlatform(canonical, options.fresh);
-        break;
-      case "instagram":
-        built = await resolveInstagramPlatform(canonical);
-        break;
-    case "facebook":
-      built = await resolveFacebookPlatform(canonical);
-      break;
-    case "youtube":
-      built = await resolveYouTubePlatform(canonical);
-      break;
+    // YouTube keeps its own 60s route budget and dedicated engine; the other
+    // platforms share the 25s end-to-end deadline below the browser's 28s
+    // timeout.
+    const deadline =
+      platform === "youtube" ? null : withDeadline(signal, RESOLVE_DEADLINE_MS);
+    const resolveSignal = deadline?.signal;
+    try {
+      let built: { media: MediaPayload; video: VideoInfo };
+      switch (platform) {
+        case "tiktok":
+          built = await resolveTikTokPlatform(canonical, options.fresh, resolveSignal);
+          break;
+        case "instagram":
+          built = await resolveInstagramPlatform(canonical, resolveSignal);
+          break;
+        case "facebook":
+          built = await resolveFacebookPlatform(canonical, resolveSignal);
+          break;
+        case "youtube":
+          built = await resolveYouTubePlatform(canonical);
+          break;
+      }
+      const result: ResolvedMedia = { ...built, cached: false };
+      cacheSet(cacheKey, result, MEDIA_TTL_MS);
+      return result;
+    } catch (error) {
+      if (resolveSignal?.aborted) {
+        throw new AppError(
+          "PROVIDER_UNAVAILABLE",
+          "This video took too long to resolve.",
+          "Please try again in a moment.",
+        );
+      }
+      throw error;
+    } finally {
+      deadline?.clear();
     }
-    const result: ResolvedMedia = { ...built, cached: false };
-    cacheSet(cacheKey, result, MEDIA_TTL_MS);
-    return result;
   };
 
   // A forced refresh must never join an in-flight *stale* resolve.

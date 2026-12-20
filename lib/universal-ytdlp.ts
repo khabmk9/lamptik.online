@@ -58,6 +58,12 @@ export interface UniversalHit {
 const BRIDGE_TIMEOUT_MS = 10_000;
 const BINARY_TIMEOUT_MS = 12_000;
 
+function abortError(): Error {
+  const error = new Error("Resolution cancelled");
+  error.name = "AbortError";
+  return error;
+}
+
 function httpsUrl(value: unknown): string | null {
   return typeof value === "string" && /^https:\/\/.{4,4096}$/.test(value.trim())
     ? value.trim()
@@ -118,8 +124,10 @@ async function bridgeExtract(
   bridgeUrl: string,
   canonicalUrl: string,
   platform: UniversalPlatform,
+  signal?: AbortSignal,
 ): Promise<UniversalHit> {
   const secret = process.env.BRIDGE_SECRET;
+  const timeoutSignal = AbortSignal.timeout(BRIDGE_TIMEOUT_MS);
   const response = await fetch(bridgeUrl.replace(/\/+$/, ""), {
     method: "POST",
     headers: {
@@ -128,7 +136,7 @@ async function bridgeExtract(
       ...(secret ? { "x-bridge-secret": secret } : {}),
     },
     cache: "no-store",
-    signal: AbortSignal.timeout(BRIDGE_TIMEOUT_MS),
+    signal: signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal,
     body: JSON.stringify({ url: canonicalUrl, platform }),
   });
   if (!response.ok) {
@@ -158,6 +166,7 @@ async function bridgeExtract(
 async function binaryExtract(
   canonicalUrl: string,
   platform: UniversalPlatform,
+  signal?: AbortSignal,
 ): Promise<UniversalHit> {
   // Spawn, timeout and parse failures all normalize to AppError: a caller's
   // waterfall sees "engine out", never an unhandled rejection.
@@ -170,6 +179,7 @@ async function binaryExtract(
         timeout: BINARY_TIMEOUT_MS,
         maxBuffer: 8 * 1024 * 1024,
         windowsHide: true,
+        ...(signal ? { signal } : {}),
       },
     ));
   } catch {
@@ -211,6 +221,7 @@ async function binaryExtract(
 export async function universalYtdlpHit(
   canonicalUrl: string,
   platform: UniversalPlatform,
+  signal?: AbortSignal,
 ): Promise<UniversalHit> {
   if (platform === "youtube") {
     // Delegate: same bridge contract, same binary engine, cached probe.
@@ -228,17 +239,20 @@ export async function universalYtdlpHit(
     };
   }
 
+  if (signal?.aborted) throw abortError();
   const bridge = await ytdlpBridgeUrl();
   if (bridge) {
     try {
-      return await bridgeExtract(bridge, canonicalUrl, platform);
-    } catch {
-      // Bridge down / rate-limited — fall through to the binary while the
-      // caller's own waterfall tiers race in parallel anyway.
+      return await bridgeExtract(bridge, canonicalUrl, platform, signal);
+    } catch (error) {
+      // A cancelled request stops here; a bridge outage falls through to the
+      // binary while the caller's own waterfall tiers race in parallel anyway.
+      if (signal?.aborted) throw error;
     }
   }
+  if (signal?.aborted) throw abortError();
   if (await binaryAvailable()) {
-    return binaryExtract(canonicalUrl, platform);
+    return binaryExtract(canonicalUrl, platform, signal);
   }
   throw new AppError(
     "PROVIDER_UNAVAILABLE",

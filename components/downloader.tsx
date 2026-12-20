@@ -827,6 +827,20 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
 
     // Real elapsed-time readout while the resolver runs.
     const startedAt = performance.now();
+    // Exactly one terminal outcome per attempt id: success, failure, timeout
+    // or "superseded" (a newer submission replaced this one). A failed
+    // provider tier inside the server waterfall is not a browser outcome.
+    let terminalRecorded = false;
+    const recordTerminal = (name: "resolve_success" | "resolve_error", reason?: string): void => {
+      if (isSample || terminalRecorded) return;
+      terminalRecorded = true;
+      trackEvent(name, {
+        platform,
+        ...(reason ? { reason } : {}),
+        attempt_id: attemptKey,
+        elapsed_ms: Math.round(performance.now() - startedAt),
+      });
+    };
     tickerRef.current = window.setInterval(() => {
       setElapsedMs(performance.now() - startedAt);
     }, 100);
@@ -900,7 +914,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     };
 
     const fail = (apiError: { code?: string; message?: string; hint?: string } | null): void => {
-      if (!isSample) trackEvent("resolve_error", { platform, reason: apiError?.code ?? "unknown", attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
+      recordTerminal("resolve_error", apiError?.code ?? "unknown");
       const message = finalMessage(apiError);
       lastFailureRef.current = { url, at: Date.now() };
       setStatus("idle");
@@ -943,11 +957,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           const apiError = body && !body.ok ? body.error : null;
           if (response.headers.has("X-LampTik-Provider-State")) {
             if (abortRef.current === controller) fail(apiError);
+            else recordTerminal("resolve_error", "superseded");
             return;
           }
           lastApiError = apiError;
           if (response.status === 429) {
             if (abortRef.current === controller) fail(apiError ?? { code: "RATE_LIMITED", message: "Too many requests. Please try again later." });
+            else recordTerminal("resolve_error", "superseded");
             return;
           }
           const transient =
@@ -980,12 +996,18 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
               break;
             }
           }
-          if (abortRef.current !== controller) return;
+          if (abortRef.current !== controller) {
+            recordTerminal("resolve_error", "superseded");
+            return;
+          }
           fail(apiError);
           return;
         } catch (networkError) {
           if (networkError instanceof DOMException && networkError.name === "AbortError") throw networkError;
-          if (abortRef.current !== controller) return;
+          if (abortRef.current !== controller) {
+            recordTerminal("resolve_error", "superseded");
+            return;
+          }
           if (attempt === 1) {
             await new Promise((resolve) => setTimeout(resolve, 700));
             continue;
@@ -995,13 +1017,17 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       }
 
       if (!succeeded || !payload || !payload.ok) {
-        if (abortRef.current !== controller) return;
+        if (abortRef.current !== controller) {
+          recordTerminal("resolve_error", "superseded");
+          return;
+        }
         fail(lastApiError);
         return;
       }
 
       lastFailureRef.current = null;
-      trackEvent(isSample ? "sample_completed" : "resolve_success", { platform: payload.media.platform, attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
+      if (isSample) trackEvent("sample_completed", { platform: payload.media.platform, attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
+      else recordTerminal("resolve_success");
       setVideo(payload.video);
       setMedia(payload.media);
       setStatus("success");
@@ -1012,11 +1038,14 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       });
 
     } catch (requestError) {
-      // A newer submission (or a reset) owns the UI now; do not clobber it.
-      if (abortRef.current !== controller) return;
       const timedOut =
         requestError instanceof DOMException && requestError.name === "AbortError";
-      if (!isSample) trackEvent("resolve_error", { platform, reason: timedOut ? "timeout" : "network", attempt_id: attemptKey, elapsed_ms: Math.round(performance.now() - startedAt) });
+      // A newer submission (or a reset) owns the UI now; do not clobber it.
+      if (abortRef.current !== controller) {
+        recordTerminal("resolve_error", "superseded");
+        return;
+      }
+      recordTerminal("resolve_error", timedOut ? "timeout" : "network");
       const message = timedOut
         ? "The resolver timed out. Try again in a moment."
         : "Network error. Check your connection and try again.";

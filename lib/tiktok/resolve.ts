@@ -7,8 +7,13 @@ import { timedFetch, MOBILE_UA } from "@/lib/http";
  * redirect cannot be followed (bot checks, network), the original short URL is
  * returned and the extractor providers attempt it directly.
  */
-export async function resolveShortLink(parsed: ParsedTikTokUrl): Promise<ParsedTikTokUrl> {
+export async function resolveShortLink(parsed: ParsedTikTokUrl, signal?: AbortSignal): Promise<ParsedTikTokUrl> {
   if (!parsed.isShort) return parsed;
+  if (signal?.aborted) {
+    const error = new Error("Resolution cancelled");
+    error.name = "AbortError";
+    throw error;
+  }
 
   try {
     const response = await timedFetch(
@@ -22,6 +27,7 @@ export async function resolveShortLink(parsed: ParsedTikTokUrl): Promise<ParsedT
           "Accept-Language": "en-US,en;q=0.9",
           "User-Agent": MOBILE_UA,
         },
+        ...(signal ? { signal } : {}),
       },
       8_000,
     );
@@ -46,8 +52,10 @@ export async function resolveShortLink(parsed: ParsedTikTokUrl): Promise<ParsedT
         if (fallback) return fallback;
       }
     }
-  } catch {
-    // Best-effort resolution; providers can still handle the short URL.
+  } catch (error) {
+    // A cancelled request stops the whole resolve; other failures are
+    // best-effort and providers can still handle the short URL.
+    if (signal?.aborted) throw error;
   }
 
   return parsed;

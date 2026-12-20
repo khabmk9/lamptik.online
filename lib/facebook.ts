@@ -472,13 +472,18 @@ function buildAttempts(finalUrl: string): PageAttempt[] {
   );
   // The oEmbed-style plugin endpoint renders a lightweight embed document
   // that frequently still carries `playable_url` when the full page is a
-  // login-walled JS shell.
+  // login-walled JS shell. Measured from this network (2026-12-20): plugin
+  // 200 with a stream in 2.9s / 212 KB, desktop 200 with a stream in 11.3s /
+  // 914 KB, mobile 200 without a stream in 2.6s, mbasic 200 without a stream
+  // in 5.0s. Plugin therefore goes first so the common case finishes in ~3s
+  // instead of waiting out the desktop page; the other mirrors stay as
+  // fallbacks in the original order.
   const plugin = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(finalUrl)}`;
   return [
+    { url: plugin, userAgent: DESKTOP_PROFILE },
     { url: desktop, userAgent: DESKTOP_PROFILE },
     { url: mobile, userAgent: MOBILE_PROFILE },
     { url: basic, userAgent: MOBILE_PROFILE },
-    { url: plugin, userAgent: DESKTOP_PROFILE },
   ];
 }
 
@@ -538,7 +543,7 @@ function metaContent(html: string, property: string): string | null {
 
 /**
  * Resolve a Facebook video URL (any supported shape) into HD + SD raw CDN
- * streams. Bounded by a 12-second metadata budget with client-disconnect
+ * streams. Bounded by a 24-second resolve budget with client-disconnect
  * propagation; the media itself is NEVER downloaded here — only metadata.
  */
 export async function extractFacebook(
@@ -554,10 +559,11 @@ export async function extractFacebook(
     );
   }
 
-  // A page fetch allows 8s and the mirror ladder tries several hosts, so the
-  // 12s metadata budget cut off a healthy slow page. Each page attempt now
-  // owns a 9s tier budget and the whole resolve gets 24s.
-  const PAGE_TIMEOUT_MS = 10_000;
+  // A page fetch allows 12s and the mirror ladder tries several hosts, so the
+  // old 12s metadata budget cut off a healthy slow page. Each page attempt
+  // now owns a 12s tier budget (matching its own fetch timeout) and the whole
+  // resolve gets 24s.
+  const PAGE_TIMEOUT_MS = 12_000;
   const signal = withTimeoutSignal(externalSignal, 24_000);
 
   // Resolve short links first so parsing runs against the canonical page.
@@ -583,11 +589,11 @@ export async function extractFacebook(
   // to turn a resolvable video into a false "Facebook didn't serve the page".
   let fallbackHtml: string | null = null;
 
-  // 3-tier waterfall: Tier 1 canonical/share-unwrap + desktop/mobile HTML
-  // relay (browser_native_hd_url / playable_url); Tier 2 plugins/video.php
-  // embed payload (bypasses timeline rate limits); Tier 3 mbasic lightweight
-  // mobile redirect. Each tier gets a strict 4.5s timeout + circuit-breaker
-  // via runWaterfall so one slow mirror never hangs the request.
+  // Mirror ladder: canonical/share-unwrap + desktop/mobile/plugin/mbasic HTML
+  // (browser_native_hd_url / playable_url). Each mirror gets its own 10s
+  // budget + circuit breaker via runWaterfall so one slow mirror never hangs
+  // the request; the whole resolve stops at the 24s budget or an earlier
+  // caller cancellation.
   for (const attempt of buildAttempts(finalUrl)) {
     if (signal.aborted) break;
     let page: string | null = null;

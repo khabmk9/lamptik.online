@@ -72,22 +72,6 @@ export async function POST(request: NextRequest) {
       ? rawAttempt
       : "";
 
-  if (typeof url !== "string" || !url.trim()) {
-    return errorResponse(
-      new AppError(
-        "INVALID_URL",
-        "Paste a video link first.",
-        "Supported: TikTok, Instagram (reel/p/tv/share), Facebook (videos/reels/watch/fb.watch/share), and YouTube (watch/shorts/youtu.be) links.",
-      ),
-    );
-  }
-
-  if (url.length > 2_048) {
-    return errorResponse(
-      new AppError("INVALID_URL", "That link is too long to be a valid video URL."),
-    );
-  }
-
   // One outcome line per resolve, never per upstream hop. The prefix is
   // distinct from `[resolve]` (the yt-dlp counter lines) on purpose.
   const startedAt = Date.now();
@@ -108,9 +92,30 @@ export async function POST(request: NextRequest) {
     }
   };
 
+  if (typeof url !== "string" || !url.trim()) {
+    noteOutcome("fail", "INVALID_URL");
+    return errorResponse(
+      new AppError(
+        "INVALID_URL",
+        "Paste a video link first.",
+        "Supported: TikTok, Instagram (reel/p/tv/share), Facebook (videos/reels/watch/fb.watch/share), and YouTube (watch/shorts/youtu.be) links.",
+      ),
+    );
+  }
+
+  if (url.length > 2_048) {
+    noteOutcome("fail", "INVALID_URL");
+    return errorResponse(
+      new AppError("INVALID_URL", "That link is too long to be a valid video URL."),
+    );
+  }
+
   try {
     platform = detectPlatform(url);
-    if (platform && paused(platform)) return pauseResponse(platform);
+    if (platform && paused(platform)) {
+      noteOutcome("fail", "PROVIDER_PAUSED");
+      return pauseResponse(platform);
+    }
     // assertInputUrl (inside resolveMedia) enforces HTTPS, private-IP
     // blocking, and the platform host allowlist before any fetch happens.
     // request.signal aborts upstream work if the client disconnects.

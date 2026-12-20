@@ -22,6 +22,8 @@ export interface ResolveResult {
 export interface ResolveVideoOptions {
   /** Bypass the resolver cache so the CDN URLs are freshly signed. */
   fresh?: boolean;
+  /** Overall deadline or client-disconnect signal; cancels provider work. */
+  signal?: AbortSignal;
 }
 
 export async function resolveVideo(
@@ -46,7 +48,7 @@ export async function resolveVideo(
     );
   }
 
-  const resolved = await resolveShortLink(parsed);
+  const resolved = await resolveShortLink(parsed, options.signal);
 
   if (resolved.isPhoto) {
     throw new AppError(
@@ -66,7 +68,7 @@ export async function resolveVideo(
   }
 
   const build = async (): Promise<VideoInfo> => {
-    const video = await extractVideo(resolved);
+    const video = await extractVideo(resolved, options.signal);
     cacheSet(cacheKey, video, CACHE_TTL_MS);
     return video;
   };
@@ -77,19 +79,17 @@ export async function resolveVideo(
   return { video, cached: false };
 }
 
-async function extractVideo(parsed: ParsedTikTokUrl): Promise<VideoInfo> {
+async function extractVideo(parsed: ParsedTikTokUrl, signal?: AbortSignal): Promise<VideoInfo> {
   let lastError: unknown = null;
 
-  // 3-tier waterfall: TikWM first, then page hydration, then embed player.
-  // TikWM goes first on purpose: its `hdplay`/`play` URLs are stable direct
-  // play streams that need no browser session cookies and don't expire mid-
-  // click, so `/api/download` streams the MP4 reliably — the page/embed
-  // providers return TikTok-signed CDN URLs that can expire or demand a
-  // session before the user's download starts. runWaterfall enforces a
-  // strict 4.5s per-provider timeout and deprioritizes a dead upstream for
-  // 60s after 3 straight failures.
+  // 4-tier waterfall: yt-dlp bridge → TikWM (HD verified) → page hydration →
+  // embed player. Each tier owns the budget its real work needs (see the
+  // per-tier timeoutMs below); the caller's overall deadline signal cancels
+  // the tier that is running and stops the loop. Cooling-down providers are
+  // deprioritized for 60s after 3 straight failures.
   try {
-    const extracted = await runWaterfall([
+    const extracted = await runWaterfall(
+      [
       {
         // Universal tier FIRST (lt-dlp bridge → local binary): the Android/API
         // player signatures survive the datacenter-IP bot walls that knock out
@@ -99,7 +99,7 @@ async function extractVideo(parsed: ParsedTikTokUrl): Promise<VideoInfo> {
         // The bridge resolves in ~1-3s; the 4.5s waterfall budget is too
         // tight for a cold yt-dlp run, so this tier owns a dedicated one.
         timeoutMs: 9_000,
-        fn: () => fetchFromYtdlp(parsed.url, parsed.videoId),
+        fn: (tierSignal) => fetchFromYtdlp(parsed.url, parsed.videoId, tierSignal),
       },
       {
         // TikWM's own request (up to 8s) plus the HD MP4 probe (up to 4s)
@@ -120,17 +120,22 @@ async function extractVideo(parsed: ParsedTikTokUrl): Promise<VideoInfo> {
         timeoutMs: 7_000,
         fn: (signal) => fetchFromEmbed(parsed.url, parsed.videoId, signal),
       },
-    ]);
+      ],
+      { signal },
+    );
     return withDownloadLinks(extracted);
   } catch (error) {
     lastError = error;
+    // A cancelled request must stop here: no oEmbed probe and no fallback.
+    if (signal?.aborted) throw error;
     // A private video is definitive; don't fall through to oEmbed checks.
     if (error instanceof AppError && error.code === "VIDEO_PRIVATE") throw error;
   }
 
+  if (signal?.aborted) throw lastError instanceof Error ? lastError : new Error("Resolution cancelled");
   // Both extractors failed. Check TikTok's official oEmbed endpoint to tell
   // "video exists but media is blocked" apart from "video is gone".
-  const oembed = await probeOEmbed(parsed.url);
+  const oembed = await probeOEmbed(parsed.url, signal);
 
   if (oembed) {
     throw new AppError(

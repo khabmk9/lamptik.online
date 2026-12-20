@@ -104,6 +104,15 @@ export function ResultPanel({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
+  /** Same-file click debounce: an accidental double tap starts one download. */
+  const lastHandoffRef = useRef<{ href: string; at: number } | null>(null);
+  const isDuplicateHandoff = (href: string): boolean => {
+    const now = Date.now();
+    const last = lastHandoffRef.current;
+    if (last && last.href === href && now - last.at < 1500) return true;
+    lastHandoffRef.current = { href, at: now };
+    return false;
+  };
   const platform = media.platform;
   const viewed = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -277,6 +286,10 @@ export function ResultPanel({
   ) {
     if (!href) return;
     if (rejectKnownYouTubeInterstitial(rawUpstreamOf(href))) return;
+    // A duplicate click on the same file inside 1.5s is one hand-off, not two
+    // downloads. A different format/server has a different href and still
+    // starts immediately.
+    if (isDuplicateHandoff(href)) return;
     // Click intent, not completion: the browser owns the transfer once it
     // starts, so no client code can observe the last byte (see the privacy
     // page — nothing about the file is tracked).
@@ -325,6 +338,7 @@ export function ResultPanel({
   function startDownloadDirect(kind: string, directUrl: string, meta: DownloadEventMeta) {
     if (!directUrl) return;
     if (rejectKnownYouTubeInterstitial(directUrl)) return;
+    if (isDuplicateHandoff(directUrl)) return;
     if (!sample) trackEvent("format_selected", { platform, ...meta, attempt_id: attemptId });
     const anchor = document.createElement("a");
     anchor.href = directUrl;

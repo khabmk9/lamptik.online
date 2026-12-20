@@ -13,8 +13,12 @@ import type { ExtractedVideo } from "@/lib/tiktok/types";
  * Tier-1 transport that verifies and streams regardless of whose IP owns
  * the signature.
  */
-export async function fetchFromYtdlp(url: string, fallbackVideoId: string | null): Promise<ExtractedVideo> {
-  const hit = await universalYtdlpHit(url, "tiktok");
+export async function fetchFromYtdlp(
+  url: string,
+  fallbackVideoId: string | null,
+  signal?: AbortSignal,
+): Promise<ExtractedVideo> {
+  const hit = await universalYtdlpHit(url, "tiktok", signal);
 
   return {
     id: hit.id || fallbackVideoId || "tiktok",
