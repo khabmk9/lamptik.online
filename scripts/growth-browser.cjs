@@ -77,7 +77,7 @@ async function test(engine) {
         assert.equal(await remembered(),false);
         await restore.check();
         assert.equal(await remembered(),true);
-        await p.reload({waitUntil:"domcontentloaded",timeout:30000});
+        await p.goto(origin+"/",{waitUntil:"domcontentloaded",timeout:30000});
         await restore.waitFor();
         assert(await restore.isChecked());
         await restore.uncheck();

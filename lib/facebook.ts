@@ -563,7 +563,9 @@ export async function extractFacebook(
   // old 12s metadata budget cut off a healthy slow page. Each page attempt
   // now owns a 12s tier budget (matching its own fetch timeout) and the whole
   // resolve gets 24s.
-  const PAGE_TIMEOUT_MS = 12_000;
+  // Reduced from 12s to 8s: caps worst-case failover while keeping margin
+  // above the P50 (~2.9s).
+  const PAGE_TIMEOUT_MS = 8_000;
   const signal = withTimeoutSignal(externalSignal, 24_000);
 
   // Resolve short links first so parsing runs against the canonical page.

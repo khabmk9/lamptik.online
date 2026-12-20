@@ -3,7 +3,7 @@
 import { modeLabel } from "@/lib/provider-status";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
@@ -71,7 +71,21 @@ export function SiteHeader() {
    * value gives both, and the scrim grows with the box, so the strip sits on
    * the fade instead of on the content.
    */
-  const [clearance, setClearance] = useState(0);
+  // Reserve the Social Bar clearance from the first client render when ads are
+  // consented, so the header does not shift after hydration. The Social Bar
+  // mounts later (consent-gated, after hydration) and measures ~168 px;
+  // starting at that value keeps the first paint stable. A lazy initializer
+  // runs during hydration, before paint, so no CLS is recorded.
+  const [clearance, setClearance] = useState(() => {
+    if (typeof window === "undefined") return 0;
+    try {
+      const consent = localStorage.getItem("lamptik-consent-v2");
+      const adChoice = localStorage.getItem("lamptik-ad-choice-v2");
+      if (consent === "granted" && adChoice === "granted") return 168;
+    } catch {}
+    return 0;
+  });
+  const foundStripRef = useRef(clearance > 0);
 
   useEffect(() => {
     const measure = () => {
@@ -92,7 +106,13 @@ export function SiteHeader() {
         if (box.top > 32) continue;
         drop = Math.max(drop, Math.round(box.bottom) + 8);
       }
-      setClearance(drop);
+      if (drop > 0) {
+        foundStripRef.current = true;
+        setClearance(drop);
+      }
+      // Do not collapse to 0 here: the initial reservation (above) must
+      // survive until we are sure the strip will not mount, otherwise the
+      // header shifts and records CLS.
     };
 
     measure();
@@ -100,7 +120,13 @@ export function SiteHeader() {
     observer.observe(document.documentElement, { childList: true });
     window.addEventListener("resize", measure);
     const scan = window.setInterval(measure, 1000);
-    const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
+    const stop = window.setTimeout(() => {
+      window.clearInterval(scan);
+      // If no strip was ever found, the Social Bar did not mount (failure or
+      // blocker). Remove the reservation then; this is a late, non-initial
+      // shift and only happens in the failure case.
+      if (!foundStripRef.current) setClearance(0);
+    }, 20_000);
 
     return () => {
       observer.disconnect();
@@ -119,6 +145,7 @@ export function SiteHeader() {
     <header
       className="sticky top-0 z-[2147483647] isolate pt-3 sm:pt-4"
       style={clearance ? { paddingTop: clearance } : undefined}
+      suppressHydrationWarning
     >
       {/* Scrim: fades the page out behind the floating bar so content never
           shows through the gutter above a sticky header. */}

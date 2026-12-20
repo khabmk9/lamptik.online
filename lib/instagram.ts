@@ -494,7 +494,10 @@ export async function extractInstagram(
   // probe: each tier was previously wrapped in the 4.5s waterfall default
   // while its fetch allowed 12s, so a healthy slow tier was cut off and
   // failed over needlessly.
-  const TIER_TIMEOUT_MS = 10_000;
+  // Reduced from 10s to 6s: sequential tier fallback means a failing tier
+  // blocks the next one for its full budget. 6s covers the P50 (~3.5s) with
+  // margin while capping worst-case failover at 12s instead of 20s.
+  const TIER_TIMEOUT_MS = 6_000;
   const RESOLVE_BUDGET_MS = 24_000;
   const signal = withTimeoutSignal(externalSignal, RESOLVE_BUDGET_MS);
   const tiers: Array<(t: ShortcodeTarget, s: AbortSignal) => Promise<InstagramSource>> = [
