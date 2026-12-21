@@ -193,7 +193,7 @@ export const vi: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       ["Giá", "Miễn phí"],
       ["Tài khoản", "Không cần"],
       ["Chất lượng", "HD hoặc SD thực"],
-      ["Giới hạn", "Không giới hạn dung lượng"],
+      ["Truy cập", "Liên kết công khai"],
     ],
     stepsHeading: "Tải video Facebook trong ba bước",
     steps: [
@@ -207,7 +207,7 @@ export const vi: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Chọn HD và lưu",
-        body: "Nếu Facebook có bản HD thì bản đó được gửi đi; nếu không, SD tốt nhất, và bảng kết quả ghi rõ đã nhận bản nào. Video Watch dài được truyền thẳng mà không đệm trên máy chủ, nên tệp 1 GB cũng tải như một clip ngắn.",
+        body: "Nếu Facebook có bản HD thì bản đó được gửi đi; nếu không, SD tốt nhất, và bảng kết quả ghi rõ đã nhận bản nào. Tệp lớn có thể được chuyển trực tiếp trong trình duyệt; chất lượng thực sự có sẵn sẽ được hiển thị.",
       },
     ],
     faqHeading: "Câu hỏi thường gặp",
@@ -235,7 +235,7 @@ export const vi: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     ],
     cta: {
       heading: "Lưu video trước khi nó biến mất",
-      body: "Không tài khoản, không cài đặt và không giới hạn dung lượng.",
+      body: "Không cần tài khoản hoặc cài đặt. Liên kết có thể hết hạn.",
       button: "Mở công cụ tải",
     },
     otherToolsHeading: "Công cụ cho nền tảng khác",

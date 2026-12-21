@@ -1,4 +1,6 @@
+import { readBoundedText } from "@/lib/security";
 import { NextResponse, type NextRequest } from "next/server";
+import { errorCategory, latencyBucket } from "@/lib/reliability";
 
 /**
  * Vercel log-drain sink for the download counter.
@@ -110,6 +112,37 @@ interface DayTotal {
   bytes: number;
   platforms: Map<string, number>;
   deliveries: Map<string, number>;
+}
+
+/** One attempt-level diagnostic line, reduced to whitelisted hash fields. */
+interface DiagnosticSample {
+  id: string;
+  day: string;
+  fields: Map<string, number>;
+}
+
+const KNOWN_ERROR_CATEGORIES = new Set<string>([
+  "invalid_input",
+  "unsupported",
+  "not_found",
+  "unauthorized",
+  "unavailable",
+  "timeout",
+  "cancelled",
+  "rate_limited",
+  "upstream",
+  "unknown",
+]);
+const KNOWN_BROWSERS = new Set<string>(["chrome", "safari", "firefox", "edge", "other"]);
+const KNOWN_LINKS = new Set(["short", "photo", "canonical", "unsupported", "invalid"]);
+const KNOWN_STAGES = new Set(["validate", "availability", "resolve"]);
+const KNOWN_FORMATS = new Set(["video", "audio", "unknown"]);
+const KNOWN_TRANSFER_OUTCOMES = new Set(["end", "error", "cancel"]);
+
+function safeNumber(value: unknown, ceiling: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.max(0, Math.min(ceiling, Math.round(value)))
+    : 0;
 }
 
 interface CommitResult {
@@ -315,6 +348,129 @@ interface ResolveTotal {
 }
 
 /** Resolve totals are per stage, because an attempt is not a resolve. */
+/**
+ * Walk the NDJSON body for attempt-level diagnostics:
+ *   [fetch] …                  one resolve outcome with safe categories
+ *   [download] handoff …       a browser hand-off (302/direct)
+ *   [download] transfer …      a proxied stream outcome (end/error/cancel)
+ *   [download] fail …          a download refused before bytes moved
+ *
+ * Each line becomes HINCRBY fields in the daily hash `rb:{day}`. Only the
+ * whitelisted fields below can become hash fields.
+ */
+function diagnostics(raw: string): DiagnosticSample[] {
+  const out: DiagnosticSample[] = [];
+  const seen = new Set<string>();
+  for (const line of raw.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let event: { id?: unknown; message?: unknown; timestamp?: unknown };
+    try {
+      event = JSON.parse(trimmed) as { id?: unknown; message?: unknown; timestamp?: unknown };
+    } catch {
+      continue;
+    }
+    const message = typeof event.message === "string" ? event.message : "";
+    const id = typeof event.id === "string" && event.id ? event.id : "";
+    if (id) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    const day = dayOf(event.timestamp);
+    const fields = new Map<string, number>();
+    const add = (field: string, by: number) => {
+      if (by <= 0) return;
+      fields.set(field, (fields.get(field) ?? 0) + by);
+    };
+
+    const fetchAt = message.indexOf("[fetch] ");
+    if (fetchAt !== -1) {
+      try {
+        const p = JSON.parse(message.slice(fetchAt + 8)) as Record<string, unknown>;
+        const platform = allowed(p.platform, KNOWN_PLATFORMS, "unknown");
+        const outcome = allowed(p.outcome, new Set(["ok", "fail"]), "unknown");
+        const stage = allowed(p.stage, KNOWN_STAGES, "validate");
+        const duration = safeNumber(p.durationMs, RESOLVE_MS_CEILING);
+        const retry = safeNumber(p.retry, 5);
+        const browser = allowed(p.browser, KNOWN_BROWSERS, "other");
+        const link = allowed(p.linkCategory, KNOWN_LINKS, "invalid");
+        const category = allowed(
+          typeof p.errorCategory === "string"
+            ? p.errorCategory
+            : errorCategory(typeof p.code === "string" ? p.code : undefined),
+          KNOWN_ERROR_CATEGORIES,
+          "unknown",
+        );
+        add(`fetch|${platform}|${outcome}`, 1);
+        add(`fetch|stage|${stage}|${outcome}`, 1);
+        add(`fetch|dur|${platform}`, duration);
+        add(`fetch|lat|${platform}|${latencyBucket(duration)}`, 1);
+        add(`fetch|link|${link}`, 1);
+        add(`fetch|browser|${browser}`, 1);
+        add(`fetch|retry|${retry}`, 1);
+        if (outcome === "fail") {
+          add(`fetch|err|${category}`, 1);
+          add(`fetch|perr|${platform}|${category}`, 1);
+        }
+        out.push({ id, day, fields });
+      } catch {
+        // Bad JSON is skipped, never fatal.
+      }
+      continue;
+    }
+
+    const handoffAt = message.indexOf("[download] handoff ");
+    if (handoffAt !== -1) {
+      try {
+        const p = JSON.parse(message.slice(handoffAt + 19)) as Record<string, unknown>;
+        const platform = allowed(p.platform, KNOWN_PLATFORMS, "unknown");
+        const format = allowed(p.kind, KNOWN_FORMATS, "unknown");
+        const delivery = allowed(p.delivery, KNOWN_DELIVERIES, "unknown");
+        add(`handoff|${platform}|${format}|${delivery}`, 1);
+        out.push({ id, day, fields });
+      } catch {
+        // Ignore malformed hand-off lines.
+      }
+      continue;
+    }
+
+    const transferAt = message.indexOf("[download] transfer ");
+    if (transferAt !== -1) {
+      try {
+        const p = JSON.parse(message.slice(transferAt + 20)) as Record<string, unknown>;
+        const platform = allowed(p.platform, KNOWN_PLATFORMS, "unknown");
+        const outcome = allowed(p.outcome, KNOWN_TRANSFER_OUTCOMES, "error");
+        const bytes = safeNumber(p.bytes, 10_000_000_000);
+        const elapsed = safeNumber(p.elapsed_ms, RESOLVE_MS_CEILING);
+        add(`xfer|${platform}|${outcome}`, 1);
+        if (outcome === "end" && p.status === 200 && bytes > 0) {
+          add("xfer|" + platform + "|full", 1);
+        }
+        add(`xfer|${platform}|bytes`, bytes);
+        add(`xfer|${platform}|ms`, elapsed);
+        out.push({ id, day, fields });
+      } catch {
+        // Ignore malformed transfer lines.
+      }
+      continue;
+    }
+
+    const failAt = message.indexOf("[download] fail ");
+    if (failAt !== -1) {
+      try {
+        const p = JSON.parse(message.slice(failAt + 16)) as Record<string, unknown>;
+        const platform = allowed(p.platform, KNOWN_PLATFORMS, "unknown");
+        const category = allowed(p.errorCategory, KNOWN_ERROR_CATEGORIES, "unknown");
+        add(`xfer|err|${platform}|${category}`, 1);
+        out.push({ id, day, fields });
+      } catch {
+        // Ignore malformed failure lines.
+      }
+    }
+  }
+  return out;
+}
+
 function tallyResolves(list: ResolveSample[]): Map<string, ResolveTotal> {
   const days = new Map<string, ResolveTotal>();
 
@@ -377,12 +533,17 @@ async function commit(
   raw: string,
   downloads: Start[],
   resolutions: ResolveSample[],
+  diagnosticsList: DiagnosticSample[],
 ): Promise<CommitResult> {
   if (!STORE_URL || !STORE_TOKEN) return { stored: false, counted: 0, days: [] };
 
   // Downloads and resolve lines share one delivery, so they share one batch
   // claim and one id space: a replay drops each event whichever kind it is.
-  const events: Array<Start | ResolveSample> = [...downloads, ...resolutions];
+  const events: Array<Start | ResolveSample | DiagnosticSample> = [
+    ...downloads,
+    ...resolutions,
+    ...diagnosticsList,
+  ];
   const withId = events.filter((event) => event.id);
   const claims: Command[] = [
     ["SET", `dl:b:${await digestOf(raw)}`, "1", "NX", "EX", BATCH_TTL_SECONDS],
@@ -396,10 +557,10 @@ async function commit(
   // `SET … NX` returns null when the key already existed: a replayed batch.
   if (claimed[0]?.result !== "OK") return { stored: true, counted: 0, days: [] };
 
-  const claimIndex = new Map<Start | ResolveSample, number>();
+  const claimIndex = new Map<Start | ResolveSample | DiagnosticSample, number>();
   withId.forEach((event, index) => claimIndex.set(event, index + 1));
 
-  const keep = (event: Start | ResolveSample): boolean => {
+  const keep = (event: Start | ResolveSample | DiagnosticSample): boolean => {
     const index = claimIndex.get(event);
     // An id-less line has no per-event claim; the batch key is what protects it.
     return index === undefined || claimed[index]?.result === "OK";
@@ -407,7 +568,8 @@ async function commit(
 
   const acceptedDownloads = downloads.filter(keep);
   const acceptedResolves = resolutions.filter(keep);
-  if (!acceptedDownloads.length && !acceptedResolves.length) {
+  const acceptedDiagnostics = diagnosticsList.filter(keep);
+  if (!acceptedDownloads.length && !acceptedResolves.length && !acceptedDiagnostics.length) {
     return { stored: true, counted: 0, days: [] };
   }
 
@@ -443,13 +605,29 @@ async function commit(
     }
   }
 
+  const diagnosticDays = new Map<string, Map<string, number>>();
+  for (const sample of acceptedDiagnostics) {
+    const hash = diagnosticDays.get(sample.day) ?? new Map<string, number>();
+    for (const [field, value] of sample.fields) {
+      hash.set(field, (hash.get(field) ?? 0) + value);
+    }
+    diagnosticDays.set(sample.day, hash);
+  }
+  for (const [day, hash] of diagnosticDays) {
+    for (const [field, value] of hash) {
+      if (value > 0) commands.push(["HINCRBY", `rb:${day}`, field, value]);
+    }
+  }
+
   const stored = await pipeline(commands);
   if (!stored) return { stored: false, counted: 0, days: [] };
 
   return {
     stored: true,
-    counted: acceptedDownloads.length + acceptedResolves.length,
-    days: Array.from(new Set([...days.keys(), ...resolveDays.keys()])),
+    counted: acceptedDownloads.length + acceptedResolves.length + acceptedDiagnostics.length,
+    days: Array.from(
+      new Set([...days.keys(), ...resolveDays.keys(), ...diagnosticDays.keys()]),
+    ),
   };
 }
 
@@ -490,7 +668,7 @@ export async function POST(request: NextRequest): Promise<Response> {
     return new NextResponse(null, { status: 200, headers: { "x-vercel-verify": probe } });
   }
 
-  const raw = await request.text();
+
 
   if (!DRAIN_SECRET) {
     // Nothing to verify against, so nothing may be counted: an open counter is
@@ -508,6 +686,8 @@ export async function POST(request: NextRequest): Promise<Response> {
     return NextResponse.json({ stored: false, counted: 0, reason: "unsigned" }, { status: 401 });
   }
 
+  const raw = await readBoundedText(request, 4 * 1024 * 1024).catch(() => null);
+  if (raw === null) return new Response(null, { status: 413 });
   const expected = await signatureOf(raw, DRAIN_SECRET);
   if (!sameDigest(expected, header.trim().toLowerCase())) {
     return NextResponse.json({ stored: false, counted: 0, reason: "bad-signature" }, { status: 401 });
@@ -515,12 +695,13 @@ export async function POST(request: NextRequest): Promise<Response> {
 
   const downloads = starts(raw);
   const resolutions = resolves(raw);
-  if (!downloads.length && !resolutions.length) {
+  const diagnosticLines = diagnostics(raw);
+  if (!downloads.length && !resolutions.length && !diagnosticLines.length) {
     // A drain carries every source; the ones we do not count still get a 200.
     return NextResponse.json({ stored: false, counted: 0, days: [] }, { status: 200 });
   }
 
-  const result = await commit(raw, downloads, resolutions);
+  const result = await commit(raw, downloads, resolutions, diagnosticLines);
   if (!result.stored) {
     console.error("[log-drain] counted but not stored — set KV_REST_API_URL / KV_REST_API_TOKEN");
   }

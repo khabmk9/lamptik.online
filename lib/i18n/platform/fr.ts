@@ -54,7 +54,7 @@ export const fr: Record<LocalizedPlatform, LandingCopy> = {
       },
       {
         title: "Collez-le dans le champ ci-dessus",
-        body: "Le serveur ouvre la publication publique, lit les versions vidéo proposées par Instagram et retient le MP4 progressif au débit le plus élevé : image et son dans un seul fichier. Si le Reel n’existe qu’en un conteneur que votre téléphone ne lit pas, il est converti en H.264 standard.",
+        body: "Le serveur ouvre la publication publique, lit les versions vidéo proposées par Instagram et retient le MP4 progressif au débit le plus élevé : image et son dans un seul fichier. Aucun réencodage n’est effectué : seul un MP4 progressif déjà lisible est accepté.",
       },
       {
         title: "Enregistrez le MP4",
@@ -196,7 +196,7 @@ export const fr: Record<LocalizedPlatform, LandingCopy> = {
       "télécharger reel facebook",
       "fb.watch télécharger",
       "enregistrer vidéo facebook",
-      "vidéo facebook privée",
+      "vidéo facebook publique",
     ],
     eyebrow: "Facebook · HD · rien à installer",
     h1Lead: "Téléchargez une vidéo Facebook",
@@ -212,7 +212,7 @@ export const fr: Record<LocalizedPlatform, LandingCopy> = {
       ["Prix", "Gratuit"],
       ["Compte", "Inutile"],
       ["Qualité", "HD ou SD réelle"],
-      ["Taille", "Sans limite"],
+      ["Accès", "Liens publics"],
     ],
     stepsHeading: "Télécharger une vidéo Facebook en trois étapes",
     steps: [
@@ -226,7 +226,7 @@ export const fr: Record<LocalizedPlatform, LandingCopy> = {
       },
       {
         title: "Choisissez HD et enregistrez",
-        body: "Si Facebook propose une variante HD, c’est elle qui est servie ; sinon la meilleure SD disponible, et le panneau indique ce que vous avez reçu. Les longues vidéos Watch sont diffusées sans mise en mémoire tampon côté serveur : un fichier de plus d’1 Go se télécharge comme un clip court.",
+        body: "Si Facebook propose une variante HD, c’est elle qui est servie ; sinon la meilleure SD disponible, et le panneau indique ce que vous avez reçu. Les fichiers volumineux peuvent être transmis directement dans le navigateur ; la qualité réellement disponible est affichée.",
       },
     ],
     faqHeading: "Questions fréquentes",
@@ -259,7 +259,7 @@ export const fr: Record<LocalizedPlatform, LandingCopy> = {
     ],
     cta: {
       heading: "Gardez cette vidéo avant qu’elle disparaisse",
-      body: "Sans compte, sans installation et sans limite de taille.",
+      body: "Sans compte ni installation. Le lien peut expirer pendant le transfert.",
       button: "Ouvrir le téléchargeur",
     },
     otherToolsHeading: "Autres outils par plateforme",

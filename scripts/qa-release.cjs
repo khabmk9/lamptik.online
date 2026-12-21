@@ -29,5 +29,5 @@ if(!process.argv.includes("--built"))run(node,[npm,"run","verify"]);
 for(const test of ["ad-fit","ad-slots","archive-sources","direct-media","mirror-recovery","transfer","providers","resolver-timeouts","cache-concurrency"])
   run(node,["scripts/check-"+test+".cjs"]);
 for(const test of ["test_growth_report","test_daily_report","audit-growth"])run(python[0],[...python.slice(1),"-B","scripts/"+test+".py"]);
-for(const test of ["benchmark-relay","qa-crawl","check-consent","check-analytics-attempts","growth-browser","measure-home"])
+for(const test of ["benchmark-relay","check-resource-limits","check-reliability","qa-crawl","check-consent","check-analytics-attempts","growth-browser","measure-home"])
   run(node,["scripts/"+test+".cjs","candidate-"],env);

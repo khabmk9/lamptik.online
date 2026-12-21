@@ -204,7 +204,7 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       ["Preço", "Grátis"],
       ["Conta", "Não precisa"],
       ["Qualidade", "HD ou SD real"],
-      ["Limite", "Sem tamanho máximo"],
+      ["Acesso", "Links públicos"],
     ],
     stepsHeading: "Como baixar um vídeo do Facebook em três passos",
     steps: [
@@ -218,7 +218,7 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Escolha HD e salve",
-        body: "Se o Facebook oferecer uma versão HD, ela é servida; se não, a melhor SD, e o painel diz qual chegou. Vídeos longos do Watch são transmitidos sem buffer no servidor, então um arquivo de 1 GB baixa como um clipe curto.",
+        body: "Se o Facebook oferecer uma versão HD, ela é servida; se não, a melhor SD, e o painel diz qual chegou. Arquivos grandes podem ser transferidos direto no navegador; a qualidade realmente disponível é mostrada.",
       },
     ],
     faqHeading: "Perguntas frequentes",
@@ -246,7 +246,7 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     ],
     cta: {
       heading: "Guarde o vídeo antes que ele saia do ar",
-      body: "Sem conta, sem instalação e sem limite de tamanho.",
+      body: "Sem conta ou instalação. O link pode expirar durante a transferência.",
       button: "Abrir o baixador",
     },
     otherToolsHeading: "Mais ferramentas por plataforma",

@@ -24,7 +24,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, vídeos de publicaciones e IGTV en calidad real — sin marca de agua y sin iniciar sesión.",
     facebook:
-      "Vídeos largos de Watch (más de 1 GB), subidas de páginas y enlaces fb.watch resueltos al instante.",
+      "Vídeos públicos de Watch, subidas de páginas y enlaces fb.watch; la calidad disponible se muestra antes de guardar.",
     youtube:
       "MP4 en MP4, Shorts y audio MP3 desde cualquier enlace watch o youtu.be — gratis y sin app.",
   },
@@ -34,7 +34,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "ريلز وفيديوهات المنشورات وIGTV بجودة الأصلية — بدون علامة مائية وبدون تسجيل دخول.",
     facebook:
-      "فيديوهات Watch الطويلة (أكثر من 1 غيغابايت) ورفعات الصفحات وروابط fb.watch تُفتح فورًا.",
+      "فيديوهات Watch العامة ورفعات الصفحات وروابط fb.watch؛ تُعرض الجودة المتاحة قبل الحفظ.",
     youtube:
       "MP4 بجودة MP4 وShorts وصوت MP3 من أي رابط watch أو youtu.be — مجانًا وبدون تطبيق.",
   },
@@ -44,7 +44,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, Video-Posts und IGTV in voller MP4-Qualität — ohne Wasserzeichen, ohne Login.",
     facebook:
-      "Lange Watch-Videos (über 1 GB), Seiten-Uploads und fb.watch-Links, die sofort aufgelöst werden.",
+      "Öffentliche Watch-Videos, Seiten-Uploads und fb.watch-Links; die verfügbare Qualität wird vor dem Speichern angezeigt.",
     youtube:
       "MP4 in MP4, Shorts und MP3-Audio aus jedem watch- oder youtu.be-Link — kostenlos, ohne App.",
   },
@@ -54,7 +54,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, vídeos de posts e IGTV na qualidade original — sem marca d'água e sem login.",
     facebook:
-      "Vídeos longos do Watch (1 GB ou mais), uploads de páginas e links fb.watch resolvidos na hora.",
+      "Vídeos públicos do Watch, uploads de páginas e links fb.watch; a qualidade disponível aparece antes de salvar.",
     youtube:
       "MP4 em MP4, Shorts e áudio MP3 de qualquer link watch ou youtu.be — grátis e sem app.",
   },
@@ -64,7 +64,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, video postingan, dan IGTV dengan kualitas asli MP4 — tanpa watermark, tanpa login.",
     facebook:
-      "Video Watch panjang (1 GB lebih), unggahan halaman, dan tautan fb.watch yang langsung dibuka.",
+      "Video Watch publik, unggahan halaman, dan tautan fb.watch; kualitas yang tersedia ditampilkan sebelum menyimpan.",
     youtube:
       "MP4 (640×360), Shorts, dan audio MP3 dari tautan watch atau youtu.be — gratis, tanpa aplikasi.",
   },
@@ -74,7 +74,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, पोस्ट वीडियो और IGTV असली MP4 क्वालिटी में — बिना वॉटरमार्क, बिना लॉगिन।",
     facebook:
-      "लंबे Watch वीडियो (1 GB से ज़्यादा), पेज अपलोड और fb.watch लिंक तुरंत खुलते हैं।",
+      "सार्वजनिक Watch वीडियो, पेज अपलोड और fb.watch लिंक; सेव करने से पहले उपलब्ध क्वालिटी दिखाई जाती है।",
     youtube:
       "किसी भी watch या youtu.be लिंक से MP4, Shorts और MP3 ऑडियो — मुफ़्त, बिना ऐप।",
   },
@@ -84,7 +84,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, video bài đăng và IGTV đúng chất lượng MP4 — không logo, không cần đăng nhập.",
     facebook:
-      "Video Watch dài (trên 1 GB), video từ trang và link fb.watch được mở ngay.",
+      "Video Watch công khai, video từ trang và link fb.watch; chất lượng có sẵn được hiển thị trước khi lưu.",
     youtube:
       "MP4 (640×360), Shorts và âm thanh MP3 từ mọi link watch hay youtu.be — miễn phí, không cần app.",
   },
@@ -94,7 +94,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels วิดีโอโพสต์ และ IGTV คุณภาพเดิม MP4 ไม่มีลายน้ำ ไม่ต้องล็อกอิน",
     facebook:
-      "วิดีโอ Watch ยาว ๆ (เกิน 1 GB) วิดีโอจากเพจ และลิงก์ fb.watch ที่เปิดทันที",
+      "วิดีโอ Watch สาธารณะ วิดีโอจากเพจ และลิงก์ fb.watch คุณภาพที่มีจะแสดงก่อนบันทึก",
     youtube:
       "MP4 (640×360), Shorts และเสียง MP3 จากลิงก์ watch หรือ youtu.be ฟรี ไม่ต้องติดตั้งแอป",
   },
@@ -104,7 +104,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, video ng post, at IGTV sa tunay na MP4 — walang watermark, walang login.",
     facebook:
-      "Mahahabang Watch video (1 GB pataas), upload ng page, at fb.watch link na agad bumubukas.",
+      "Mga pampublikong Watch video, upload ng page, at fb.watch link; ipinapakita ang available na quality bago i-save.",
     youtube:
       "MP4 sa MP4, Shorts, at MP3 audio mula sa anumang watch o youtu.be link — libre, walang app.",
   },
@@ -114,7 +114,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, gönderi videoları ve IGTV gerçek MP4 kalitede — filigransız, giriş yapmadan.",
     facebook:
-      "Uzun Watch videoları (1 GB üzeri), sayfa yüklemeleri ve fb.watch bağlantıları anında açılır.",
+      "Herkese açık Watch videoları, sayfa yüklemeleri ve fb.watch bağlantıları; mevcut kalite kaydetmeden önce gösterilir.",
     youtube:
       "Her watch veya youtu.be bağlantısından MP4, Shorts ve MP3 ses — ücretsiz, uygulamasız.",
   },
@@ -124,7 +124,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "Reels, vidéos de publications et IGTV en vraie qualité MP4 — sans filigrane, sans connexion.",
     facebook:
-      "Vidéos Watch longues (plus de 1 Go), uploads de pages et liens fb.watch ouverts instantanément.",
+      "Vidéos Watch publiques, uploads de pages et liens fb.watch ; la qualité disponible s'affiche avant l'enregistrement.",
     youtube:
       "MP4 en MP4, Shorts et audio MP3 depuis n'importe quel lien watch ou youtu.be — gratuit, sans application.",
   },
@@ -134,7 +134,7 @@ export const PLATFORM_BLURBS: Record<LocaleCode, Record<Platform, string>> = {
     instagram:
       "ریلز، پوسٹ ویڈیوز اور IGTV اصل MP4 کوالٹی میں — بغیر واٹر مارک، بغیر لاگ اِن۔",
     facebook:
-      "Watch کی لمبی ویڈیوز (1 GB سے زیادہ)، پیج اپلوڈز اور fb.watch لنک فوراً کھلتے ہیں۔",
+      "عوامی Watch ویڈیوز، پیج اپلوڈز اور fb.watch لنک؛ دستیاب کوالٹی محفوظ کرنے سے پہلے دکھائی جاتی ہے۔",
     youtube:
       "کسی بھی watch یا youtu.be لنک سے MP4، Shorts اور MP3 آواز — مفت، بغیر ایپ۔",
   },

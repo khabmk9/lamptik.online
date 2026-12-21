@@ -384,7 +384,7 @@ const keepAlive = setInterval(() => {}, 1000);
     "media cache key must include platform and canonical URL",
   );
   assert(
-    mediaSrc.includes(":fresh:${++freshSeq}"),
+    mediaSrc.includes(":fresh"),
     "fresh resolves must use an isolated in-flight key",
   );
   assert(
@@ -393,10 +393,24 @@ const keepAlive = setInterval(() => {}, 1000);
   );
   console.log("source: cache key separates platform, fresh resolves are isolated, cancelled work is not cached");
 
+  const hung = runOnce("hung", () => new Promise(() => {}), {deadlineMs: 50});
+  const second = runOnce("hung", async () => "wrong");
+  const watchdog = setTimeout(() => process.exit(1), 2000);
+  await Promise.all([assert.rejects(hung, isAbort), assert.rejects(second, isAbort)]);
+  assert.equal(await runOnce("hung", async () => "fresh"), "fresh");
+  clearTimeout(watchdog);
+  await assert.rejects(runOnce("falsy", () => Promise.reject(null)), e => e === null);
+  const a1 = new AbortController(), a2 = new AbortController();
+  const oldWriter = mod.exports.cacheWriter("refresh", a1.signal);
+  const newer = mod.exports.cacheWriter("refresh", a2.signal);
+  oldWriter.close();
+  assert(newer.current());
+  newer.close();
+  assert(!oldWriter.current());
   await sleep(50);
   clearInterval(keepAlive);
   assert.equal(unhandled, 0, `unhandled rejections: ${unhandled}`);
-  console.log("cache concurrency: all 13 scenarios passed");
+  console.log("cache concurrency: all 16 scenarios passed");
 })().then(
   () => process.exit(0),
   (error) => {

@@ -1,5 +1,6 @@
 import type { ArchiveCredit } from "@/lib/archive-video";
-import { cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
+import { cacheWriter, cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
+import { withResolveSlot } from "@/lib/concurrency";
 import { AppError } from "@/lib/errors";
 import { extractFacebook, type FacebookSource } from "@/lib/facebook";
 import { extractInstagram, type InstagramSource } from "@/lib/instagram";
@@ -84,7 +85,7 @@ const MEDIA_TTL_MS = 3 * 60 * 1_000;
 const RESOLVE_DEADLINE_MS = 25_000;
 
 /** Counter so each forced refresh gets its own in-flight slot. */
-let freshSeq = 0;
+
 
 /** Map any VideoInfo (real TikTok or synthesized IG/FB) to the unified shape. */
 function mediaFromVideo(video: VideoInfo, canonicalUrl: string): MediaPayload {
@@ -451,22 +452,23 @@ export async function resolveMedia(
   // only when the last subscriber leaves or the bounded deadline expires, so
   // one client's cancellation never aborts work other clients still wait for.
   const build = async (resolveSignal: AbortSignal): Promise<ResolvedMedia> => {
+    const writer = cacheWriter(cacheKey, resolveSignal);
     try {
-      let built: { media: MediaPayload; video: VideoInfo };
-      switch (platform) {
-        case "tiktok":
-          built = await resolveTikTokPlatform(canonical, options.fresh, resolveSignal);
-          break;
-        case "instagram":
-          built = await resolveInstagramPlatform(canonical, resolveSignal);
-          break;
-        case "facebook":
-          built = await resolveFacebookPlatform(canonical, resolveSignal);
-          break;
-        case "youtube":
-          built = await resolveYouTubePlatform(canonical);
-          break;
-      }
+      const built = await withResolveSlot(
+        resolveSignal,
+        async (): Promise<{ media: MediaPayload; video: VideoInfo }> => {
+          switch (platform) {
+            case "tiktok":
+              return resolveTikTokPlatform(canonical, options.fresh, resolveSignal);
+            case "instagram":
+              return resolveInstagramPlatform(canonical, resolveSignal);
+            case "facebook":
+              return resolveFacebookPlatform(canonical, resolveSignal);
+            case "youtube":
+              return resolveYouTubePlatform(canonical);
+          }
+        },
+      );
       const result: ResolvedMedia = { ...built, cached: false };
       // Cancelled work never becomes a cached success.
       if (resolveSignal.aborted) {
@@ -476,7 +478,7 @@ export async function resolveMedia(
           "Please try again in a moment.",
         );
       }
-      cacheSet(cacheKey, result, MEDIA_TTL_MS);
+      if (writer.current()) cacheSet(cacheKey, result, MEDIA_TTL_MS);
       return result;
     } catch (error) {
       if (resolveSignal.aborted) {
@@ -487,12 +489,14 @@ export async function resolveMedia(
         );
       }
       throw error;
+    } finally {
+      writer.close();
     }
   };
 
   // A forced refresh must never join an in-flight *stale* resolve, so it gets
   // its own tracking key while still writing under the canonical cache key.
-  const sharedKey = options.fresh ? `${cacheKey}:fresh:${++freshSeq}` : cacheKey;
+  const sharedKey = options.fresh ? `${cacheKey}:fresh` : cacheKey;
   const resolved = await runOnce(sharedKey, build, {
     signal,
     deadlineMs: platform === "youtube" ? undefined : RESOLVE_DEADLINE_MS,

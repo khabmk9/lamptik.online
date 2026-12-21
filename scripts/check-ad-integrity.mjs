@@ -328,6 +328,11 @@ async function main() {
   if (!session) process.exit(2);
   const { cdp, stop } = session;
   const sessionId = await openPage(cdp);
+  // Layout fixtures must never generate third-party ad impressions.
+  if (["127.0.0.1", "localhost"].includes(new URL(BASE).hostname)) {
+    await cdp.send("Network.enable", {}, sessionId);
+    await cdp.send("Network.setBlockedURLs", { urls: ["https://*", "http://*/ad-frame*"] }, sessionId);
+  }
   if (CONSENT === "granted") {
     await cdp.send(
       "Page.addScriptToEvaluateOnNewDocument",

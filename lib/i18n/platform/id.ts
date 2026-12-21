@@ -193,7 +193,7 @@ export const id: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       ["Harga", "Gratis"],
       ["Akun", "Tidak perlu"],
       ["Kualitas", "HD atau SD nyata"],
-      ["Batas", "Tanpa batas ukuran"],
+      ["Akses", "Tautan publik"],
     ],
     stepsHeading: "Cara mengunduh video Facebook dalam tiga langkah",
     steps: [
@@ -207,7 +207,7 @@ export const id: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Pilih HD lalu simpan",
-        body: "Kalau Facebook menyediakan versi HD, itu yang dikirim; kalau tidak, SD terbaik, dan panel hasil menyebutkan mana yang diterima. Video Watch yang panjang dialirkan tanpa buffer di server, jadi berkas 1 GB pun terunduh seperti klip pendek.",
+        body: "Kalau Facebook menyediakan versi HD, itu yang dikirim; kalau tidak, SD terbaik, dan panel hasil menyebutkan mana yang diterima. Berkas besar dapat dialihkan langsung ke browser; kualitas yang benar-benar tersedia ditampilkan.",
       },
     ],
     faqHeading: "Pertanyaan umum",
@@ -235,7 +235,7 @@ export const id: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     ],
     cta: {
       heading: "Simpan videonya sebelum hilang",
-      body: "Tanpa akun, tanpa instal, dan tanpa batas ukuran.",
+      body: "Tanpa akun atau instalasi. Tautan dapat kedaluwarsa.",
       button: "Buka pengunduh",
     },
     otherToolsHeading: "Alat lain per platform",

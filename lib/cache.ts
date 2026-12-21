@@ -115,7 +115,13 @@ export function runOnce<T>(
     };
 
     if (typeof options.deadlineMs === "number" && options.deadlineMs > 0) {
-      job.timer = setTimeout(() => controller.abort(), options.deadlineMs);
+      job.timer = setTimeout(() => {
+        // An upstream can ignore AbortSignal. Release subscribers and the
+        // in-flight key even if its promise never settles.
+        finish();
+        controller.abort();
+        for (const sub of [...subscribers]) sub.reject(abortError());
+      }, options.deadlineMs);
       (job.timer as unknown as { unref?: () => void }).unref?.();
     }
 
@@ -162,7 +168,7 @@ export function runOnce<T>(
     let detached = false;
     const sub: SharedSubscriber = {
       resolve: (value) => finishSub(undefined, value),
-      reject: (error) => finishSub(error, undefined),
+      reject: (error) => finishSub(error, undefined, false, true),
       detach: () => finishSub(undefined, undefined, true),
     };
 
@@ -170,13 +176,13 @@ export function runOnce<T>(
       if (clientSignal && onAbort) clientSignal.removeEventListener("abort", onAbort);
     }
 
-    function finishSub(error?: unknown, value?: unknown, silent = false) {
+    function finishSub(error?: unknown, value?: unknown, silent = false, failed = false) {
       if (detached) return;
       detached = true;
       job.subscribers.delete(sub);
       removeAbortListener();
       if (silent) return;
-      if (error) reject(error);
+      if (failed) reject(error);
       else resolve(value as T);
     }
 
@@ -201,6 +207,20 @@ export function runOnce<T>(
     }
 
     job.subscribers.add(sub);
-    if (clientSignal) clientSignal.addEventListener("abort", onAbort, { once: true });
+    if (clientSignal?.aborted) onAbort();
+    else if (clientSignal) clientSignal.addEventListener("abort", onAbort, { once: true });
   });
+}
+
+// A late, older lookup must not overwrite a refreshed signed link.
+const writers = new Map<string, symbol>();
+export function cacheWriter(key: string, signal: AbortSignal) {
+  const id = Symbol();
+  writers.set(key, id);
+  const close = () => {
+    if (writers.get(key) === id) writers.delete(key);
+    signal.removeEventListener("abort", close);
+  };
+  signal.addEventListener("abort", close, { once: true });
+  return { current: () => !signal.aborted && writers.get(key) === id, close };
 }

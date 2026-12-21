@@ -202,6 +202,7 @@ function assertCleanParams(events) {
 
     // ---- 2. Consent denied: nothing reaches dataLayer ---------------------
     const denied = await browser.newContext({ serviceWorkers: "block", ignoreHTTPSErrors: true });
+    const deniedBodies = [];
     await denied.route("**/*", (route) => {
       const url = new URL(route.request().url());
       if (url.origin !== origin) return route.abort();
@@ -209,6 +210,7 @@ function assertCleanParams(events) {
         return route.fulfill({ contentType: "text/html", body: "<html></html>" });
       }
       if (url.pathname === "/api/fetch") {
+        deniedBodies.push(route.request().postDataJSON());
         return route.fulfill({ status: 400, json: { ok: false, error: { code: "INVALID_URL", message: "Paste a video link first." } } });
       }
       if (url.pathname.startsWith("/api/")) return route.abort();
@@ -223,6 +225,8 @@ function assertCleanParams(events) {
     await deniedField.press("Enter");
     await sleep(1200);
     assert.equal((await collectEvents(deniedPage)).length, 0, "events fired without consent");
+    assert.equal(deniedBodies.length, 1);
+    assert.equal(deniedBodies[0].attempt, undefined);
     await denied.close();
 
     console.log(

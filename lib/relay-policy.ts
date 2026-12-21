@@ -61,7 +61,7 @@ export async function mediaRequest(url: URL, headers: Record<string,string>, sig
         const bodyless = [204,205,304].includes(status);
         if (bodyless) res.resume();
         const selected = new Headers();
-        for (const name of ["location","content-type","content-length","content-encoding","content-disposition","content-range","accept-ranges"]) {
+        for (const name of ["etag","location","content-type","content-length","content-encoding","content-disposition","content-range","accept-ranges"]) {
           const value = res.headers[name];
           if (typeof value === "string") selected.set(name,value);
         }

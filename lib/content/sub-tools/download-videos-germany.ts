@@ -106,7 +106,7 @@ export const entry: SubTool = {
     "music.youtube.com recognised without rewriting",
     "TikTok, Reels and Facebook from one page",
     "No app, account or install",
-    "Free and unlimited",
+    "Free to use",
   ],
   related: [
     "download-videos-united-states",

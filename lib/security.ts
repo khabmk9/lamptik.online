@@ -85,15 +85,37 @@ export async function readBoundedJson<T = unknown>(
       throw new AppError("BAD_REQUEST", "The request body is too large.");
     }
   }
-  const raw = await request.text().catch(() => {
-    throw new AppError("BAD_REQUEST", "The request body must be valid JSON.");
-  });
-  if (raw.length > maxBytes) {
-    throw new AppError("BAD_REQUEST", "The request body is too large.");
-  }
+  const raw = await readBoundedText(request, maxBytes);
   try {
     return JSON.parse(raw) as T;
   } catch {
     throw new AppError("BAD_REQUEST", "The request body must be valid JSON.");
+  }
+}
+
+
+/** Enforce a byte limit even for chunked input and multibyte characters. */
+export async function readBoundedText(request: Request, maxBytes: number): Promise<string> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  let size = 0;
+  let text = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) return text + decoder.decode();
+      size += value.byteLength;
+      if (size > maxBytes) {
+        void reader.cancel().catch(() => undefined);
+        throw new AppError("BAD_REQUEST", "The request body is too large.");
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+  } catch (error) {
+    if (error instanceof AppError) throw error;
+    throw new AppError("BAD_REQUEST", "Invalid request body.");
+  } finally {
+    reader.releaseLock();
   }
 }

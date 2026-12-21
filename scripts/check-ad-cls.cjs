@@ -32,6 +32,7 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
       localStorage.setItem("lamptik-ad-choice-v2", choice);
     }
     window.__cls = 0;
+    window.__supported = PerformanceObserver.supportedEntryTypes.includes("layout-shift");
     try {
       new PerformanceObserver((list) => {
         for (const e of list.getEntries()) if (!e.hadRecentInput) window.__cls += e.value;
@@ -57,18 +58,19 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
     strip.id = "qa-simulated-social-bar";
     strip.style.cssText = `position:fixed;top:10px;left:10px;width:${w}px;height:150px;z-index:2147483646;background:#123;pointer-events:auto`;
     document.documentElement.appendChild(strip);
-  }, [mobile ? 351 : 527]).catch(() => {});
+  }, [Math.min(width-20, mobile ? 351 : 527)]);
   if (result) {
     await p.waitForSelector("#video-url", { timeout: 15000 });
     await p.locator("#video-url").fill("https://www.tiktok.com/@sample/video/7123456789012345678");
     await p.locator("#video-url").press("Enter");
-    await p.locator('[data-ad-guard="result"]').waitFor({ timeout: 10000 }).catch(() => {});
-    void injectStrip();
+    await p.locator('[data-ad-guard="result"]').waitFor({ timeout: 15000 });
+    await injectStrip();
   } else if (typeof stripDelay === "number") {
     setTimeout(() => { void injectStrip(); }, stripDelay);
   }
   await p.waitForTimeout(waitMs);
   const out = await p.evaluate(() => ({
+    supported: window.__supported,
     cls: Number(window.__cls.toFixed(4)),
     headerPad: getComputedStyle(document.documentElement).getPropertyValue("--lamptik-header-pad").trim(),
     stripFound: Boolean(document.getElementById("qa-simulated-social-bar")),
@@ -86,6 +88,8 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
   try {
     const common = { width: 1366, height: 900, mobile: false };
     const cases = [
+      ...[[360,800],[375,812],[412,915],[768,1024],[1366,768],[1440,900],[1920,1080]].map(([width,height]) =>
+        ({width,height,mobile:width<768,name:"strip-"+width,adChoice:"granted",stripDelay:500,waitMs:3000,expectPad:168})),
       { ...common, name: "desktop-fresh", adChoice: "none", waitMs: 2500, expectPad: 12 },
       { ...common, name: "desktop-returning-0ms", adChoice: "granted", stripDelay: 0, waitMs: 2500, expectPad: 168 },
       { ...common, name: "desktop-500ms", adChoice: "granted", stripDelay: 500, waitMs: 3000, expectPad: 168 },
@@ -93,7 +97,7 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
       { ...common, name: "desktop-denied", adChoice: "denied", waitMs: 2500, expectPad: 12 },
       { ...common, name: "desktop-result", adChoice: "granted", mockFetch: true, result: true, waitMs: 3000, expectPad: 168 },
       { ...common, name: "desktop-missing-30s", adChoice: "granted", waitMs: 30000, expectPad: 168 },
-      { ...common, name: "desktop-21000ms", adChoice: "granted", stripDelay: 21000, waitMs: 23500, expectPad: 168 },
+      { ...common, name: "desktop-30500ms", adChoice: "granted", stripDelay: 30500, waitMs: 32500, expectPad: 168 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-fresh", adChoice: "none", waitMs: 2500, expectPad: 12 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-returning-0ms", adChoice: "granted", stripDelay: 0, waitMs: 2500, expectPad: 168 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-500ms", adChoice: "granted", stripDelay: 500, waitMs: 3000, expectPad: 168 },
@@ -106,6 +110,8 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
         new Promise((_, rej) => setTimeout(() => rej(new Error("scenario-timeout:" + c.name)), Math.max(c.waitMs + 15000, 25000))),
       ]);
       console.log(JSON.stringify({ name: r.name, cls: r.cls, headerPad: r.headerPad, stripFound: r.stripFound, errors: r.errors }));
+      assert(r.supported);
+      assert.equal(r.stripFound, Boolean(c.result || typeof c.stripDelay === "number"));
       assert(r.cls <= 0.05, `${r.name}: CLS ${r.cls} > 0.05`);
       assert.equal(r.errors.length, 0, `${r.name}: page errors ${JSON.stringify(r.errors)}`);
       assert.equal(Math.round(r.headerPadPx), c.expectPad, `${r.name}: header padding ${r.headerPadPx}px expected ${c.expectPad}px`);

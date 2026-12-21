@@ -24,6 +24,7 @@ async function serve(req,res){
   const [path,mode]=req.url.slice(1).split("/");
   if(mode==="redirect")return res.writeHead(302,{Location:"https://outside.example/video"}).end();
   if(mode==="timeout")return;
+  if(mode==="tagged")res.setHeader("ETag",'"origin-v1"');
   const size=Number(path);
   let from=0,to=size-1;
   const match=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
@@ -50,7 +51,7 @@ async function serve(req,res){
 }
 async function measure(label,url,range,deadline=30000){
   const cpu=process.cpuUsage(),begin=performance.now(),base=process.memoryUsage.rss();
-  let peak=base,first=null,received=0,status=0,cr=null,length=null,type=null;
+  let peak=base,first=null,received=0,status=0,cr=null,length=null,mediaBytes=null,framing=null,type=null;
   const timer=setInterval(()=>peak=Math.max(peak,process.memoryUsage.rss()),10);
   const hash=crypto.createHash("sha256");
   let error=null;
@@ -64,7 +65,7 @@ async function measure(label,url,range,deadline=30000){
         (next.hostname==="archive.org"||next.hostname.endsWith(".archive.org")));
       await r.body?.cancel(); r=await fetch(next,opts);
     }
-    status=r.status;cr=r.headers.get("content-range");length=r.headers.get("content-length");type=r.headers.get("content-type");
+    mediaBytes=r.headers.get("x-media-bytes");framing=r.headers.get("transfer-encoding");status=r.status;cr=r.headers.get("content-range");length=r.headers.get("content-length");type=r.headers.get("content-type");
     if(r.body)for await(const chunk of r.body){
       if(first===null)first=Math.round(performance.now()-begin);
       hash.update(chunk);received+=chunk.length;
@@ -74,8 +75,21 @@ async function measure(label,url,range,deadline=30000){
   clearInterval(timer);
   const ms=Math.round(performance.now()-begin);
   const used=process.cpuUsage(cpu);
-  const result={cpuMs:(used.user+used.system)/1000,label,status,type,length,cr,received,first,ms,MBps:+(received/1000/Math.max(ms,1)).toFixed(2),peakMiB:Math.round(peak/1048576),deltaMiB:Math.round((peak-base)/1048576),sha:hash.digest("hex"),error};
+  const result={cpuMs:(used.user+used.system)/1000,label,status,type,length,mediaBytes,framing,cr,received,first,ms,MBps:+(received/1000/Math.max(ms,1)).toFixed(2),peakMiB:Math.round(peak/1048576),deltaMiB:Math.round((peak-base)/1048576),sha:hash.digest("hex"),error};
   console.log("BENCH",JSON.stringify(result));return result;
+}
+function assertSize(row,size){
+  assert.equal(row.received,size);
+  assert.equal(row.type,"video/mp4");
+  if(row.label.startsWith("origin")){
+    assert.equal(row.length,String(size));
+  }else{
+    // Patched Next strips framing headers. Verify the exact wire mode,
+    // declared application size AND delivered bytes for every fixture.
+    assert.equal(row.mediaBytes,String(size));
+    if(row.length===null)assert.equal(row.framing,"chunked");
+    else assert.equal(row.length,String(size));
+  }
 }
 async function run(){
   const https=require("node:https"),original=https.request;
@@ -109,14 +123,28 @@ async function run(){
       const size=mb*1000000,digest=expected(size);
       for(const [label,url] of [["origin",local+"/"+size],["relay",target(size)]]){
         const row=await measure(label+mb,url);
-        assert.equal(row.status,200);assert.equal(row.length,String(size));assert.equal(row.received,size);assert.equal(row.sha,digest);
+        assert.equal(row.status,200);assertSize(row,size);assert.equal(row.received,size);assert.equal(row.sha,digest);
       }
     }
     const unknown=await measure("unknown",target("1000000/unknown"));
-    assert.equal(unknown.sha,expected(1000000));assert.equal(unknown.length,null);
+    assert.equal(unknown.sha,expected(1000000));assert.equal(unknown.length,null);assert.equal(unknown.mediaBytes,null);
     for(const [range,start,size] of [["bytes=13-4108",13,4096],["bytes=-17",999983,17],["bytes=999995-",999995,5]]){
       const row=await measure("range",target(1000000),range);
-      assert.equal(row.status,206);assert.equal(row.length,String(size));assert.equal(row.cr,"bytes "+start+"-"+(start+size-1)+"/1000000");assert.equal(row.sha,expected(size,start));
+      assert.equal(row.status,206);assertSize(row,size);assert.equal(row.cr,"bytes "+start+"-"+(start+size-1)+"/1000000");assert.equal(row.sha,expected(size,start));
+    }
+    const tagged=target("1000000/tagged");
+    const first=await fetch(tagged,{headers:{Range:"bytes=0-99"}});
+    const tag=first.headers.get("etag");
+    assert.match(tag,/^"[a-f0-9]{64}"$/);
+    assert.equal(first.status,206);
+    const digest=crypto.createHash("sha256").update(Buffer.from(await first.arrayBuffer()));
+    const resume=await fetch(tagged,{headers:{Range:"bytes=100-","If-Range":tag}});
+    assert.equal(resume.status,206);
+    assert.equal(digest.update(Buffer.from(await resume.arrayBuffer())).digest("hex"),expected(1000000));
+    for(const [url,condition] of [[tagged,'"stale"'],[target(1000000),tag],[target("2000000/tagged"),tag]]){
+      const rejected=await fetch(url,{headers:{Range:"bytes=100-","If-Range":condition}});
+      assert.equal(rejected.status,412);
+      assert.equal((await rejected.arrayBuffer()).byteLength,0);
     }
     const before=hits,invalid=await measure("outside",target(1000000),"bytes=1000000-");
     const attempts=hits-before;

@@ -1,4 +1,4 @@
-import { cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
+import { cacheWriter, cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
 import { AppError } from "@/lib/errors";
 import { runWaterfall } from "@/lib/load-balancer";
 import { withDownloadLinks } from "@/lib/tiktok/links";
@@ -67,14 +67,20 @@ export async function resolveVideo(
     if (cached) return { video: cached, cached: true };
   }
 
-  const build = async (): Promise<VideoInfo> => {
-    const video = await extractVideo(resolved, options.signal);
-    cacheSet(cacheKey, video, CACHE_TTL_MS);
-    return video;
+  const build = async (signal: AbortSignal): Promise<VideoInfo> => {
+    const writer = cacheWriter(cacheKey, signal);
+    try {
+      const video = await extractVideo(resolved, signal);
+      if (writer.current()) cacheSet(cacheKey, video, CACHE_TTL_MS);
+      return video;
+    } finally {
+      writer.close();
+    }
   };
 
-  // Never join an in-flight stale resolve during a forced refresh.
-  const video = options.fresh ? await build() : await runOnce(cacheKey, build);
+  const video = await runOnce(options.fresh ? cacheKey + ":fresh" : cacheKey, build, {
+    signal: options.signal, deadlineMs: 25_000,
+  });
 
   return { video, cached: false };
 }

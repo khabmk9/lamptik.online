@@ -5,6 +5,14 @@ import { NextResponse, type NextRequest } from "next/server";
 import { AppError, errorResponse, toAppError } from "@/lib/errors";
 import { resolveMedia } from "@/lib/media";
 import { rateLimit } from "@/lib/rate-limit";
+import {
+  browserCategory,
+  errorCategory,
+  linkCategory,
+  retryCount,
+  sanitizeAttemptId,
+  type LinkCategory,
+} from "@/lib/reliability";
 import { getClientIp } from "@/lib/request";
 import { MAX_FETCH_BODY_BYTES, readBoundedJson } from "@/lib/security";
 
@@ -67,13 +75,20 @@ export async function POST(request: NextRequest) {
     body && typeof body === "object" && "attempt" in body
       ? (body as { attempt?: unknown }).attempt
       : undefined;
-  const attempt =
-    typeof rawAttempt === "string" && /^[A-Za-z0-9-]{8,64}$/.test(rawAttempt)
-      ? rawAttempt
-      : "";
+  const attempt = sanitizeAttemptId(rawAttempt);
+  const rawRetry =
+    body && typeof body === "object" && "retry" in body
+      ? (body as { retry?: unknown }).retry
+      : undefined;
+  const retry = retryCount(rawRetry);
+  const browser = browserCategory(request.headers.get("user-agent"));
+  const link: LinkCategory = typeof url === "string" ? linkCategory(url) : "invalid";
+  let stage = "validate";
 
   // One outcome line per resolve, never per upstream hop. The prefix is
-  // distinct from `[resolve]` (the yt-dlp counter lines) on purpose.
+  // distinct from `[resolve]` (the yt-dlp counter lines) on purpose. Only
+  // safe categories and bounded numbers are logged: no URL, video id, IP or
+  // full user agent.
   const startedAt = Date.now();
   let platform: PlatformType | null = null;
   const noteOutcome = (outcome: "ok" | "fail", code?: string) => {
@@ -83,8 +98,12 @@ export async function POST(request: NextRequest) {
           platform: platform ?? "unknown",
           attempt,
           outcome,
+          stage,
+          linkCategory: link,
+          browser,
+          retry,
           durationMs: Date.now() - startedAt,
-          ...(code ? { code } : {}),
+          ...(code ? { code, errorCategory: errorCategory(code) } : {}),
         })}`,
       );
     } catch {
@@ -119,6 +138,7 @@ export async function POST(request: NextRequest) {
     // assertInputUrl (inside resolveMedia) enforces HTTPS, private-IP
     // blocking, and the platform host allowlist before any fetch happens.
     // request.signal aborts upstream work if the client disconnects.
+    stage = "resolve";
     const { media, video, cached } = await resolveMedia(url, request.signal, { fresh: force });
     platform = media.platform;
     noteOutcome("ok");

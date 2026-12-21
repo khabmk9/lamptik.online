@@ -106,7 +106,7 @@ export const entry: SubTool = {
     "No login, cookie or session used",
     "Stories and highlights handled on their own pages",
     "Works in Safari, Chrome and Firefox",
-    "Free and unlimited",
+    "Free to use",
   ],
   related: [
     "download-videos-united-states",

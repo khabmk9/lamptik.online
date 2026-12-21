@@ -77,7 +77,7 @@ export const entry: SubTool = {
     "No re-encode: one pass from source to your device",
     "Works with watch links, Shorts and youtu.be shares",
     "Music, podcasts and long uploads supported",
-    "Free, unlimited, no account required",
+    "Free, no account required",
   ],
   related: ["youtube-shorts-to-mp3", "youtube-music-to-mp3", "youtube-video-download-iphone"],
 };

@@ -290,7 +290,7 @@ function UrlPrefixTip() {
         <code className="rounded bg-[var(--bg-sunken)] px-1 py-0.5 font-mono text-xs text-[var(--text)]">
           lamptik.online/
         </code>{" "}
-        in front of any TikTok, Reels, Shorts or X link and it starts downloading.
+        before a supported public TikTok link to check available formats.
       </span>
       <button
         type="button"
@@ -942,7 +942,14 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             headers: { "Content-Type": "application/json" },
             // `force` bypasses the server's 3-minute resolve cache — the
             // download-retry path (an expired signed CDN URL must re-sign).
-            body: JSON.stringify({ url, force: options.force === true, attempt: attemptKey }),
+            // `retry` lets server diagnostics separate first tries from the
+            // single silent retry without logging any link or identifier.
+            body: JSON.stringify({
+              url,
+              force: options.force === true,
+              attempt: readConsent() === "granted" ? attemptKey : undefined,
+              retry: attempt - 1,
+            }),
             signal: controller.signal,
           });
           const body = (await response.json().catch(() => null)) as ApiResponse | null;
@@ -1062,9 +1069,9 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           : "Check your connection, then retry.",
       });
     } finally {
+      window.clearTimeout(timeout);
       if (abortRef.current === controller) {
         stopTicker();
-        if (timeout !== null) window.clearTimeout(timeout);
         abortRef.current = null;
       }
     }

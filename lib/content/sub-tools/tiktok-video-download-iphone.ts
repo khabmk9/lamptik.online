@@ -107,7 +107,7 @@ export const entry: SubTool = {
     "Accepts full and vt.tiktok.com short links",
     "Saves through Safari with no app or Shortcut",
     "Works when TikTok has hidden the Save button",
-    "Free, unlimited, no account",
+    "Free, no account",
   ],
   related: ["tiktok-mp3-downloader", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   guides: [

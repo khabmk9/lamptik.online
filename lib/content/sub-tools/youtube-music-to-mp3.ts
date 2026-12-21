@@ -96,7 +96,7 @@ export const entry: SubTool = {
     "MP3 as a real encode for players without AAC support",
     "Keeps the published audio rate, no fake 320 kbps",
     "No app, account or extension required",
-    "Free and unlimited",
+    "Free to use",
   ],
   related: ["youtube-to-mp3", "youtube-to-mp4-1080p", "youtube-shorts-to-mp3"],
   guides: [

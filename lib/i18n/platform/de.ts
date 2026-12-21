@@ -194,7 +194,7 @@ export const de: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       ["Preis", "Kostenlos"],
       ["Konto", "Nicht nötig"],
       ["Qualität", "HD oder echte SD"],
-      ["Limit", "Keine Größenbegrenzung"],
+      ["Zugriff", "Öffentliche Links"],
     ],
     stepsHeading: "Facebook-Video in drei Schritten speichern",
     steps: [
@@ -208,7 +208,7 @@ export const de: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "HD wählen und speichern",
-        body: "Gibt es eine HD-Variante, wird sie geliefert; sonst die beste SD, und das Ergebnispanel sagt, welche kam. Lange Watch-Videos werden gestreamt, deshalb lädt auch eine Datei über 1 GB wie ein kurzer Clip.",
+        body: "Gibt es eine HD-Variante, wird sie geliefert; sonst die beste SD, und das Ergebnispanel sagt, welche kam. Große Dateien können direkt im Browser übertragen werden; die tatsächlich verfügbare Qualität wird angezeigt.",
       },
     ],
     faqHeading: "Häufige Fragen",
@@ -236,7 +236,7 @@ export const de: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     ],
     cta: {
       heading: "Das Video sichern, bevor es verschwindet",
-      body: "Ohne Konto, ohne Installation und ohne Größenlimit.",
+      body: "Ohne Konto oder Installation. Große Dateien können länger dauern.",
       button: "Zum Downloader",
     },
     otherToolsHeading: "Weitere Werkzeuge nach Plattform",

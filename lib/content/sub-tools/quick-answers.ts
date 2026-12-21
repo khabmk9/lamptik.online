@@ -127,7 +127,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   "instagram-reels-to-mp4": {
     query: "Is there a way to convert an Instagram Reel to MP4?",
     answer:
-      "There is nothing to convert: Instagram's player already streams Reels as a progressive MP4 — H.264 video with AAC audio in one file. Saving that stream gives you the MP4 at its published 1080×1920 size without an extra encode.",
+      "There is nothing to convert: Instagram's player already streams Reels as a progressive MP4 — H.264 video with AAC audio in one file. Saving that stream gives you the MP4 at the rendition Instagram published (measured 720p-class on 2026-11-13, not the 1080×1920 canvas), without an extra encode.",
     comparison: [
       {
         label: "The file",

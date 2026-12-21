@@ -108,7 +108,7 @@ export const entry: SubTool = {
     "MP3 extraction for the same link",
     "vt.tiktok.com and fb.watch short links resolved",
     "No app, account or SMS verification",
-    "Free and unlimited",
+    "Free to use",
   ],
   related: [
     "download-videos-united-kingdom",

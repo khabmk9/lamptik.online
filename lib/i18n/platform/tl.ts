@@ -194,7 +194,7 @@ export const tl: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       ["Presyo", "Libre"],
       ["Account", "Hindi kailangan"],
       ["Quality", "HD o tunay na SD"],
-      ["Limitasyon", "Walang size limit"],
+      ["Access", "Pampublikong link"],
     ],
     stepsHeading: "Paano i-download ang Facebook video sa tatlong hakbang",
     steps: [
@@ -208,7 +208,7 @@ export const tl: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Piliin ang HD at i-save",
-        body: "Kung may HD na bersyon ang Facebook, iyon ang ipinapadala; kung wala, ang pinakamagandang SD, at sinasabi ng result panel kung alin ang nakuha. Ang mahahabang Watch video ay streaming nang walang buffer sa server, kaya ang 1 GB na file ay parang maikling clip lang.",
+        body: "Kung may HD na bersyon ang Facebook, iyon ang ipinapadala; kung wala, ang pinakamagandang SD, at sinasabi ng result panel kung alin ang nakuha. Ang malalaking file ay maaaring dumiretso sa browser; ipinapakita ang quality na talagang available.",
       },
     ],
     faqHeading: "Madalas itanong",
@@ -236,7 +236,7 @@ export const tl: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     ],
     cta: {
       heading: "I-save ang video bago ito mawala",
-      body: "Walang account, walang install at walang size limit.",
+      body: "Walang account o install. Maaaring mag-expire ang link.",
       button: "Buksan ang downloader",
     },
     otherToolsHeading: "Mga tool para sa ibang platform",

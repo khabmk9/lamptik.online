@@ -78,7 +78,7 @@ export const entry: SubTool = {
     "Original reel audio preserved",
     "No Facebook login required",
     "Works on phone, tablet and desktop browsers",
-    "Free and unlimited downloads",
+    "Free for supported public videos",
   ],
   related: [
     "instagram-reels-to-mp4",
