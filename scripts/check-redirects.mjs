@@ -2,7 +2,7 @@
 /**
  * Every permanent redirect still lands on a page that answers 200.
  *
- * `next.config.ts` holds six redirects that exist only to keep old, linked
+ * `next.config.ts` holds legacy redirects that exist only to keep old, linked
  * URLs alive (see `docs/legacy-redirects.md`). The failure this catches is the
  * quiet one: a destination page gets renamed — a guide slug changes, a tool
  * page moves — and the redirect keeps answering 308, but to nothing.

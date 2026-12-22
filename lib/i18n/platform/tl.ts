@@ -208,7 +208,7 @@ export const tl: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Piliin ang HD at i-save",
-        body: "Kung may HD na bersyon ang Facebook, iyon ang ipinapadala; kung wala, ang pinakamagandang SD, at sinasabi ng result panel kung alin ang nakuha. Ang mahahabang Watch video ay streaming nang walang buffer sa server, kaya ang 1 GB na file ay parang maikling clip lang.",
+        body: "Kung may HD na bersyon ang Facebook, iyon ang ipinapadala; kung wala, ang pinakamagandang SD, at sinasabi ng result panel kung alin ang nakuha. Ang malalaking file ay maaaring dumiretso sa browser; ipinapakita ang quality na talagang available.",
       },
     ],
     faqHeading: "Madalas itanong",

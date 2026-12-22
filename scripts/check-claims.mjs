@@ -114,6 +114,16 @@ const CAPABILITIES = {
     label: "Private Facebook videos and closed-group reels (need a session)",
     evidence: [{ file: "lib/facebook.ts", contains: ["FACEBOOK_HOST_SUFFIXES"] }],
   },
+  "facebook.size": {
+    supported: false,
+    label: "Guaranteed 1 GB+ Facebook transfers (no measured size guarantee)",
+    evidence: [{ file: "app/api/download/route.ts", contains: ["DIRECT_HANDOFF_BYTES"] }],
+  },
+  "instagram.transcode": {
+    supported: false,
+    label: "Instagram transcoding or conversion to H.264",
+    evidence: [{ file: "lib/instagram.ts", contains: ["progressive"] }],
+  },
   "youtube.video": {
     supported: true,
     label: "YouTube watch, shorts and live links",
@@ -188,6 +198,19 @@ const CLAIM_RULES = [
       /\b(?:save|download|get|grab)\b[^.!?\n]{0,30}\bprivate (?:videos?|reels?|posts?|groups?)\b/i,
     ],
     platforms: ["facebook"],
+  },
+  {
+    capability: "facebook.size",
+    patterns: [/\b1\s?(?:GB|Go)\b/i, /1\s?غيغابايت/i],
+    platforms: ["facebook"],
+  },
+  {
+    capability: "instagram.transcode",
+    patterns: [
+      /(?:se convierte a?|converti en|convertido a|تُحوَّل إلى|remuxed to|converted to|transcoded to)\s*H\.264/i,
+      /(?:convert(?:ed|s|ing)?|re-?encod\w*|transcod\w*|remux\w*|conviert\w*)[^.!?\n]{0,30}\b(?:to|into|en|a|à|in|zu|إلى|میں)\b[^.!?\n]{0,10}H\.264(?![^.!?\n]*ffmpeg)/i,
+    ],
+    platforms: ["instagram"],
   },
   {
     capability: "youtube.subtitles",

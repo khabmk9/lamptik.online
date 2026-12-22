@@ -4,6 +4,7 @@ import { Glyph } from "@/components/glyph";
 
 import { PlatformIcon } from "@/components/platform-icons";
 import { LANGUAGE_LABELS } from "@/lib/i18n/language-labels";
+import { SITE_COUNTS } from "@/lib/site-registry";
 import {
   LOCALIZED_PLATFORM_SLUGS,
   PLATFORM_LANDINGS,
@@ -59,7 +60,7 @@ export function PlatformLanguages({ platform }: { platform: LocalizedPlatform })
       <div className="shell">
         <p className="eyebrow">
           <Globe className="size-3.5" aria-hidden="true" />
-          {PLATFORM_LOCALES.length + 1} languages
+          {SITE_COUNTS.localizedPlatformLocales + 1} languages
         </p>
         <h2 className="balance mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-headline">
           This downloader, in your language.
@@ -98,8 +99,9 @@ export function PlatformLanguages({ platform }: { platform: LocalizedPlatform })
         </ul>
 
         <p className="mt-4 text-xs text-[var(--text-3)]">
-          Every page in this list declares the other nine as translations of the same topic, so
-          search engines serve the right one for each country instead of picking for themselves.
+          Every page in this list declares the other {SITE_COUNTS.localizedPlatformLocales - 1}{" "}
+          locales as translations of the same topic, so search engines serve the right one for each
+          country instead of picking for themselves.
         </p>
       </div>
     </section>
@@ -150,7 +152,7 @@ function HubLanguageCard({ code }: { code: PlatformLocale }) {
 }
 
 /**
- * The same 27 pages, indexed by language, for the /tools hub.
+ * The same localized platform pages, indexed by language, for the /tools hub.
  *
  * The hub is where a crawler (and a lost visitor) lands when they know the task
  * but not the page; a language-first grid answers "do you have this in Hindi?"
@@ -165,7 +167,8 @@ export function HubLanguages() {
           In your language
         </p>
         <h2 className="balance mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-headline">
-          {PLATFORM_LOCALES.length * NETWORKS.length} pages, nine languages.
+          {SITE_COUNTS.localizedPlatformPages} pages, {SITE_COUNTS.localizedPlatformLocales}{" "}
+          languages.
         </h2>
         <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
           Instagram Reels, YouTube and Facebook each have a page in every language below. The
@@ -179,8 +182,9 @@ export function HubLanguages() {
         </div>
 
         <p className="mt-6 text-xs text-[var(--text-3)]">
-          TikTok is the exception: its nine localized versions are the locale roots (`/es`, `/de`,
-          `/hi` …), already linked in the footer and from every page&rsquo;s language switcher.
+          TikTok is the exception: its {SITE_COUNTS.languageRoots} localized versions are the
+          locale roots (`/es`, `/de`, `/hi` …), already linked in the footer and from every
+          page&rsquo;s language switcher.
         </p>
       </div>
     </section>

@@ -80,11 +80,11 @@ const BENTO: Record<Exclude<Platform, "youtube">, BentoContent> = {
   facebook: {
     heading: "Built for long Facebook video",
     subheading:
-      "Watch pages, Reels, and shared links — including hour-long uploads that other downloaders choke on.",
+      "Watch pages, Reels, and shared links — public videos resolve and the panel shows the rendition you received.",
     cards: [
       {
-        title: "Long Facebook HD videos (1GB+)",
-        body: "Full-length Watch videos and page uploads download at native HD quality, however long they run.",
+        title: "Long Facebook videos",
+        body: "Public Watch videos and page uploads keep the quality Facebook published. Large files hand off to your browser after a media probe.",
         icon: <GlyphLongVideo className="size-5" />,
       },
       {
@@ -100,7 +100,7 @@ const BENTO: Record<Exclude<Platform, "youtube">, BentoContent> = {
     ],
     footer: [
       ["Format", "MP4"],
-      ["Long videos", "1GB+"],
+      ["Large files", "Streamed"],
       ["Storage", "None"],
     ],
   },

@@ -311,7 +311,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
             </div>
           </section>
 
-          {/* The same page in the nine languages that carry it. Real links, not
+          {/* The same page in every language that carries it. Real links, not
               only hreflang: they are how the localized pages get crawled.
               TikTok is the exception — its localized versions are the locale
               roots (`/es`, `/de`, …), already linked from the footer. */}

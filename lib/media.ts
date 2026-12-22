@@ -1,5 +1,6 @@
 import type { ArchiveCredit } from "@/lib/archive-video";
 import { cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
+import { withResolveSlot } from "@/lib/concurrency";
 import { AppError } from "@/lib/errors";
 import { extractFacebook, type FacebookSource } from "@/lib/facebook";
 import { extractInstagram, type InstagramSource } from "@/lib/instagram";
@@ -452,21 +453,21 @@ export async function resolveMedia(
   // one client's cancellation never aborts work other clients still wait for.
   const build = async (resolveSignal: AbortSignal): Promise<ResolvedMedia> => {
     try {
-      let built: { media: MediaPayload; video: VideoInfo };
-      switch (platform) {
-        case "tiktok":
-          built = await resolveTikTokPlatform(canonical, options.fresh, resolveSignal);
-          break;
-        case "instagram":
-          built = await resolveInstagramPlatform(canonical, resolveSignal);
-          break;
-        case "facebook":
-          built = await resolveFacebookPlatform(canonical, resolveSignal);
-          break;
-        case "youtube":
-          built = await resolveYouTubePlatform(canonical);
-          break;
-      }
+      const built = await withResolveSlot(
+        resolveSignal,
+        async (): Promise<{ media: MediaPayload; video: VideoInfo }> => {
+          switch (platform) {
+            case "tiktok":
+              return resolveTikTokPlatform(canonical, options.fresh, resolveSignal);
+            case "instagram":
+              return resolveInstagramPlatform(canonical, resolveSignal);
+            case "facebook":
+              return resolveFacebookPlatform(canonical, resolveSignal);
+            case "youtube":
+              return resolveYouTubePlatform(canonical);
+          }
+        },
+      );
       const result: ResolvedMedia = { ...built, cached: false };
       // Cancelled work never becomes a cached success.
       if (resolveSignal.aborted) {

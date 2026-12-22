@@ -208,7 +208,7 @@ export const de: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "HD wählen und speichern",
-        body: "Gibt es eine HD-Variante, wird sie geliefert; sonst die beste SD, und das Ergebnispanel sagt, welche kam. Lange Watch-Videos werden gestreamt, deshalb lädt auch eine Datei über 1 GB wie ein kurzer Clip.",
+        body: "Gibt es eine HD-Variante, wird sie geliefert; sonst die beste SD, und das Ergebnispanel sagt, welche kam. Große Dateien können direkt im Browser übertragen werden; die tatsächlich verfügbare Qualität wird angezeigt.",
       },
     ],
     faqHeading: "Häufige Fragen",

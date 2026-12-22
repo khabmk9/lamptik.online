@@ -134,7 +134,7 @@ export const GUIDES: Guide[] = [
         heading: "Stories, photo slideshows and other platforms",
         paragraphs: [
           "TikTok stories and photo slideshows are image collections, not video streams — there is no MP4 for any downloader to extract. LAMP TIK detects photo posts and tells you so instead of producing a broken file. Videos embedded inside a story screen are still regular video posts and download normally through their own link.",
-          "Instagram Reels, Facebook videos and YouTube links use the same flow on their own pages: paste the post link and pick the highest rendition the platform published. A Reel is usually 1080×1920; a Facebook Watch upload can run past 1 GB, and long files stream from the platform's CDN straight to your disk rather than through a server that has to buffer them first.",
+          "Instagram Reels, Facebook videos and YouTube links use the same flow on their own pages: paste the post link and pick the available rendition the platform published. A Reel is usually a 720p-class MP4 in the resolver (measured 718×1276 to 720×1280); Facebook Watch uploads can be large, and the proxy uses streaming backpressure or hands large files to the browser after a media probe.",
         ],
         list: [
           "Video posts (regular TikToks): fully supported, watermark-free, up to the creator's max resolution.",

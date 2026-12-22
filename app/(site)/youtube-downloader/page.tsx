@@ -104,7 +104,7 @@ const FAQS = [
   {
     question: "Why is the file 640×360 instead of 1080p?",
     answer:
-      "Because YouTube does not serve 1080p as one downloadable file. High resolutions are published as a video-only DASH track with the audio separate, so a link-based downloader either merges them server-side — a re-encode — or returns the muxed stream that already plays with sound. This site does the second and says so: every test on 2026-11-13, from a 240p clip to a 4K upload, came back at 640×360.",
+      "Because YouTube does not serve 1080p as one downloadable file. High resolutions are published as a video-only DASH track with the audio separate, so a link-based downloader either merges them server-side — a remux when codecs match, or a transcode when they do not — or returns the muxed stream that already plays with sound. This site does the second and says so: every test on 2026-11-13, from a 240p clip to a 4K upload, came back at 640×360.",
   },
   {
     question: "Does it work with YouTube Music and playlists?",
@@ -317,7 +317,7 @@ export default function YouTubeDownloaderPage() {
                         "1080p (not offered)",
                         "DASH · video-only track",
                         "—",
-                        "YouTube publishes it without audio. Merging it is a server-side transcode this site does not run, so it is not sold as a button here.",
+                        "YouTube publishes it without audio. Merging it needs server-side muxing (a remux or a transcode) that this site does not run, so it is not sold as a button here.",
                       ],
                       [
                         "M4A / MP3",
@@ -342,11 +342,12 @@ export default function YouTubeDownloaderPage() {
               </h3>
               <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
                 Above 720p YouTube stores a video-only track and an audio track
-                separately, and a downloader that hands you 1080p has merged
-                them — which is a re-encode. This site does not run one, so the
-                file that arrives is the muxed stream YouTube still serves.
-                Every test on 2026-11-13, from a 240p clip to a 4K upload,
-                returned it at 640×360, and the page says 640×360.
+                separately. Merging them needs server-side muxing — a remux
+                when the codecs match, or a transcode when they do not. This
+                site does not run a merge step, so 1080p and 4K files are not
+                offered; the file that arrives is the muxed stream YouTube
+                still serves. Every test on 2026-11-13, from a 240p clip to a
+                4K upload, returned it at 640×360, and the page says 640×360.
               </p>
 
               <h3 className="mt-7 text-xl font-semibold tracking-tight">
@@ -478,7 +479,7 @@ export default function YouTubeDownloaderPage() {
             </div>
           </section>
 
-          {/* The same page in the nine languages that carry it. */}
+          {/* The same page in every language that carries it. */}
           <PlatformLanguages platform="youtube" />
 
           {/* How + FAQ (mirrors the JSON-LD) */}

@@ -3,7 +3,9 @@ import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { isBridgeHost } from "@/lib/bridge-urls";
+import { tryAcquireTransferSlot } from "@/lib/concurrency";
 import { AppError } from "@/lib/errors";
+import { sanitizeAttemptId } from "@/lib/reliability";
 import { DESKTOP_UA } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request";
@@ -299,6 +301,8 @@ interface TransferStarted {
   status: number;
   /** Upstream Content-Length when known, else null. */
   bytes: number | null;
+  /** Anonymous resolve attempt id from the page; never a link or filename. */
+  attempt: string;
 }
 
 function countTransferStarted(event: TransferStarted): void {
@@ -307,6 +311,27 @@ function countTransferStarted(event: TransferStarted): void {
     console.log(`[download] ${name} ${JSON.stringify(event)}`);
   } catch {
     // A counter must never be able to fail a download.
+  }
+}
+
+/** One safe failure line so the dashboard can separate failure categories. */
+function noteDownloadFailure(
+  request: NextRequest,
+  platform: string,
+  kind: string,
+  category: string,
+): void {
+  try {
+    console.log(
+      `[download] fail ${JSON.stringify({
+        attempt: sanitizeAttemptId(request.nextUrl.searchParams.get("attempt")),
+        platform,
+        kind,
+        errorCategory: category,
+      })}`,
+    );
+  } catch {
+    // Logging must never change the failure response.
   }
 }
 
@@ -320,6 +345,7 @@ function countTransferStarted(event: TransferStarted): void {
 function countOnFirstChunk(
   source: ReadableStream<Uint8Array>,
   event: TransferStarted,
+  onFinish?: () => void,
 ): ReadableStream<Uint8Array> {
   const reader = source.getReader();
   const start = Date.now();
@@ -328,10 +354,16 @@ function countOnFirstChunk(
   function record(outcome: "end" | "cancel" | "error") {
     if (finished) return;
     finished = true;
-    const { platform, kind, status } = event;
-    console.log("[download] transfer " + JSON.stringify({
-      platform, kind, status, outcome, bytes, elapsed_ms: Date.now() - start,
-    }));
+    try {
+      const { platform, kind, status, attempt } = event;
+      console.log("[download] transfer " + JSON.stringify({
+        platform, kind, status, attempt, outcome, bytes, elapsed_ms: Date.now() - start,
+      }));
+    } catch {
+      // Telemetry is a side channel; the stream owns the result.
+    } finally {
+      onFinish?.();
+    }
   }
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
@@ -477,6 +509,7 @@ async function verifiedBinaryHandoff(
           kind,
           status: 302,
           bytes: null,
+          attempt: sanitizeAttemptId(request.nextUrl.searchParams.get("attempt")),
         });
         return handOffToCdn(
           bridgeHop
@@ -490,6 +523,7 @@ async function verifiedBinaryHandoff(
   } catch {
     // Probe failed — fall through to the unattachable failure below.
   }
+  noteDownloadFailure(request, platform, kind, "upstream");
   return failDownload();
 }
 
@@ -631,6 +665,7 @@ interface ParsedRequest {
   upstreamUrl: string;
   platform: DownloadPlatform;
   range: string | null;
+  attempt: string;
 }
 
 function unsatisfied(contentRange: string | null = null): Response {
@@ -680,6 +715,7 @@ function parseRequest(request: NextRequest): ParsedRequest | AppError {
     upstreamUrl,
     platform: safePlatform(params.get("platform")),
     range: request.headers.get("range"),
+    attempt: sanitizeAttemptId(params.get("attempt")),
   };
 }
 
@@ -707,6 +743,7 @@ interface AttemptArgs {
   upstreamUrl: string;
   platform: DownloadPlatform;
   range: string | null;
+  attempt: string;
 }
 
 /**
@@ -718,7 +755,7 @@ interface AttemptArgs {
  *   (ranged probe); anything else is a bodyless 422.
  */
 async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: boolean): Promise<Response> {
-  const { kind, upstreamUrl, platform, range } = args;
+  const { kind, upstreamUrl, platform, range, attempt } = args;
 
   // Header phase only: connect + redirects are bounded, then the timer is
   // cleared so a 500 MB body can stream for as long as the client reads it.
@@ -809,7 +846,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     !bridgeHop
   ) {
     await upstream.body.cancel().catch(() => undefined);
-    countTransferStarted({ delivery: "direct", platform, kind, status: 302, bytes: contentLength });
+    countTransferStarted({ delivery: "direct", platform, kind, status: 302, bytes: contentLength, attempt });
     return handOffToCdn(upstreamFinalUrl);
   }
 
@@ -820,7 +857,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     await upstream.body.cancel().catch(() => undefined);
     // A hand-off is a started transfer too, just on the visitor's connection
     // rather than ours; labelled separately so the two are never confused.
-    countTransferStarted({ delivery: "bridge", platform, kind, status: 302, bytes: contentLength });
+    countTransferStarted({ delivery: "bridge", platform, kind, status: 302, bytes: contentLength, attempt });
     return handOffToCdn(withDownloadName(upstreamUrl, filenameFor(request, kind, upstreamType)));
   }
 
@@ -894,14 +931,25 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
 
   if (isPartial && contentRange) headers.set("Content-Range", contentRange);
 
+  const releaseSlot = tryAcquireTransferSlot();
+  if (!releaseSlot) {
+    await stream.cancel().catch(() => undefined);
+    noteDownloadFailure(request, platform, kind, "rate_limited");
+    return failDownload();
+  }
   return new Response(
-    countOnFirstChunk(stream, {
-      delivery: "proxy",
-      platform,
-      kind,
-      status: upstream.status,
-      bytes: toByteCount(length),
-    }),
+    countOnFirstChunk(
+      stream,
+      {
+        delivery: "proxy",
+        platform,
+        kind,
+        status: upstream.status,
+        bytes: toByteCount(length),
+        attempt,
+      },
+      releaseSlot,
+    ),
     { status: upstream.status, headers },
   );
 }
@@ -938,16 +986,26 @@ export async function GET(request: NextRequest) {
     // Chrome saves it as download.json) nor redirect to an HTML page (saved
     // as download.html). Bodyless 422: a failed download, nothing saved.
     // 4xx keeps an expected upstream refusal out of Vercel's error rate.
+    noteDownloadFailure(request, "unknown", "unknown", "rate_limited");
     return failDownload();
   }
 
   const parsed = parseRequest(request);
   if (!(parsed instanceof AppError)) {
     const owner = mediaOwner(new URL(parsed.upstreamUrl));
-    if (paused(parsed.platform)) return pauseResponse(parsed.platform, true);
-    if (owner && paused(owner)) return pauseResponse(owner, true);
+    if (paused(parsed.platform)) {
+      noteDownloadFailure(request, parsed.platform, parsed.kind, "unavailable");
+      return pauseResponse(parsed.platform, true);
+    }
+    if (owner && paused(owner)) {
+      noteDownloadFailure(request, owner, parsed.kind, "unavailable");
+      return pauseResponse(owner, true);
+    }
   }
-  if (parsed instanceof AppError) return failDownload();
+  if (parsed instanceof AppError) {
+    noteDownloadFailure(request, "unknown", "unknown", "invalid_input");
+    return failDownload();
+  }
 
   if (parsed.range !== null) {
     const parts = /^bytes=(\d*)-(\d*)$/i.exec(parsed.range);
@@ -964,6 +1022,7 @@ export async function GET(request: NextRequest) {
     return await attemptMedia(request, parsed, true);
   } catch (error) {
     console.error("[download] unexpected failure", error instanceof Error ? error.name : "unknown");
+    noteDownloadFailure(request, parsed.platform, parsed.kind, "upstream");
     return failDownload();
   }
 }

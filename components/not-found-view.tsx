@@ -22,7 +22,7 @@ const SUGGESTIONS = [
   {
     href: "/facebook-video-downloader",
     title: "Facebook HD",
-    body: "Long HD Watch videos (1GB+), page uploads, and instant fb.watch links.",
+    body: "Public Watch videos, page uploads, and instant fb.watch links.",
   },
 ] as const;
 

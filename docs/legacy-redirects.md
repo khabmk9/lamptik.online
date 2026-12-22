@@ -1,28 +1,32 @@
-# The sixteen legacy redirects
+# The twenty legacy redirects
 
-`next.config.ts` carries sixteen permanent redirects. They are not leftovers: each
+`next.config.ts` carries twenty permanent redirects. They are not leftovers: each
 one holds a URL that already earned links, indexing or hover-previews, and each
 one exists because the page behind it was folded into a stronger page. Deleting
 any of them would turn those inbound links into 404s.
 
 | # | Source | Destination | Status | Why it exists |
 |---|---|---|---|---|
-| 1 | `/tiktok-downloader` | `/` | 308 | The TikTok downloader **is** the home page. This is the keyword URL people type and old backlinks use; a 404 here would drop a navigational query that already points at us. |
-| 2 | `/guides/repurpose-short-videos-across-tiktok-reels-shorts` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Two guides answered the same repurposing query with near-identical copy, so Google had to pick one and the other split its own signal. The weaker duplicate was folded into the survivor. |
-| 3 | `/instagram-reels-download-iphone` | `/instagram-reels-downloader` | 308 | A modifier page that restated the Instagram page. At this domain authority every such page split internal links and crawl budget with the page it duplicated, and none of them could outrank it. The iPhone question moved onto the survivor. |
-| 4 | `/instagram-reels-download-without-login` | `/instagram-reels-downloader` | 308 | Same consolidation: "without login" is an objection the main page already answers in its copy and FAQ. |
-| 5 | `/facebook-video-download-without-app` | `/facebook-video-downloader` | 308 | Same consolidation for Facebook: "no app" is the Facebook page's core promise, not a separate page. |
-| 6 | `/fb-watch-downloader` | `/facebook-video-downloader` | 308 | A second URL for Watch downloads. Two pages competing on one query is worse than one page that ranks. |
-| 7 | `/guides/download-tiktok-without-logo-iphone-android` | `/guides/download-tiktok-video-without-watermark` | 308 | Fourteen guide URLs earned 26 impressions and zero clicks in 28 finalised days, and no single query reached two impressions. The guides were consolidated by intent into four hubs; the device-by-device iPhone/Android copy now lives in the download hub. |
-| 8 | `/guides/tiktok-short-links-not-working` | `/guides/download-tiktok-video-without-watermark` | 308 | Short-link resolution is the same story as the download itself — what a vt/vm link is, and why it fails — so it became a section of the download hub. |
-| 9 | `/guides/iphone-safari-downloads-to-files-and-photos` | `/guides/download-tiktok-video-without-watermark` | 308 | Files → Photos is the last step of the iPhone download, not a separate article; it is now a section there. |
-| 10 | `/guides/tiktok-audio-bitrate-and-sound-quality` | `/guides/download-tiktok-audio-as-mp3` | 308 | Bitrates, AAC and MP3 extraction answered one question split across two pages. The audio hub carries both. |
-| 11 | `/guides/repurpose-tiktok-videos-for-youtube-shorts-instagram-reels` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Repurposing is a consequence of the export settings the quality hub documents; the copy moved there. |
-| 12 | `/guides/mp4-wont-import-capcut-premiere-pro` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Codec and container diagnosis belongs beside the export settings that prevent it. |
-| 13 | `/guides/1080p-60fps-download-edit-upload-workflow` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | The workflow is the same re-encode story as the quality hub, with the frame-rate checks it already had. |
-| 14 | `/guides/browser-vs-app-tiktok-downloaders-safety` | `/guides/is-downloading-tiktok-videos-legal` | 308 | The safety comparison is part of the legal hub's question — what is allowed, and which tool deserves trust — so it renders there. |
-| 15 | `/guides/how-to-download-instagram-reels-in-hd` | `/instagram-reels-downloader` | 308 | Platform-specific instructions that duplicated the tool page they described. The redirect sends readers straight to the resolver. |
-| 16 | `/guides/how-to-download-large-facebook-videos-in-1080p-hd` | `/facebook-video-downloader` | 308 | Same consolidation for Facebook: the link shapes and 1GB handling are the tool page's own promise. |
+| 1 | `/youtube-video-downloader` | `/youtube-downloader` | 308 | Old keyword URL for the YouTube page; keeps inbound links landing on the current route. |
+| 2 | `/tiktok-downloader` | `/` | 308 | The TikTok downloader **is** the home page. This is the keyword URL people type and old backlinks use; a 404 here would drop a navigational query that already points at us. |
+| 3 | `/tiktok-video-downloader` | `/` | 308 | Same keyword URL without the short form; old backlinks must not hit a 404. |
+| 4 | `/guides/repurpose-short-videos-across-tiktok-reels-shorts` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Two guides answered the same repurposing query with near-identical copy, so Google had to pick one and the other split its own signal. The weaker duplicate was folded into the survivor. |
+| 5 | `/instagram-reels-download-iphone` | `/instagram-reels-downloader` | 308 | A modifier page that restated the Instagram page. At this domain authority every such page split internal links and crawl budget with the page it duplicated, and none of them could outrank it. The iPhone question moved onto the survivor. |
+| 6 | `/instagram-story-downloader` | `/instagram-reels-downloader` | 308 | Promised stories and highlights that the resolver cannot read; the URL now sends readers to the tool that works. |
+| 7 | `/tiktok-story-downloader` | `/` | 308 | TikTok Stories have no web stream; the URL goes to the working TikTok downloader. |
+| 8 | `/instagram-reels-download-without-login` | `/instagram-reels-downloader` | 308 | Same consolidation: "without login" is an objection the main page already answers in its copy and FAQ. |
+| 9 | `/facebook-video-download-without-app` | `/facebook-video-downloader` | 308 | Same consolidation for Facebook: "no app" is the Facebook page's core promise, not a separate page. |
+| 10 | `/fb-watch-downloader` | `/facebook-video-downloader` | 308 | A second URL for Watch downloads. Two pages competing on one query is worse than one page that ranks. |
+| 11 | `/guides/download-tiktok-without-logo-iphone-android` | `/guides/download-tiktok-video-without-watermark` | 308 | Fourteen guide URLs earned 26 impressions and zero clicks in 28 finalised days, and no single query reached two impressions. The guides were consolidated by intent into guide hubs; the device-by-device iPhone/Android copy now lives in the download hub. |
+| 12 | `/guides/tiktok-short-links-not-working` | `/guides/download-tiktok-video-without-watermark` | 308 | Short-link resolution is the same story as the download itself — what a vt/vm link is, and why it fails — so it became a section of the download hub. |
+| 13 | `/guides/iphone-safari-downloads-to-files-and-photos` | `/guides/download-tiktok-video-without-watermark` | 308 | Files → Photos is the last step of the iPhone download, not a separate article; it is now a section there. |
+| 14 | `/guides/tiktok-audio-bitrate-and-sound-quality` | `/guides/download-tiktok-audio-as-mp3` | 308 | Bitrates, AAC and MP3 extraction answered one question split across two pages. The audio hub carries both. |
+| 15 | `/guides/repurpose-tiktok-videos-for-youtube-shorts-instagram-reels` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Repurposing is a consequence of the export settings the quality hub documents; the copy moved there. |
+| 16 | `/guides/mp4-wont-import-capcut-premiere-pro` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | Codec and container diagnosis belongs beside the export settings that prevent it. |
+| 17 | `/guides/1080p-60fps-download-edit-upload-workflow` | `/guides/why-tiktok-video-quality-drops-after-upload` | 308 | The workflow is the same re-encode story as the quality hub, with the frame-rate checks it already had. |
+| 18 | `/guides/browser-vs-app-tiktok-downloaders-safety` | `/guides/is-downloading-tiktok-videos-legal` | 308 | The safety comparison is part of the legal hub's question — what is allowed, and which tool deserves trust — so it renders there. |
+| 19 | `/guides/how-to-download-instagram-reels-in-hd` | `/instagram-reels-downloader` | 308 | Platform-specific instructions that duplicated the tool page they described. The redirect sends readers straight to the resolver. |
+| 20 | `/guides/how-to-download-large-facebook-videos-in-1080p-hd` | `/facebook-video-downloader` | 308 | Same consolidation for Facebook: the link shapes and the public-link handling are the tool page's own promise. |
 
 `permanent: true` makes Next answer **308**, which is the method-preserving
 form of 301 — search engines treat it as permanent and transfer the signal.

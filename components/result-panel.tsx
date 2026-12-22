@@ -6,6 +6,7 @@ import { Glyph } from "@/components/glyph";
 import { useEffect, useRef, useState } from "react";
 
 import { trackEvent, type DownloadEventMeta } from "@/lib/analytics";
+import { browserCategory } from "@/lib/reliability";
 import { formatBytes, formatDuration } from "@/lib/format";
 import type { ToastItem } from "@/components/toast";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
@@ -139,6 +140,7 @@ export function ResultPanel({
       // The saved file is named after the video, not after this site (see
       // `filenameFor` in /api/download). The server sanitises and caps it.
       title: media.title,
+      ...(attemptId ? { attempt: attemptId } : {}),
     }).toString()}`;
 
   /** Raw upstream CDN URL embedded in a same-origin proxy href (`u` param)
@@ -312,7 +314,13 @@ export function ResultPanel({
     // Live until the proxied stream has had its full 300s window — removing
     // the frame earlier aborts a still-streaming download.
     window.setTimeout(() => frame.remove(), 300_000);
-    if (!sample) trackEvent("download_handoff", { platform, ...meta, attempt_id: attemptId });
+    if (!sample)
+      trackEvent("download_handoff", {
+        platform,
+        ...meta,
+        attempt_id: attemptId,
+        browser: browserCategory(navigator.userAgent),
+      });
     setStarted({
       attemptId: Date.now(),
       kind,
@@ -352,7 +360,13 @@ export function ResultPanel({
     document.body.appendChild(anchor);
     anchor.click();
     window.setTimeout(() => anchor.remove(), 30_000);
-    if (!sample) trackEvent("download_handoff", { platform, ...meta, attempt_id: attemptId });
+    if (!sample)
+      trackEvent("download_handoff", {
+        platform,
+        ...meta,
+        attempt_id: attemptId,
+        browser: browserCategory(navigator.userAgent),
+      });
     setStarted({
       attemptId: Date.now(),
       kind,
@@ -593,15 +607,21 @@ export function ResultPanel({
               </span>
             </button>
           ) : isAudioUnavailable ? (
-            <button
-              type="button"
-              disabled
-              className="btn btn-ghost h-12 w-full rounded-full px-4 text-sm"
-              title="No audio stream was exposed for this video."
-            >
-              <Music2 className="size-4" />
-              Audio unavailable
-            </button>
+            <>
+              <button
+                type="button"
+                disabled
+                className="btn btn-ghost h-12 w-full rounded-full px-4 text-sm"
+                title="No audio stream was exposed for this video."
+              >
+                <Music2 className="size-4" />
+                Audio unavailable
+              </button>
+              <p className="text-xs leading-relaxed text-[var(--text-3)]">
+                This post exposes no separate audio stream. Save the MP4 and extract its sound on
+                your device, or try again if the post was just published.
+              </p>
+            </>
           ) : null}
 
           {/* Real MP3 — the bridge downloads the audio pick and encodes it with

@@ -12,7 +12,7 @@ the same API routes; [`extension/`](extension/) is the Manifest V3 browser exten
 ## What the files actually are (measured)
 
 YouTube does not publish one universal MP4. Above 720p it stores video and audio
-separately, and a downloader that hands you 1080p has merged them — that is a re-encode.
+separately, and a downloader that hands you 1080p has muxed them — a remux when the codecs fit, or a transcode when they do not.
 This site returns the single muxed stream YouTube still serves and states its height
 instead of renaming it.
 

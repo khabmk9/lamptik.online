@@ -218,7 +218,7 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Escolha HD e salve",
-        body: "Se o Facebook oferecer uma versão HD, ela é servida; se não, a melhor SD, e o painel diz qual chegou. Vídeos longos do Watch são transmitidos sem buffer no servidor, então um arquivo de 1 GB baixa como um clipe curto.",
+        body: "Se o Facebook oferecer uma versão HD, ela é servida; se não, a melhor SD, e o painel diz qual chegou. Arquivos grandes podem ser transferidos direto no navegador; a qualidade realmente disponível é mostrada.",
       },
     ],
     faqHeading: "Perguntas frequentes",

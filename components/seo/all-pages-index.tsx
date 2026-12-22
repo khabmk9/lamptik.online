@@ -11,6 +11,7 @@ import {
 import { languageLabel } from "@/lib/i18n/language-labels";
 import { LOCALE_CODES } from "@/lib/i18n/types";
 import { PLATFORMS, PLATFORM_LIST } from "@/lib/platforms";
+import { SITE_COUNTS } from "@/lib/site-registry";
 
 /**
  * Every URL the sitemap lists, in one place, one hop from the home page.
@@ -98,8 +99,8 @@ export function AllPagesIndex() {
           The whole site, one click deep.
         </h2>
         <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
-          Every route in the sitemap — downloaders, creator tools, format pages, all fifteen
-          guides and every translated landing.
+          Every route in the sitemap — downloaders, creator tools, format pages, all{" "}
+          {SITE_COUNTS.guides} guides and every translated landing.
         </p>
 
         <div className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">

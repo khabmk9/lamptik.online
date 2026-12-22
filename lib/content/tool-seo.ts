@@ -393,9 +393,9 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
           "Copy the video's link, paste it above and choose Download HD MP4. When Facebook exposes an HD variant we serve that; otherwise you get the highest-bitrate SD stream available, and the panel shows which one you are getting.",
       },
       {
-        question: "Can I download long Facebook videos over 1GB?",
+        question: "Can I download long Facebook videos?",
         answer:
-          "Yes. Large uploads stream through the proxy rather than being buffered on the server, so a 1GB or hour-long Watch video downloads without a memory limit or a timeout — the same path as a short clip.",
+          "Public long videos can be large, but there is no guaranteed size limit. The proxy streams bytes with backpressure, and files above the hand-off threshold are redirected to the CDN after a media probe. If a file is too large or the source refuses, the result is an error, not a truncated file.",
       },
       {
         question: "Do fb.watch and share links work?",
@@ -496,7 +496,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         href: "/ur/facebook-video-downloader",
         anchor: "Facebook video downloader in Urdu",
-        note: "This page in Urdu — same HD extraction and the same 1GB+ handling.",
+        note: "This page in Urdu — same public-link resolver and the same measured quality rules.",
       },
       {
         href: "/guides/why-tiktok-video-quality-drops-after-upload",

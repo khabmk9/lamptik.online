@@ -207,7 +207,7 @@ export const vi: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       },
       {
         title: "Chọn HD và lưu",
-        body: "Nếu Facebook có bản HD thì bản đó được gửi đi; nếu không, SD tốt nhất, và bảng kết quả ghi rõ đã nhận bản nào. Video Watch dài được truyền thẳng mà không đệm trên máy chủ, nên tệp 1 GB cũng tải như một clip ngắn.",
+        body: "Nếu Facebook có bản HD thì bản đó được gửi đi; nếu không, SD tốt nhất, và bảng kết quả ghi rõ đã nhận bản nào. Tệp lớn có thể được chuyển trực tiếp trong trình duyệt; chất lượng thực sự có sẵn sẽ được hiển thị.",
       },
     ],
     faqHeading: "Câu hỏi thường gặp",
