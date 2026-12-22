@@ -22,7 +22,12 @@ const env={QA_TLS_KEY:key,QA_TLS_CERT:cert,NODE_PATH:path.join(out,"node_modules
 if(!npm)throw Error("Run via npm run qa:release");
 if(!process.argv.includes("--reuse")){
   run(node,[npm,"install","--prefix",out,"--no-audit","--no-fund","--ignore-scripts","playwright@1.66.0"]);
-  run(node,[path.join(env.NODE_PATH,"playwright/cli.js"),"install","chromium","firefox","webkit"],env);
+  const browserArgs=[path.join(env.NODE_PATH,"playwright/cli.js"),"install"];
+  // Linux CI runners need the browser OS libraries (especially WebKit);
+  // Playwright installs them with the distribution packages through sudo.
+  if(process.platform==="linux"&&process.env.CI==="true")browserArgs.push("--with-deps");
+  browserArgs.push("chromium","firefox","webkit");
+  run(node,browserArgs,env);
 }
 run(process.env.QA_OPENSSL||"openssl",["req","-x509","-newkey","rsa:2048","-nodes","-days","1","-subj","/CN=localhost","-keyout",key,"-out",cert,"-addext","subjectAltName=IP:127.0.0.1"]);
 if(!process.argv.includes("--built"))run(node,[npm,"run","verify"]);
