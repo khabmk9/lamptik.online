@@ -47,17 +47,18 @@ export const metadata: Metadata = {
 const EXTENSION_ZIP = "/lamptik-chrome-extension.zip";
 
 /**
- * The Android APK lives on the public `latest-apk` release, which the Android
- * workflow overwrites on every build. Serving it from there instead of
- * committing the 23 MB binary means the repository does not grow by a video's
- * worth of bytes on each build, and GitHub serves it from its own CDN.
- *
- * It is an asset URL, not the release page: clicking Download has to start the
- * .apk. `NEXT_PUBLIC_APK_DOWNLOAD_URL` overrides it for a store listing or CDN.
+ * The Android APK is built by `.github/workflows/build-apk.yml` and intended
+ * for the rolling `latest-apk` release. Until a public release asset is
+ * published (or `NEXT_PUBLIC_APK_DOWNLOAD_URL` is configured), we render an
+ * honest "Build pending" state instead of sending visitors to a 404 or
+ * advertising `InStock` structured data.
  */
-const APK_URL =
-  process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL?.trim() ||
+const DEFAULT_APK_URL =
   "https://github.com/khabmk9/lamptik.online/releases/download/latest-apk/lamptik-android.apk";
+const CONFIGURED_APK_URL = process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL?.trim() || "";
+const APK_PUBLISHED =
+  Boolean(CONFIGURED_APK_URL) || process.env.NEXT_PUBLIC_APK_PUBLISHED === "true";
+const APK_URL = CONFIGURED_APK_URL || DEFAULT_APK_URL;
 
 const EXTENSION_STEPS: ReadonlyArray<readonly [string, string]> = [
   [
@@ -183,7 +184,9 @@ export default function AppsPage() {
           "@type": "Offer",
           price: "0",
           priceCurrency: "USD",
-          availability: "https://schema.org/InStock",
+          availability: APK_PUBLISHED
+            ? "https://schema.org/InStock"
+            : "https://schema.org/PreOrder",
         },
       },
       breadcrumbNode(`${siteUrl}/apps#breadcrumb`, [
@@ -317,7 +320,7 @@ export default function AppsPage() {
                     </div>
                   </div>
                   <span className="shrink-0 rounded-full border border-amber-500/25 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-200">
-                    Sideload
+                    {APK_PUBLISHED ? "Sideload" : "Pending release"}
                   </span>
                 </div>
 
@@ -343,13 +346,25 @@ export default function AppsPage() {
                 </ul>
 
                 <div className="mt-auto flex flex-col gap-2 sm:flex-row">
-                  <a
-                    href={APK_URL}
-                    className="btn btn-primary h-11 flex-1 gap-2 px-5 text-sm font-semibold"
-                  >
-                    <Download className="size-4" />
-                    Download APK
-                  </a>
+                  {APK_PUBLISHED ? (
+                    <a
+                      href={APK_URL}
+                      className="btn btn-primary h-11 flex-1 gap-2 px-5 text-sm font-semibold"
+                    >
+                      <Download className="size-4" />
+                      Download APK
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      aria-disabled="true"
+                      className="btn btn-secondary h-11 flex-1 cursor-not-allowed gap-2 px-5 text-sm font-semibold opacity-75"
+                    >
+                      <Download className="size-4" />
+                      APK build pending release
+                    </button>
+                  )}
                   <Link
                     href="#android-steps"
                     className="btn btn-secondary h-11 flex-1 gap-2 px-5 text-sm font-semibold"
@@ -360,9 +375,9 @@ export default function AppsPage() {
                 </div>
 
                 <p className="text-xs leading-relaxed text-[var(--text-3)]">
-                  Signed release build from this repository&apos;s Android workflow, rebuilt on every
-                  change to the app. Installing from a file means updates are manual — the web
-                  downloader always stays current.
+                  {APK_PUBLISHED
+                    ? "Signed release build from this repository's Android workflow. Installing from a file means updates are manual — the web downloader always stays current."
+                    : "The Android release APK is awaiting final verification and publication. Use the web downloader above or the Chrome extension in the meantime — no install required."}
                 </p>
               </article>
             </div>
