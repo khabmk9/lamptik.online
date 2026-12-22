@@ -85,7 +85,14 @@ const pageSource=fs.readFileSync("components/downloader.tsx","utf8");
 assert(pageSource.includes("PLATFORM_SAMPLE_URLS[platform]"),"downloader must use per-platform sample");
 assert(!pageSource.includes('SAMPLE_URL = "https://www.youtube.com'),"hardcoded sample must stay removed");
 assert(!/paused\(\"youtube\"\)/.test(pageSource),"sample visibility must follow the page platform");
-console.log("Address exclusions, media ownership, provider defaults, per-platform samples and labels passed");
+const {cleanCaption}=load("lib/http");
+assert.equal(
+  cleanCaption('798K likes - &quot;POV: you&#039;re watching&quot; &amp; &#x27;Earth&#x27; &nbsp;<b>now</b>'),
+  '798K likes - "POV: you\'re watching" & \'Earth\' now',
+  "cleanCaption must decode HTML entities",
+);
+assert.equal(cleanCaption("bad &#99999999; &#x110000; ok"), "bad &#99999999; &#x110000; ok");
+console.log("Address exclusions, media ownership, provider defaults, per-platform samples, labels and HTML entity decoding passed");
 
 // API-level provider-isolation matrix across all four operating modes.
 // Exercises the real route handlers with outbound network calls stubbed so

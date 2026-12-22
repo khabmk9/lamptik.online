@@ -63,11 +63,29 @@ export function toAbsoluteUrl(value: unknown, origin = "https://www.tikwm.com"):
   }
 }
 
-/** Collapse whitespace and strip any HTML fragments from a caption. */
+/** Decode common HTML entities safely without throwing on bad code points. */
+export function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&#x([0-9a-fA-F]{1,6});/g, (match, hex: string) => {
+      const cp = parseInt(hex, 16);
+      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+    })
+    .replace(/&#(\d{1,7});/g, (match, dec: string) => {
+      const cp = parseInt(dec, 10);
+      return cp > 0 && cp <= 0x10ffff ? String.fromCodePoint(cp) : match;
+    })
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+/** Collapse whitespace, strip HTML tags, and decode entities in captions/titles. */
 export function cleanCaption(value: unknown, maxLength = 2_000): string {
   if (typeof value !== "string") return "";
-  return value
-    .replace(/<[^>]*>/g, " ")
+  return decodeHtmlEntities(value.replace(/<[^>]*>/g, " "))
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, maxLength);
