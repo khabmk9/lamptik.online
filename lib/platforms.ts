@@ -28,7 +28,22 @@ export interface PlatformConfig {
   dotHex: string;
   /** One-line blurb used in cross-page "more downloaders" links. */
   blurb: string;
+  /** Desktop submit label. TikTok alone promises no watermark. */
+  submitLabel: string;
+  /** Phone-width submit label. */
+  submitShortLabel: string;
 }
+
+/**
+ * One tested public sample per platform. Every page inserts a link for its own
+ * platform, so clicking "Try a sample" never switches the detected provider.
+ */
+export const PLATFORM_SAMPLE_URLS: Record<Platform, string> = {
+  tiktok: "https://www.tiktok.com/@tiktok/video/7106594312292453675",
+  instagram: "https://www.instagram.com/reel/DeTUk4sDSp-/",
+  facebook: "https://www.facebook.com/reel/2166091230582141/",
+  youtube: "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+};
 
 export const PLATFORMS: Record<Platform, PlatformConfig> = {
   tiktok: {
@@ -44,6 +59,8 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     videoNoun: "TikTok video",
     dotHex: "#00f2fe",
     blurb: "Check a public TikTok video or vt/vm link for MP4 and MP3 options.",
+    submitLabel: "Download Without Watermark",
+    submitShortLabel: "Download",
   },
   instagram: {
     id: "instagram",
@@ -58,6 +75,8 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     videoNoun: "Instagram Reel",
     dotHex: "#dc2743",
     blurb: "Save a public Reel or video post as MP4 with its available audio.",
+    submitLabel: "Download Instagram Reel",
+    submitShortLabel: "Download",
   },
   youtube: {
     id: "youtube",
@@ -72,6 +91,8 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     videoNoun: "YouTube video",
     dotHex: "#ff0033",
     blurb: "Check a public YouTube or Shorts link for a downloadable file. Availability varies by video.",
+    submitLabel: "Check YouTube File",
+    submitShortLabel: "Check",
   },
   facebook: {
     id: "facebook",
@@ -86,6 +107,8 @@ export const PLATFORMS: Record<Platform, PlatformConfig> = {
     videoNoun: "Facebook video",
     dotHex: "#1877f2",
     blurb: "Check public Facebook videos, Reels and fb.watch links for SD or HD downloads.",
+    submitLabel: "Download Facebook Video",
+    submitShortLabel: "Download",
   },
 };
 

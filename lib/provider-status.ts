@@ -6,16 +6,18 @@ const settings: Record<string, string | undefined> = {
   tiktok: process.env.NEXT_PUBLIC_TIKTOK_STATE,
 };
 
-// Option B default: YouTube is gated by the datacenter-IP bot check and
-// Instagram failed DigitalOcean staging twice, so both stay unavailable
-// unless a build explicitly opts them in after a verified repair. TikTok and
-// Facebook remain available. The notice is rendered before the URL field.
-const DEFAULT_UNAVAILABLE = new Set(["youtube", "instagram"]);
+// Operating defaults verified against the DigitalOcean host on 2026-12-22:
+// TikTok, Instagram and Facebook resolve and transfer complete files. YouTube
+// works for public Creative Commons videos that have a matching authorized
+// archive copy, so it stays enabled in degraded mode with a clear notice.
+const DEFAULT_STATES: Record<string, string> = {
+  youtube: "degraded",
+};
 
 export function providerState(name: string) {
   const mode = settings[name];
   if (mode === "available" || mode === "degraded" || mode === "maintenance" || mode === "unavailable") return mode;
-  return (mode || DEFAULT_UNAVAILABLE.has(name)) ? "unavailable" : "available";
+  return DEFAULT_STATES[name] ?? "available";
 }
 
 export function paused(name: string) {
@@ -28,7 +30,9 @@ export function notice(name: string) {
   switch (providerState(name)) {
     case "maintenance": return label + " downloads are paused for maintenance.";
     case "unavailable": return label + " downloads are temporarily unavailable. Please try again later.";
-    case "degraded": return label + " downloads may be slow or fail.";
+    case "degraded": return name === "youtube"
+      ? "YouTube: public Creative Commons videos with a matching archive copy can be downloaded. Most other videos are unavailable on this server right now."
+      : label + " downloads may be slow or fail.";
     default: return "";
   }
 }

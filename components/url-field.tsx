@@ -1,6 +1,6 @@
 "use client";
 
-import { notice } from "@/lib/provider-status";
+import { notice, paused } from "@/lib/provider-status";
 import { ArrowRight, ClipboardPaste, Link2, Loader2, X, Zap } from "lucide-react";
 import {
   startTransition,
@@ -458,7 +458,7 @@ export function UrlField({
 
       <button
         type="submit"
-        disabled={busy || !isHydrated}
+        disabled={busy || !isHydrated || paused(platform)}
         aria-busy={busy}
         className={cn(
           "btn btn-primary tool-cta group mt-2 h-[52px] w-full gap-2.5 px-5 text-base font-semibold tracking-tight sm:mt-3 sm:h-[54px]",

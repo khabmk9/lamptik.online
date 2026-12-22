@@ -29,7 +29,7 @@ function usePrefersReducedMotion() {
 }
 
 
-import { notice, paused } from "@/lib/provider-status";
+import { modeLabel, notice, paused, providerState } from "@/lib/provider-status";
 import { PlatformSwitcher } from "@/components/platform-switcher";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { ResultPanel } from "@/components/result-panel";
@@ -38,15 +38,13 @@ import { clientMirrorStreams } from "@/lib/youtube-client";
 import { ToastStack, type ToastItem } from "@/components/toast";
 import { UrlField } from "@/components/url-field";
 import { cn } from "@/lib/cn";
-import { PLATFORMS, type Platform } from "@/lib/platforms";
+import { PLATFORMS, PLATFORM_SAMPLE_URLS, type Platform } from "@/lib/platforms";
 import { downloaderCopy, type DownloaderCopy } from "@/lib/i18n/ui";
 import type { LocaleCode } from "@/lib/i18n/types";
 import type { MediaPayload } from "@/lib/media";
 import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import { trackEvent } from "@/lib/analytics";
 import type { ApiFailure, ApiSuccess, ApiResponse, VideoInfo } from "@/lib/tiktok/types";
-
-const SAMPLE_URL = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
 
 type Status = "idle" | "loading" | "success";
 
@@ -323,7 +321,17 @@ interface DownloaderProps {
 }
 
 export function Downloader({ platform = "tiktok", initialUrl, locale }: DownloaderProps) {
-  const t = downloaderCopy(locale);
+  const baseCopy = downloaderCopy(locale);
+  // TikTok keeps the no-watermark wording; other platforms use an accurate,
+  // platform-specific label (neutral localized wording on translated pages).
+  const t = platform === "tiktok"
+    ? baseCopy
+    : locale
+      ? { ...baseCopy, submit: baseCopy.submitOptions }
+      : { ...baseCopy, submit: PLATFORMS[platform].submitLabel, submitShort: PLATFORMS[platform].submitShortLabel };
+  const sampleUrl = PLATFORM_SAMPLE_URLS[platform];
+  const platformState = providerState(platform);
+  const idleStateLabel = paused(platform) || platformState === "degraded" ? modeLabel(platform) : t.ready;
   const [status, setStatus] = useState<Status>("idle");
   const [video, setVideo] = useState<VideoInfo | null>(null);
   const [media, setMedia] = useState<MediaPayload | null>(null);
@@ -636,6 +644,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     if (!sample) trackEvent("download_another", { platform, attempt_id: attemptId });
     setRemember(false);
     exampleInserted.current = false;
+    sampleUrlRef.current = null;
     setSample(false);
     setAttemptId("");
     abortRef.current?.abort();
@@ -652,10 +661,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   }
 
   const exampleInserted = useRef(false);
+  const sampleUrlRef = useRef<string | null>(null);
   function loadSample() {
+    if (!sampleUrl) return;
     exampleInserted.current = true;
-    trackEvent("sample_started", { platform: "youtube" });
-    setSeed((current) => ({ value: SAMPLE_URL, nonce: current.nonce + 1 }));
+    sampleUrlRef.current = sampleUrl;
+    trackEvent("sample_started", { platform });
+    setSeed((current) => ({ value: sampleUrl, nonce: current.nonce + 1 }));
     inputRef.current?.focus();
   }
 
@@ -803,8 +815,9 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     setMedia(null);
     setElapsedMs(0);
     setBackupNote(null);
-    const isSample = exampleInserted.current && url === SAMPLE_URL;
+    const isSample = exampleInserted.current && url === sampleUrlRef.current;
     exampleInserted.current = false;
+    sampleUrlRef.current = null;
     // Anonymous per-submission id: sent with the API request so the server's
     // resolve line carries the same id as the GA4 resolve_* events below.
     const attemptKey = createToastId();
@@ -1135,13 +1148,22 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
               />
             </span>
             <span className="micro whitespace-nowrap">
-              {isLoading ? t.resolving : status === "success" ? t.streamReady : t.ready}
+              {isLoading ? t.resolving : status === "success" ? t.streamReady : idleStateLabel}
             </span>
           </div>
           <span className="micro hidden shrink-0 whitespace-nowrap sm:block">
             {PLATFORMS[platform].panelTag}
           </span>
         </div>
+
+        {notice(platform) && !error ? (
+          <p
+            role="status"
+            className="mb-3 rounded-xl border border-[var(--warn)]/30 bg-[var(--warn)]/10 px-3 py-2 text-sm leading-relaxed text-[var(--text)]"
+          >
+            {notice(platform)}
+          </p>
+        ) : null}
 
         {/* URL input lives in its own component so typing never re-renders
             the page, the result panel, or the toast stack. */}
@@ -1167,7 +1189,6 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           copy={t}
         />
 
-        {notice(platform) && !error && <p role="status" className="mt-2 text-sm">{notice(platform)}</p>}
         <UrlPrefixTip />
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-[var(--text-2)] sm:text-sm">
@@ -1175,13 +1196,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
             <ShieldCheck className="size-3.5 shrink-0 text-[var(--ok)]" />
             <span>{t.privacy}</span>
           </span>
-          {!paused("youtube") && (<button
+          {sampleUrl && !paused(platform) && (<button
             type="button"
             disabled={isLoading}
             onClick={loadSample}
             className="group inline-flex shrink-0 items-center gap-1 underline-offset-4 transition-colors duration-200 hover:text-[var(--text-2)] hover:underline"
           >
-            {t.sample} · YouTube
+            {t.sample} · {PLATFORMS[platform].name}
             <Glyph
               name="arrow-up-right"
               className="size-3 transition-transform duration-200 group-hover:-translate-y-px group-hover:translate-x-px"

@@ -225,7 +225,7 @@ async function resolveInstagramPlatform(
       videoSd: null,
       audio: null,
     },
-    { id: source.id, username: source.author, platform: "instagram" },
+    { id: source.id, username: source.author, platform: "instagram", title: source.title },
   );
 
   const video: VideoInfo = {
@@ -298,7 +298,7 @@ export function assembleYouTubeMedia(
       audio: streams.audio,
       audioDirect: browserDirectAudio,
     },
-    { id: meta.id, username: meta.author, platform: "youtube" },
+    { id: meta.id, username: meta.author, platform: "youtube", title: meta.title },
   );
 
   const video: VideoInfo = {
@@ -388,7 +388,7 @@ async function resolveFacebookPlatform(
       videoSd: source.videoSd && source.videoSd !== primary ? source.videoSd : null,
       audio: null,
     },
-    { id: source.id, username: source.author, platform: "facebook" },
+    { id: source.id, username: source.author, platform: "facebook", title: source.title },
   );
 
   const video: VideoInfo = {

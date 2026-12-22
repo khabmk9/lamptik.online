@@ -59,12 +59,30 @@ for(const [name,host] of [["instagram","scontent.cdninstagram.com"],["facebook",
  }
  try{
   const policy=load("lib/provider-status");
-  assert.equal(policy.providerState("youtube"),"unavailable");
-  assert.equal(policy.providerState("instagram"),"unavailable");
+  assert.equal(policy.providerState("youtube"),"degraded");
+  assert.equal(policy.paused("youtube"),false);
+  assert(policy.notice("youtube").includes("Creative Commons"));
+  assert.equal(policy.providerState("instagram"),"available");
   assert.equal(policy.providerState("tiktok"),"available");
   assert.equal(policy.providerState("facebook"),"available");
  }finally{
   for(const [flag,value] of Object.entries(save)){if(value===undefined)delete process.env[flag];else process.env[flag]=value;}
  }
 }
-console.log("Address exclusions, media ownership, four independent provider modes and Option B defaults passed");
+// Per-platform sample regression: each sample must resolve to its own platform,
+// and non-TikTok pages must not promise "no watermark".
+const {PLATFORMS,PLATFORM_SAMPLE_URLS}=load("lib/platforms");
+for(const platform of ["tiktok","instagram","facebook","youtube"]){
+  assert.equal(detectLink(PLATFORM_SAMPLE_URLS[platform])?.platform,platform,"sample for "+platform);
+  assert(PLATFORMS[platform].submitLabel,platform+" submit label");
+  if(platform!=="tiktok") assert(!/watermark/i.test(PLATFORMS[platform].submitLabel),platform+" label must not promise no watermark");
+}
+const {ENGLISH_DOWNLOADER_COPY,DOWNLOADER_COPY}=load("lib/i18n/ui");
+for(const [code,copy] of [["en",ENGLISH_DOWNLOADER_COPY],...Object.entries(DOWNLOADER_COPY)]){
+  assert(copy.submitOptions,code+" neutral submit missing");
+}
+const pageSource=fs.readFileSync("components/downloader.tsx","utf8");
+assert(pageSource.includes("PLATFORM_SAMPLE_URLS[platform]"),"downloader must use per-platform sample");
+assert(!pageSource.includes('SAMPLE_URL = "https://www.youtube.com'),"hardcoded sample must stay removed");
+assert(!/paused\(\"youtube\"\)/.test(pageSource),"sample visibility must follow the page platform");
+console.log("Address exclusions, media ownership, provider defaults, per-platform samples and labels passed");

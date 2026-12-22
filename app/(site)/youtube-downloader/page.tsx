@@ -31,6 +31,7 @@ const offline = paused("youtube");
 const TITLE = offline ? "YouTube Downloads — Status and File Guide" : "YouTube Video Downloader — Check MP4 Availability";
 const SOCIAL_TITLE = offline ? TITLE : "YouTube and Shorts Downloader — Check Available Files";
 const DESCRIPTION = offline ? notice("youtube") + " Open the original on YouTube. You can still use the creator tools below." :
+  notice("youtube") ? notice("youtube") :
   "Paste a public YouTube or Shorts link to check for a downloadable MP4. Some videos have no available file. You can still open the original on YouTube.";
 
 export const metadata: Metadata = {

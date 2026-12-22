@@ -24,8 +24,10 @@ export interface DownloaderCopy {
   inputLabel: string;
   paste: string;
   pasteHint: string;
-  /** Desired desktop CTA ("Download Without Watermark"). */
+  /** TikTok desktop CTA ("Download Without Watermark"). */
   submit: string;
+  /** Neutral desktop CTA used on Instagram, Facebook and YouTube. */
+  submitOptions: string;
   /** The same CTA where it must fit a phone-width button. */
   submitShort: string;
   analyzing: string;
@@ -56,6 +58,7 @@ export const ENGLISH_DOWNLOADER_COPY: DownloaderCopy = {
   paste: "Paste",
   pasteHint: "Paste video link from clipboard",
   submit: "Download Without Watermark",
+  submitOptions: "Check download options",
   submitShort: "Download",
   analyzing: "Analyzing stream…",
   idleHint: "Paste a link to start",
@@ -84,6 +87,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Pegar",
     pasteHint: "Pegar el enlace desde el portapapeles",
     submit: "Descargar sin marca de agua",
+    submitOptions: "Ver opciones de descarga",
     submitShort: "Descargar",
     analyzing: "Analizando el vídeo…",
     idleHint: "Pega un enlace para empezar",
@@ -110,6 +114,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "لصق",
     pasteHint: "لصق رابط الفيديو من الحافظة",
     submit: "تنزيل بدون علامة مائية",
+    submitOptions: "عرض خيارات التنزيل",
     submitShort: "تنزيل",
     analyzing: "جارٍ تحليل الفيديو…",
     idleHint: "الصق رابطًا للبدء",
@@ -136,6 +141,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Einfügen",
     pasteHint: "Video-Link aus der Zwischenablage einfügen",
     submit: "Ohne Wasserzeichen herunterladen",
+    submitOptions: "Download-Optionen anzeigen",
     submitShort: "Laden",
     analyzing: "Stream wird analysiert…",
     idleHint: "Link einfügen, um zu starten",
@@ -162,6 +168,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Colar",
     pasteHint: "Colar o link do vídeo da área de transferência",
     submit: "Ver opções de download",
+    submitOptions: "Ver opções de download",
     submitShort: "Baixar",
     analyzing: "Analisando o vídeo…",
     idleHint: "Cole um link para começar",
@@ -188,6 +195,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Tempel",
     pasteHint: "Tempel tautan video dari papan klip",
     submit: "Unduh tanpa watermark",
+    submitOptions: "Lihat opsi unduhan",
     submitShort: "Unduh",
     analyzing: "Menganalisis video…",
     idleHint: "Tempel tautan untuk mulai",
@@ -214,6 +222,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "पेस्ट",
     pasteHint: "क्लिपबोर्ड से वीडियो लिंक पेस्ट करें",
     submit: "बिना वॉटरमार्क डाउनलोड करें",
+    submitOptions: "डाउनलोड विकल्प देखें",
     submitShort: "डाउनलोड",
     analyzing: "वीडियो जाँचा जा रहा है…",
     idleHint: "शुरू करने के लिए लिंक पेस्ट करें",
@@ -240,6 +249,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "پیسٹ",
     pasteHint: "کلپ بورڈ سے ویڈیو لنک پیسٹ کریں",
     submit: "بغیر واٹر مارک ڈاؤن لوڈ کریں",
+    submitOptions: "ڈاؤن لوڈ کے اختیارات دیکھیں",
     submitShort: "ڈاؤن لوڈ",
     analyzing: "ویڈیو دیکھی جا رہی ہے…",
     idleHint: "شروع کرنے کے لیے لنک پیسٹ کریں",
@@ -266,6 +276,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Dán",
     pasteHint: "Dán liên kết video từ bộ nhớ tạm",
     submit: "Tải video không logo",
+    submitOptions: "Xem tùy chọn tải xuống",
     submitShort: "Tải xuống",
     analyzing: "Đang phân tích video…",
     idleHint: "Dán liên kết để bắt đầu",
@@ -292,6 +303,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "วาง",
     pasteHint: "วางลิงก์วิดีโอจากคลิปบอร์ด",
     submit: "ดาวน์โหลดแบบไม่มีลายน้ำ",
+    submitOptions: "ดูตัวเลือกการดาวน์โหลด",
     submitShort: "ดาวน์โหลด",
     analyzing: "กำลังวิเคราะห์วิดีโอ…",
     idleHint: "วางลิงก์เพื่อเริ่ม",
@@ -318,6 +330,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "I-paste",
     pasteHint: "I-paste ang link ng video mula sa clipboard",
     submit: "I-download na walang watermark",
+    submitOptions: "Tingnan ang mga opsyon sa pag-download",
     submitShort: "I-download",
     analyzing: "Sinusuri ang video…",
     idleHint: "Mag-paste ng link para magsimula",
@@ -344,6 +357,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Yapıştır",
     pasteHint: "Video bağlantısını panodan yapıştır",
     submit: "Filigransız indir",
+    submitOptions: "İndirme seçeneklerini gör",
     submitShort: "İndir",
     analyzing: "Video çözümleniyor…",
     idleHint: "Başlamak için bir bağlantı yapıştırın",
@@ -370,6 +384,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     paste: "Coller",
     pasteHint: "Coller le lien de la vidéo depuis le presse-papiers",
     submit: "Télécharger sans filigrane",
+    submitOptions: "Voir les options de téléchargement",
     submitShort: "Télécharger",
     analyzing: "Analyse de la vidéo…",
     idleHint: "Collez un lien pour commencer",

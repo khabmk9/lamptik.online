@@ -99,14 +99,11 @@
   function startDownload(url) {
     if (!url) return;
     if (url.includes("/api/download")) {
-      // Attachment response: the download starts, the popup stays put.
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.rel = "noopener";
-      anchor.style.display = "none";
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
+      chrome.runtime.sendMessage({ type: "lamptik:download", url }, (response) => {
+        if (chrome.runtime.lastError || !response || !response.ok) {
+          setStatus((response && response.error) || "Could not start the download.", "error");
+        }
+      });
       return;
     }
     chrome.tabs.create({ url });
@@ -128,11 +125,13 @@
 
     ui.mp4.disabled = !videoUrl;
     ui.mp4.dataset.href = videoUrl;
-    ui.mp4.textContent = videoUrl ? "Download HD MP4" : "MP4 not available";
+    ui.mp4.textContent = videoUrl ? "Download MP4" : "MP4 not available";
 
     ui.mp3.disabled = !audioUrl;
     ui.mp3.dataset.href = audioUrl;
-    ui.mp3.textContent = audioUrl ? "Download MP3" : "MP3 not available";
+    ui.mp3.textContent = audioUrl
+      ? (media.audioFormat === "m4a" ? "Download M4A" : "Download Audio")
+      : "Audio not available";
 
     setStatus(
       videoUrl || audioUrl ? "Ready — saved by your browser." : "No stream came back for this video.",

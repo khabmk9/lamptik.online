@@ -4,14 +4,16 @@
   "version": "1.0.0",
   "description": "Save YouTube, TikTok, Instagram and Facebook videos as MP4 or MP3 with one click — powered by lamptik.online. Free, no account, no watermark.",
   "minimum_chrome_version": "116",
-  "permissions": ["activeTab", "storage"],
+  "permissions": ["activeTab", "storage", "downloads"],
   "host_permissions": [
     "*://*.youtube.com/*",
+    "*://youtu.be/*",
     "*://*.tiktok.com/*",
     "*://*.instagram.com/*",
+    "*://*.instagr.am/*",
     "*://*.facebook.com/*",
-    "*://*.x.com/*",
-    "*://*.twitter.com/*",
+    "*://fb.watch/*",
+    "*://*.fb.com/*",
     "https://www.lamptik.online/*"
   ],
   "background": {
@@ -40,8 +42,7 @@
         "*://*.tiktok.com/*",
         "*://*.instagram.com/*",
         "*://*.facebook.com/*",
-        "*://*.x.com/*",
-        "*://*.twitter.com/*"
+        "*://fb.watch/*"
       ],
       "js": ["content.js"],
       "css": ["content.css"],

@@ -191,13 +191,20 @@
     if (!url) return;
     try {
       if (url.includes("/api/download")) {
-        const anchor = el("a");
-        anchor.href = url;
-        anchor.rel = "noopener";
-        anchor.style.display = "none";
-        document.body.appendChild(anchor);
-        anchor.click();
-        window.setTimeout(() => anchor.remove(), 5000);
+        // Ask the background worker to use Chrome's own download manager.
+        // This never navigates the host page and does not depend on the host
+        // site's link handling.
+        chrome.runtime.sendMessage({ type: "lamptik:download", url }, (response) => {
+          if (chrome.runtime.lastError || !response || !response.ok) {
+            const anchor = el("a");
+            anchor.href = url;
+            anchor.rel = "noopener";
+            anchor.style.display = "none";
+            document.body.appendChild(anchor);
+            anchor.click();
+            window.setTimeout(() => anchor.remove(), 5000);
+          }
+        });
         return;
       }
       window.open(url, "_blank", "noopener,noreferrer");
@@ -278,7 +285,7 @@
       status.dataset.state = "loading";
 
       const actions = el("div", "lamptik-pop-actions");
-      const videoAction = el("button", "lamptik-act lamptik-act-primary", "Download HD MP4");
+      const videoAction = el("button", "lamptik-act lamptik-act-primary", "Download MP4");
       videoAction.type = "button";
       videoAction.disabled = true;
       const audioAction = el("button", "lamptik-act", "Download MP3");
@@ -367,12 +374,14 @@
     refs.videoAction.dataset.href = videoUrl;
     refs.videoAction.disabled = !videoUrl;
     refs.videoAction.textContent = videoUrl
-      ? "Download HD MP4"
+      ? "Download MP4"
       : "MP4 not available for this video";
 
     refs.audioAction.dataset.href = audioUrl;
     refs.audioAction.disabled = !audioUrl;
-    refs.audioAction.textContent = audioUrl ? "Download MP3" : "MP3 not available";
+    refs.audioAction.textContent = audioUrl
+      ? (media.audioFormat === "m4a" ? "Download M4A" : "Download Audio")
+      : "Audio not available";
 
     setStatus(
       refs.status,

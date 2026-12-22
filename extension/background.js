@@ -30,6 +30,10 @@ const RESOLVE_TIMEOUT_MS = 25_000;
 /** @type {Map<string, { at: number, payload: object }>} */
 const cache = new Map();
 
+function hostIs(host, base) {
+  return host === base || host.endsWith("." + base);
+}
+
 /** @param {string} url */
 function platformOf(url) {
   let host = "";
@@ -38,10 +42,10 @@ function platformOf(url) {
   } catch {
     return null;
   }
-  if (host === "youtu.be" || host.endsWith("youtube.com")) return "youtube";
-  if (host.endsWith("tiktok.com")) return "tiktok";
-  if (host.endsWith("instagram.com")) return "instagram";
-  if (host.endsWith("facebook.com") || host === "fb.watch") return "facebook";
+  if (hostIs(host, "youtube.com") || hostIs(host, "youtu.be")) return "youtube";
+  if (hostIs(host, "tiktok.com")) return "tiktok";
+  if (hostIs(host, "instagram.com") || hostIs(host, "instagr.am")) return "instagram";
+  if (hostIs(host, "facebook.com") || hostIs(host, "fb.watch") || hostIs(host, "fb.com")) return "facebook";
   return null;
 }
 
@@ -74,6 +78,7 @@ function normalize(data) {
     videoHd: absoluteUrl(media.videoHd) || absoluteUrl(media.videoDirect),
     videoSd: absoluteUrl(media.videoSd),
     audioMp3: absoluteUrl(media.audioMp3) || absoluteUrl(media.audioDirect),
+    audioFormat: typeof media.audioFormat === "string" ? media.audioFormat : null,
     pageUrl:
       typeof media.canonicalUrl === "string" && /^https?:\/\//i.test(media.canonicalUrl)
         ? media.canonicalUrl
@@ -154,12 +159,37 @@ async function resolve(url, force) {
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (!message || message.type !== "lamptik:resolve" || typeof message.url !== "string") {
-    return undefined;
+  if (!message || typeof message.type !== "string") return undefined;
+  if (message.type === "lamptik:resolve" && typeof message.url === "string") {
+    resolve(message.url, message.force === true)
+      .then(sendResponse)
+      .catch(() => sendResponse(failure("Unexpected extension error.")));
+    return true;
   }
-  resolve(message.url, message.force === true)
-    .then(sendResponse)
-    .catch(() => sendResponse(failure("Unexpected extension error.")));
-  // Keep the message channel open for the async response.
-  return true;
+  if (message.type === "lamptik:download" && typeof message.url === "string") {
+    // Only the site's own attachment endpoint is handed to Chrome's download
+    // manager. Any other URL is refused, so a page cannot ask the extension to
+    // fetch arbitrary files.
+    let allowed = false;
+    try {
+      const target = new URL(message.url);
+      allowed = target.protocol === "https:" && target.hostname === "www.lamptik.online" && target.pathname === "/api/download";
+    } catch {
+      allowed = false;
+    }
+    if (!allowed) {
+      sendResponse({ ok: false, error: "Only LampTik attachment links are allowed." });
+      return undefined;
+    }
+    chrome.downloads.download({ url: message.url, saveAs: false }, (downloadId) => {
+      const lastError = chrome.runtime.lastError;
+      if (lastError || typeof downloadId !== "number") {
+        sendResponse({ ok: false, error: (lastError && lastError.message) || "Could not start the download." });
+        return;
+      }
+      sendResponse({ ok: true, downloadId });
+    });
+    return true;
+  }
+  return undefined;
 });
