@@ -60,7 +60,7 @@ export function PlatformLanguages({ platform }: { platform: LocalizedPlatform })
       <div className="shell">
         <p className="eyebrow">
           <Globe className="size-3.5" aria-hidden="true" />
-          {PLATFORM_LOCALES.length + 1} languages
+          {SITE_COUNTS.localizedPlatformLocales + 1} languages
         </p>
         <h2 className="balance mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-headline">
           This downloader, in your language.
