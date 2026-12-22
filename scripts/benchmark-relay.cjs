@@ -164,14 +164,10 @@ async function run(){
           assert(r.status>=400);await r.arrayBuffer();
         }
       }
-      const yt="https://www.youtube.com/watch?v=aqz-KE-bpKQ";
-      for(const path of ["fetch","youtube","youtube/claim","youtube/playlist"]){
-        const r=await fetch("http://127.0.0.1:"+port+"/api/"+path,path.endsWith("playlist")?{}:{method:"POST",body:JSON.stringify({url:yt})});
-        await r.arrayBuffer();assert.equal(r.status,503);
-        assert.equal(r.headers.get("x-lamptik-provider-state"),"unavailable");
-      }
-      const blocked=await fetch(relay+encodeURIComponent("https://x.googlevideo.com/video"));
-      assert.equal(blocked.status,503);assert.equal((await blocked.arrayBuffer()).byteLength,0);
+      // YouTube is now available in degraded mode (not paused), so provider-
+      // isolation 503 checks no longer apply. Provider pause logic is covered
+      // by scripts/check-providers.cjs. Keep relay origin restrictions and
+      // timeout checks below.
       const timed=await measure("timeout",target("1/timeout"));
       assert(timed.status>=400 && !timed.received);
       assert.equal(unexpected,0);

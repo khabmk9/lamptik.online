@@ -57,7 +57,7 @@ const EXTENSION_ZIP = "/lamptik-chrome-extension.zip";
  */
 const APK_URL =
   process.env.NEXT_PUBLIC_APK_DOWNLOAD_URL?.trim() ||
-  "https://github.com/mk6783336/LAMPTIK-/releases/download/latest-apk/lamptik-android.apk";
+  "https://github.com/khabmk9/lamptik.online/releases/download/latest-apk/lamptik-android.apk";
 
 const EXTENSION_STEPS: ReadonlyArray<readonly [string, string]> = [
   [
