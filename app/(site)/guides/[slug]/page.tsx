@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BookOpen, Sparkles } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
+import { GuideContextualSponsor, SponsorSectionExperiment } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteFooter } from "@/components/site-footer";
@@ -261,7 +263,8 @@ export default async function GuidePage({
 
               <div className="mt-11 space-y-11">
                 {guide.sections.map((section, index) => (
-                  <section key={section.heading}>
+                  <Fragment key={section.heading}>
+                  <section>
                     <div className="flex items-center gap-3">
                       <span className="micro shrink-0 tabular-nums text-[var(--text-3)]">
                         {String(index + 1).padStart(2, "0")}
@@ -296,6 +299,8 @@ export default async function GuidePage({
                       </ul>
                     ) : null}
                   </section>
+                  {index === 0 ? <GuideContextualSponsor /> : null}
+                  </Fragment>
                 ))}
               </div>
 
@@ -387,6 +392,8 @@ export default async function GuidePage({
                   </Link>
                 </div>
               </div>
+
+              <SponsorSectionExperiment />
 
               <PlatformBridge host="guide" />
 

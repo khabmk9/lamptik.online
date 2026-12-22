@@ -4,24 +4,22 @@ import { gtagCommand, pushDataLayerEvent } from "@/lib/gtag";
 /**
  * Google Analytics 4 configuration.
  *
- * Two GA4 properties receive this site's traffic: `G-TLNZNDJD4J` (the
- * original) and `G-8YQHV877RV`. They share one gtag.js download: every
- * `config` call opens a destination, so a page view or custom event is sent
- * once to each property. That is two collect hits per event, one per `tid` —
- * not the double-counting a second tag on the *same* property would cause.
+ * One verified destination receives this site's traffic:
+ * `G-8YQHV877RV` (the stream for https://www.lamptik.online/). The older
+ * `G-TLNZNDJD4J` destination is deliberately excluded until its ownership
+ * and purpose are independently verified; do not add it back here.
  *
- * The IDs are declared here, once, rather than pasted into each route.
- * `NEXT_PUBLIC_GA_MEASUREMENT_ID` and `NEXT_PUBLIC_GA_MEASUREMENT_ID_2`
- * override the first and second ID (comma-separated lists are accepted), and
- * setting one to an empty string removes that destination — so a preview, a
- * retired property or a new one needs no code change.
+ * The ID is declared once rather than pasted into each route.
+ * `NEXT_PUBLIC_GA_MEASUREMENT_ID` overrides it (comma-separated lists are
+ * accepted), and setting it to an empty string disables the tag — so a
+ * preview or a retired property needs no code change.
  *
  * Consent is handled separately: `components/consent-mode.tsx` puts Google
  * Consent Mode v2 into "denied" before this tag loads, and the tag itself
  * still sends cookieless page views in that state. Nothing here grants
  * storage on its own.
  */
-const FALLBACK_GA_IDS = ["G-TLNZNDJD4J", "G-8YQHV877RV"] as const;
+const DEFAULT_GA_ID = "G-8YQHV877RV";
 
 /** One env value → zero or more collated measurement IDs. `""` disables. */
 function parseMeasurementIds(raw: string | undefined, fallback: string): string[] {
@@ -35,10 +33,7 @@ function parseMeasurementIds(raw: string | undefined, fallback: string): string[
 }
 
 export const gaMeasurementIds: readonly string[] = Array.from(
-  new Set([
-    ...parseMeasurementIds(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID, FALLBACK_GA_IDS[0]),
-    ...parseMeasurementIds(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID_2, FALLBACK_GA_IDS[1]),
-  ]),
+  new Set(parseMeasurementIds(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID, DEFAULT_GA_ID)),
 );
 
 /** The destination gtag.js is loaded with; the rest are `config`-only. */

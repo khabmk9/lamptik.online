@@ -14,7 +14,7 @@ import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
-import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
+import { ResultAdExperiment } from "@/components/ads/ad-experiment";
 import { smartlinkUrl } from "@/lib/monetization";
 
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
@@ -662,7 +662,7 @@ export function ResultPanel({
           ) : null}
 
           {/* The unfilled banner already offers the same sponsor link. */}
-          <VisualAdSlot variant="result" className="peer/result mt-1" />
+          <ResultAdExperiment className="peer/result mt-1" />
 
           {sponsorUrl ? (
             <a
@@ -689,7 +689,7 @@ export function ResultPanel({
             </a>
           ) : null}
 
-          {/* Second pageview from the same visit: the four creator tools sit
+          {/* Second pageview from the same visit: the creator tools sit
               right under a visitor who has already saved a file. */}
           <CreatorToolkitBar className="mt-1" />
 

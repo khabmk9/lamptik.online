@@ -19,7 +19,7 @@ export interface BridgeCopy {
  * and its one page-one position, and `/de`, `/fr` and `/ar` are the same page
  * shape in higher-CPM markets. Every one of them now links — in flow, not from
  * the footer — to the two downloaders Google has not crawled yet, to the Reels
- * audio page, and to the four creator micro-tools that just got indexed. The
+ * audio page, and to the creator micro-tools that are indexed. The
  * anchor text is the query each destination answers, so the link is a topic
  * signal as well as a crawl path.
  *

@@ -8,6 +8,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+  "release:artifact": "node scripts/package-release-artifact.mjs",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check:links": "node scripts/check-content-links.mjs",

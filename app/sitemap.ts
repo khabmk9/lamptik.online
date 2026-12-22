@@ -214,7 +214,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
    * `...subTools` because that array is generated from the same slugs the
    * routes use, but it cannot resolve a URL built from an imported object. A
    * literal entry keeps the "route exists ⇔ sitemap lists it" assertion active
-   * for these four pages, which is the check that catches a typo before a
+   * for these pages, which is the check that catches a typo before a
    * crawler does.
    */
   const creatorTools: MetadataRoute.Sitemap = [
@@ -241,6 +241,24 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date("2026-11-09"),
       changeFrequency: "monthly",
       priority: 0.85,
+    },
+    {
+      url: `${siteUrl}/subtitle-timing-editor`,
+      lastModified: new Date("2026-12-22"),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/audio-extractor`,
+      lastModified: new Date("2026-12-22"),
+      changeFrequency: "monthly",
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/video-frame-extractor`,
+      lastModified: new Date("2026-12-22"),
+      changeFrequency: "monthly",
+      priority: 0.8,
     },
   ];
 

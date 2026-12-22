@@ -1,0 +1,159 @@
+name: Release build (Linux)
+
+# Builds and checks a Linux-compatible release on GitHub's standard Ubuntu
+# runner. No deployment, no secrets, no DNS or hosting changes. The artifact
+# holds runtime files only and is retained for a bounded period.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to build"
+        required: true
+        default: "codex/cloud-production-recovery"
+        type: string
+      expected_sha:
+        description: "Full 40-character commit SHA that HEAD must match (optional)"
+        required: false
+        default: ""
+        type: string
+  push:
+    branches:
+      - codex/cloud-production-recovery
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Verify, QA and package Linux release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-8YQHV877RV
+      NEXT_PUBLIC_YOUTUBE_STATE: unavailable
+      NEXT_PUBLIC_INSTAGRAM_STATE: unavailable
+      NEXT_PUBLIC_TIKTOK_STATE: available
+      NEXT_PUBLIC_FACEBOOK_STATE: available
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          expected="${{ inputs.expected_sha }}"
+          if [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+            echo "::error::HEAD $actual does not match expected_sha $expected"
+            exit 1
+          fi
+          if [ "${{ github.event_name }}" = "push" ] && [ "$actual" != "$GITHUB_SHA" ]; then
+            echo "::error::Checked-out HEAD $actual does not match pushed commit $GITHUB_SHA"
+            exit 1
+          fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "SOURCE_REVISION=$actual" >> "$GITHUB_ENV"
+          echo "Resolved source revision: $actual"
+
+      - name: Set up pinned Node runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Report runner and runtime
+        run: |
+          uname -a
+          cat /etc/os-release | head -4
+          node --version
+          npm --version
+
+      - name: Install exact dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Run production verification
+        run: npm run verify
+
+      - name: Run release QA suite
+        run: npm run qa:release -- --built
+
+      - name: Package release artifact with checksums
+        run: |
+          set -euo pipefail
+          node scripts/package-release-artifact.mjs \
+            --out release-artifact \
+            --revision "$SOURCE_REVISION" \
+            --ref "${GITHUB_REF_NAME}"
+          (cd release-artifact && sha256sum -c SHA256SUMS)
+
+      - name: Verify artifact contents and startup
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(ls release-artifact/lamptik-release-*.tar.gz)"
+          mkdir -p /tmp/lamptik-artifact
+          tar -xzf "$archive" -C /tmp/lamptik-artifact
+          release_dir="$(find /tmp/lamptik-artifact -mindepth 1 -maxdepth 1 -type d | head -1)"
+          test -f "$release_dir/.next/BUILD_ID"
+          test -f "$release_dir/REVISION"
+          test -f "$release_dir/MANIFEST.json"
+          if tar -tzf "$archive" | grep -E '(^|/)(\.env(\.|$)|\.git(/|$)|\.scratch(/|$)|node_modules(/|$))'; then
+            echo "::error::artifact contains excluded paths"
+            exit 1
+          fi
+          cd "$release_dir"
+          if grep -R -q 'G-TLNZNDJD4J' .next; then
+            echo "::error::legacy analytics destination G-TLNZNDJD4J exists in the built release"
+            exit 1
+          fi
+          if ! grep -R -q 'G-8YQHV877RV' .next; then
+            echo "::error::verified analytics destination G-8YQHV877RV missing from the built release"
+            exit 1
+          fi
+          npm ci --omit=dev --no-audit --no-fund
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100 > /tmp/lamptik-start.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3100/api/health > /tmp/lamptik-health.json 2>/dev/null; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/lamptik-start.log
+            echo "::error::release artifact did not start"
+            exit 1
+          fi
+          grep -q '"status":"ok"' /tmp/lamptik-health.json
+          curl -fsS http://127.0.0.1:3100/ > /tmp/lamptik-home.html
+          grep -q 'GTM-PF5KDMW4' /tmp/lamptik-home.html
+          echo "Artifact started and served the expected homepage."
+
+      - name: Upload versioned release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamptik-release-${{ github.sha }}
+          path: |
+            release-artifact/lamptik-release-*.tar.gz
+            release-artifact/lamptik-release-*.tar.gz.sha256
+            release-artifact/SHA256SUMS
+            release-artifact/REVISION
+            release-artifact/MANIFEST.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

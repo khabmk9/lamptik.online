@@ -10,9 +10,10 @@ import { whenIdle } from "@/lib/idle";
 
 /**
  * One Google tag for the whole site — gtag.js loaded once, then `config`d for
- * every GA4 destination in `gaMeasurementIds` (`G-TLNZNDJD4J`, then
- * `G-8YQHV877RV`). Loading the script twice, once per property, would pull
- * duplicate copies of the same library; configuring twice does not.
+ * the verified GA4 destination in `gaMeasurementIds` (`G-8YQHV877RV`).
+ * The older `G-TLNZNDJD4J` destination is intentionally not configured.
+ * Loading the script twice, once per property, would pull duplicate copies
+ * of the same library; configuring twice does not.
  *
  * Why this is a component and not a pasted `<head>` snippet:
  *

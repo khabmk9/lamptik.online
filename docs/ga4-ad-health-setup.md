@@ -59,7 +59,7 @@ future run that fails can be diagnosed instead of re-derived:
 | Item | Value |
 |---|---|
 | GA4 property | `561275135` (`hu dev`) — the stream `lamptik` carries this site's traffic |
-| Measurement id | `G-8YQHV877RV` (the second property, `G-TLNZNDJD4J`, also receives page views) |
+| Measurement id | `G-8YQHV877RV` (the verified web stream; older `G-TLNZNDJD4J` is excluded) |
 | Cloud project | `rich-atom-475012-v2` |
 | Service account | `lamptik-reporting@rich-atom-475012-v2.iam.gserviceaccount.com` |
 | APIs enabled | Google Analytics Data API, Google Search Console API |

@@ -7,6 +7,7 @@ import { JsonLd, siteEntityGraph } from "@/components/seo/JsonLd";
 import { GlyphSprite } from "@/components/glyph";
 import { WebVitals } from "@/components/web-vitals";
 import { AdOverlayGuard } from "@/components/ad-overlay-guard";
+import { MobileStickyAdExperiment } from "@/components/ads/ad-experiment";
 import { SocialBarAd } from "@/components/adsterra-social-bar";
 
 import "@/app/globals.css";
@@ -108,6 +109,7 @@ export function RootDocument({
         <ConsentBar />
         {/* The Social Bar is one script tag in the head, above. */}
         <AdOverlayGuard />
+        <MobileStickyAdExperiment />
         {children}
         <OptionalService purpose="analytics"><GoogleAnalytics /></OptionalService>
         {/* Field LCP / CLS / INP per pageview, flushed on page hide into the

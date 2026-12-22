@@ -27,8 +27,8 @@ import { gtmContainerId } from "@/lib/analytics";
  * pending). The Consent Mode v2 defaults in `components/consent-mode.tsx` are a
  * plain inline head script, so they always run before any tag.
  *
- * One Google property per job: the direct GA4 tags (`G-TLNZNDJD4J` and
- * `G-8YQHV877RV`) in `components/google-analytics.tsx` remain the measurement
+ * One Google property per job: the direct GA4 tag (`G-8YQHV877RV`, with the
+ * older `G-TLNZNDJD4J` excluded) in `components/google-analytics.tsx` remains the measurement
  * path for this site, and they are what the `download_start` /
  * `platform_switch` events are sent to. Do not also configure GA4
  * configuration tags for those measurement IDs inside this container — that

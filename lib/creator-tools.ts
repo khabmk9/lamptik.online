@@ -1,15 +1,16 @@
 import type { ToolFaq } from "@/lib/content/tool-seo";
 
 /**
- * The four creator micro-tools.
+ * The creator micro-tools.
  *
  * These are deliberately *not* downloader pages. Every head term in this
  * category ("tiktok downloader", "instagram reels downloader") is held by a
  * DR 80+ site, and a three-week-old domain cannot outrank that on a KD 80
- * query. These four answer questions the download giants do not: what TikTok
- * pays, where a caption may safely sit in a 9:16 frame, what the cover image
- * is, and what the caption actually says. Three of them need no upload at all,
- * and all four end with a download so the visit is not a dead end.
+ * query. These pages answer adjacent jobs the download giants do not: what
+ * TikTok pays, where a caption may safely sit, what the published cover is,
+ * what the caption says, how subtitle cues line up, how to save local audio
+ * as WAV, and how to capture a full-resolution PNG frame from a local video.
+ * Five tools run entirely in the browser and two look up a public post.
  *
  * `CREATOR_TOOLS` is the single source for the routes, the sitemap entries,
  * /tools, the footer, `llms.txt` and the schema — a tool that exists without an
@@ -365,6 +366,219 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       "video-thumbnail-downloader",
       "tiktok-safe-zone-checker",
       "tiktok-money-calculator",
+    ],
+  },
+  {
+    slug: "subtitle-timing-editor",
+    name: "Subtitle Timing Editor (SRT & WebVTT)",
+    title: "Subtitle Timing Editor — Shift SRT & VTT Cues | LampTik",
+    description:
+      "Shift every subtitle cue earlier or later with millisecond precision, convert SRT to WebVTT and back, and download the retimed file — all in your browser.",
+    h1Lead: "Shift every subtitle cue.",
+    h1Accent: "Keep the words in sync.",
+    eyebrow: "SRT · WebVTT · Browser only",
+    lede:
+      "A title card ran two seconds long, a clip lost its intro, or the audio was retimed after export. Instead of dragging every cue by hand, shift the whole file by one offset, convert between SRT and WebVTT, and check the new end time before you post.",
+    features: [
+      "Shift all cues earlier or later by a custom millisecond offset",
+      "Convert between SubRip (.srt) and WebVTT (.vtt)",
+      "Millisecond-accurate timing with negative-start protection",
+      "Runs locally — subtitle files never leave the tab",
+    ],
+    facts: [
+      ["Formats", "SRT · WebVTT"],
+      ["Precision", "1 millisecond"],
+      ["Max file", "2 MB"],
+      ["Upload", "None — stays local"],
+    ],
+    steps: [
+      {
+        title: "Load or paste the subtitles",
+        body: "Choose an .srt or .vtt file from your device, or paste the cue text straight into the box. The file is read in this tab and never sent to a server.",
+      },
+      {
+        title: "Enter the shift",
+        body: "Positive numbers move every cue later; negative numbers move them earlier. Use the quick half-second and one-second buttons for small corrections.",
+      },
+      {
+        title: "Pick the output format and save",
+        body: "Choose SRT or WebVTT, check the new end time and preview, then copy the result or download it as a file.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How do I shift subtitles by one second?",
+        answer:
+          "Enter 1 to move every cue one second later, or -1 to move it one second earlier, then download the file. The quick buttons step by 0.5 and 1 second, and the number field accepts any offset between -3600 and +3600 seconds. Each timestamp is rounded to the nearest millisecond, so a shift does not accumulate drift across a long file.",
+      },
+      {
+        question: "Can it convert SRT to WebVTT?",
+        answer:
+          "Yes. SubRip uses a comma before the milliseconds and numbers each cue; WebVTT uses a dot, starts with a WEBVTT header and does not require cue numbers. The editor writes the timing and cue text in the format you choose. WebVTT cue settings after the end timestamp, such as align:start or position:10%, and STYLE, REGION or NOTE blocks are not carried into the output because this tool edits timing and text only.",
+      },
+      {
+        question: "Why does it reject a large negative shift?",
+        answer:
+          "Subtitle files cannot have a cue that starts before 00:00:00. If the first cue would move below zero, the editor stops and asks for a smaller negative shift instead of silently clipping it, because clipping would change that cue's duration and desynchronise it from the video.",
+      },
+      {
+        question: "Does shifting fix overlapping or badly timed cues?",
+        answer:
+          "No. This is a uniform offset: every cue moves by the same amount and keeps its original duration. If individual cues overlap or a single line is late, adjust those cues in your editor first, then use this tool for a global offset.",
+      },
+      {
+        question: "Are my subtitle files uploaded?",
+        answer:
+          "No. The file is read with the browser's local File API and the parsing, shifting and export happen in the page. Nothing is sent to LampTik's server, and no account is needed.",
+      },
+    ],
+    updatedAt: "2026-12-22",
+    related: [
+      "tiktok-caption-hashtag-extractor",
+      "video-frame-extractor",
+      "tiktok-safe-zone-checker",
+    ],
+  },
+  {
+    slug: "audio-extractor",
+    name: "Video to WAV Audio Extractor",
+    title: "Video to WAV Audio Extractor — Save Owned Audio Locally | LampTik",
+    description:
+      "Extract the audio track from an owned video or audio file as uncompressed 16-bit WAV in your browser, with preview and duration details. No upload, no account.",
+    h1Lead: "Pull the audio out.",
+    h1Accent: "Save it as WAV.",
+    eyebrow: "Local file · WAV export",
+    lede:
+      "Need the voice-over, music bed or reference track from a clip you own? Decode the audio in your browser and save a standard PCM WAV that opens in every editor — without uploading the video anywhere.",
+    features: [
+      "Decode the audio track from a local video or audio file",
+      "Export 16-bit PCM WAV at the browser's working sample rate",
+      "Preview the extracted audio before saving",
+      "No upload, no account, no server processing",
+    ],
+    facts: [
+      ["Output", "WAV · 16-bit PCM"],
+      ["Channels", "Mono or stereo"],
+      ["Max clip", "15 minutes"],
+      ["Upload", "None — stays local"],
+    ],
+    steps: [
+      {
+        title: "Choose an owned video or audio file",
+        body: "Pick an MP4, WebM, MOV, MP3, WAV or another file the browser can decode. The file stays on your device and is read into this tab.",
+      },
+      {
+        title: "Extract the audio track",
+        body: "The browser decodes the audio and converts it to 16-bit PCM WAV at its working sample rate (commonly 44.1 or 48 kHz). Mono stays mono; stereo stays stereo.",
+      },
+      {
+        title: "Preview and download",
+        body: "Listen to the extracted track in the page, check the duration, sample rate and file size, then save the WAV with one click.",
+      },
+    ],
+    faqs: [
+      {
+        question: "Does this convert MP4 to MP3?",
+        answer:
+          "No. It saves uncompressed WAV instead. A browser does not include a built-in MP3 encoder, and adding one would mean downloading a separate encoding library; WAV needs no extra dependency, is lossless, and opens in Premiere, Audition, DaVinci Resolve, CapCut and most audio editors. The browser may resample the track to its working rate (usually 44.1 or 48 kHz) while decoding. You can convert the WAV to MP3 in the editor you already use if you need a smaller file.",
+      },
+      {
+        question: "Why is the WAV file larger than the source audio?",
+        answer:
+          "WAV stores uncompressed 16-bit samples. Stereo at 44.1 kHz costs about 176 kB per second, roughly 10.6 MB for a minute, while AAC in an MP4 is usually 10 to 20 times smaller. The upside is that the extracted audio has no extra lossy encoding step.",
+      },
+      {
+        question: "Which video files work?",
+        answer:
+          "It depends on what your browser can decode: MP4 with AAC or MP3 audio, WebM, WAV and OGG generally work in current Chrome, Edge, Firefox and Safari. Unsupported codecs, damaged files and DRM-protected media return a clear error instead of a silent or broken file.",
+      },
+      {
+        question: "Is there a length limit?",
+        answer:
+          "Yes. Files up to 250 MB and decoded audio up to 15 minutes are accepted so the WAV buffer does not exhaust memory on a phone or a modest laptop. Trim longer videos first, or extract a shorter section.",
+      },
+      {
+        question: "Is my video uploaded to a server?",
+        answer:
+          "No. The file is decoded with the browser's Web Audio API in the page. Nothing is sent to LampTik, no account is required, and the download is created in the tab.",
+      },
+    ],
+    updatedAt: "2026-12-22",
+    related: [
+      "video-frame-extractor",
+      "subtitle-timing-editor",
+      "video-thumbnail-downloader",
+    ],
+  },
+  {
+    slug: "video-frame-extractor",
+    name: "Video Frame Extractor (PNG)",
+    title: "Video Frame Extractor — Save a PNG Frame from a Video | LampTik",
+    description:
+      "Pick any timestamp in a local video and save that frame as a full-resolution PNG poster or thumbnail. Browser-only with no upload and no account.",
+    h1Lead: "Grab any frame.",
+    h1Accent: "Save it as a PNG.",
+    eyebrow: "Local video · PNG frame",
+    lede:
+      "A good frame can become a thumbnail, a poster, a reference or a still for a carousel. Scrub to the timestamp you want and export the frame at the video's native resolution — without installing another app or uploading your clip.",
+    features: [
+      "Scrub to any timestamp in a local video",
+      "Export a full-resolution PNG at native video size",
+      "See the exact width, height and capture time",
+      "Runs in the tab — no upload, no server",
+    ],
+    facts: [
+      ["Output", "PNG image"],
+      ["Resolution", "Native video frame"],
+      ["Formats", "Browser-supported MP4 / WebM / MOV"],
+      ["Upload", "None — stays local"],
+    ],
+    steps: [
+      {
+        title: "Choose a local video",
+        body: "Pick an MP4, WebM or MOV that your browser can play. The file stays on your device; only its metadata is read to set the timeline.",
+      },
+      {
+        title: "Scrub to the frame",
+        body: "Drag the timeline or type the exact second you want. The clip stays paused until you capture, so you can fine-tune the moment.",
+      },
+      {
+        title: "Capture and download PNG",
+        body: "The frame is drawn at the video's native width and height, then saved as a lossless PNG you can reuse as a poster or thumbnail.",
+      },
+    ],
+    faqs: [
+      {
+        question: "How is this different from the thumbnail downloader?",
+        answer:
+          "The thumbnail downloader looks up the cover image a platform publishes for a post link. This frame extractor works on a video file you already have and lets you choose any moment in it, so you can capture a product shot, a reaction or a clean background that never appears in the platform cover.",
+      },
+      {
+        question: "Is the exported frame the exact frame I picked?",
+        answer:
+          "The browser seeks to the timestamp you enter and draws the decoded frame at that position. Exact frame accuracy depends on how the video was encoded: long-GOP files can land on the nearest decodable frame within a fraction of a second, while short clips with frequent keyframes land closer. Check the preview before saving.",
+      },
+      {
+        question: "Why does my video fail to load?",
+        answer:
+          "The browser can only decode formats it supports and cannot read DRM-protected files. MP4 with H.264 video is the safest option across Chrome, Firefox and Safari; WebM works in Chrome and Firefox. A file that fails here will also fail to preview in most browsers without a codec pack.",
+      },
+      {
+        question: "Does the frame keep the original resolution?",
+        answer:
+          "Yes. The canvas is sized to the video's native width and height, so a 1080×1920 export produces a 1080×1920 PNG and a 4K source produces a 4K frame. The page only scales the preview on screen.",
+      },
+      {
+        question: "Is my video uploaded?",
+        answer:
+          "No. The video is loaded from a local object URL and drawn to a canvas in the page. Nothing is sent to a server, and no account is needed.",
+      },
+    ],
+    updatedAt: "2026-12-22",
+    related: [
+      "audio-extractor",
+      "video-thumbnail-downloader",
+      "subtitle-timing-editor",
     ],
   },
 ];

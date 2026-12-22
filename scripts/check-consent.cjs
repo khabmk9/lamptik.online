@@ -34,10 +34,12 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
         const ids=(window.dataLayer||[]).filter(e=>e[0]==="config").map(e=>e[1]);
         return {configs:ids.length,distinct:new Set(ids.filter(Boolean)).size};
       });
-      // The two default GA properties share one loader. Check per destination.
-      const expected=new Set([process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID??"default-one",
-        process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID_2??"default-two"]
-        .flatMap(v=>v.split(",")).map(v=>v.trim()).filter(Boolean)).size;
+      // One verified GA4 destination is configured by default. The older
+      // G-TLNZNDJD4J property must stay out unless deliberately overridden.
+      const expected=new Set((process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID??"G-8YQHV877RV")
+        .split(",").map(v=>v.trim()).filter(Boolean)).size;
+      const ids=await page.evaluate(()=>(window.dataLayer||[]).filter(e=>e[0]==="config").map(e=>e[1]));
+      assert(!ids.includes("G-TLNZNDJD4J"),"older GA destination G-TLNZNDJD4J must not load");
       console.log("Consent",analytics,ads,{ga,gtm,frames,configs});
       assert.equal(ga,Number(analytics && expected>0));
       assert.equal(configs,analytics?expected:0);

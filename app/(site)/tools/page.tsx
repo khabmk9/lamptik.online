@@ -194,8 +194,9 @@ export default function ToolsPage() {
               </h2>
               <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
                 What the platform pays, where its interface hides your caption, what the
-                cover image is, and what the caption actually says — no login, and three of
-                the four never send your file anywhere.
+                cover image is, what the caption actually says, and tools for subtitles,
+                local audio and video frames — no login. Five run entirely in your browser;
+                two look up a public post.
               </p>
 
               <ul className="mt-8 grid gap-3.5 sm:grid-cols-2">

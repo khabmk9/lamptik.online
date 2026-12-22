@@ -161,7 +161,7 @@ export const DOWNLOADER_COPY: Record<LocaleCode, DownloaderCopy> = {
     inputLabel: "Link do vídeo",
     paste: "Colar",
     pasteHint: "Colar o link do vídeo da área de transferência",
-    submit: "Baixar sem marca d'água",
+    submit: "Ver opções de download",
     submitShort: "Baixar",
     analyzing: "Analisando o vídeo…",
     idleHint: "Cole um link para começar",

@@ -27,8 +27,9 @@ from the first pageview whether or not they are registered.
 
 ## Why no tags
 
-The direct GA4 tags in `components/google-analytics.tsx` already send both
-events to `G-TLNZNDJD4J` and `G-8YQHV877RV` through `gtag()`. A GA4 tag
+The direct GA4 tag in `components/google-analytics.tsx` already sends both
+events to `G-8YQHV877RV` through `gtag()` (the older `G-TLNZNDJD4J` property
+is excluded). A GA4 tag
 inside this container would send them a second time to the same properties,
 and a GA4 Configuration tag would also duplicate every page view. So the
 container is set up to *receive* the events; attach only destinations that

@@ -5,7 +5,7 @@ import { CREATOR_TOOLS } from "@/lib/creator-tools";
 import { cn } from "@/lib/cn";
 
 /**
- * Compact cross-link strip for the four creator micro-tools.
+ * Compact cross-link strip for the creator micro-tools.
  *
  * Placed directly under the downloader on every platform page and inside
  * `ResultPanel`, because the person who has just pasted a link is the person

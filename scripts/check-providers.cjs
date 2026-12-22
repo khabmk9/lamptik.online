@@ -50,4 +50,21 @@ for(const [name,host] of [["instagram","scontent.cdninstagram.com"],["facebook",
   }
  }finally{if(prior===undefined)delete process.env[flag];else process.env[flag]=prior}
 }
-console.log("Address exclusions, media ownership and four independent provider modes passed");
+{
+ const save={};
+ for(const name of ["youtube","instagram","facebook","tiktok"]){
+  const flag="NEXT_PUBLIC_"+name.toUpperCase()+"_STATE";
+  save[flag]=process.env[flag];
+  delete process.env[flag];
+ }
+ try{
+  const policy=load("lib/provider-status");
+  assert.equal(policy.providerState("youtube"),"unavailable");
+  assert.equal(policy.providerState("instagram"),"unavailable");
+  assert.equal(policy.providerState("tiktok"),"available");
+  assert.equal(policy.providerState("facebook"),"available");
+ }finally{
+  for(const [flag,value] of Object.entries(save)){if(value===undefined)delete process.env[flag];else process.env[flag]=value;}
+ }
+}
+console.log("Address exclusions, media ownership, four independent provider modes and Option B defaults passed");

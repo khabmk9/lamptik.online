@@ -169,15 +169,9 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     code: "pt",
     htmlLang: "pt-BR",
     dir: "ltr",
-    // GSC, 28 days to 2026-11-11: this page held position 3 for "facebook video
-    // download" and "facebook video downloader" (147 + 97 impressions) and
-    // earned zero clicks. The title named the benefit (HD, no app) but not the
-    // English query the SERP was matching, so the listing read as a weaker
-    // result than the Portuguese pages beneath it. Query phrase first, benefit
-    // second — the claim stays inside the measured 1080×1920 ceiling.
-    title: "Facebook Video Downloader — baixar vídeos do Facebook",
+    title: "Baixar vídeos e Reels do Facebook em MP4",
     description:
-      "Facebook video downloader no navegador: baixe vídeos de páginas, Watch, Reels e links fb.watch em HD, grátis, sem conta e sem marca d'água.",
+      "Cole um link público do Facebook ou fb.watch. Confira as opções de MP4 disponíveis, escolha a qualidade e salve o vídeo sem instalar um aplicativo.",
     keywords: [
       "baixar videos do facebook",
       "baixar video do facebook sem app",
@@ -186,24 +180,20 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       "fb.watch baixar",
       "facebook video download",
     ],
-    // Bilingual reassurance on purpose: Search Console shows this page holding
-    // position 3 for the English queries "facebook video download" and
-    // "facebook video downloader", so the first screen has to answer an English
-    // searcher and a Portuguese one before either decides to click.
-    eyebrow: "Facebook Video Downloader · HD · sem login",
-    h1Lead: "Facebook Video Downloader",
-    h1Accent: "baixe em um clique, sem login.",
+    eyebrow: "Facebook · Vídeos públicos",
+    h1Lead: "Baixar vídeos e Reels",
+    h1Accent: "do Facebook em MP4",
     lede:
-      "Cole um link do Facebook e baixe o MP4 em um clique — sem conta, sem instalar nada, sem marca d'água. Funciona com posts de páginas, vídeos do Watch, Reels e links curtos fb.watch, que são expandidos no servidor antes da busca pelo arquivo.",
-    chips: ["HD primeiro", "fb.watch incluído", "Vídeos longos"],
+      "Toque em Compartilhar e em Copiar link. Cole o link aqui para ver as opções de download.",
+    chips: ["MP4", "Links fb.watch", "Sem instalação"],
     tool: {
-      heading: "Cole o link do vídeo",
-      note: "O Facebook é detectado sozinho — TikTok, Instagram e YouTube também.",
+      heading: "Link do vídeo",
+      note: "Baixe apenas vídeos com autorização.",
     },
     facts: [
       ["Preço", "Grátis"],
       ["Conta", "Não precisa"],
-      ["Qualidade", "HD ou SD real"],
+      ["Qualidade", "HD ou SD, conforme o vídeo"],
       ["Acesso", "Links públicos"],
     ],
     stepsHeading: "Como baixar um vídeo do Facebook em três passos",
@@ -213,12 +203,12 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
         body: "Toque em Compartilhar abaixo do vídeo e escolha Copiar link. Valem a URL do post, /watch/, /reel/ e a forma curta fb.watch/. Vídeos privados e de grupos fechados não têm arquivo público.",
       },
       {
-        title: "Deixe o servidor seguir o redirecionamento",
-        body: "O fb.watch não contém o identificador do vídeo: é um encurtador que salta para o post real. O servidor segue toda a cadeia até a URL canônica e só então verifica se o arquivo tem imagem e som.",
+        title: "Cole o link no LampTik",
+        body: "Se o endereço começar com fb.watch, o LampTik tentará localizar a publicação original. Se o link curto tiver expirado, abra o vídeo no Facebook e copie o link novamente.",
       },
       {
-        title: "Escolha HD e salve",
-        body: "Se o Facebook oferecer uma versão HD, ela é servida; se não, a melhor SD, e o painel diz qual chegou. Arquivos grandes podem ser transferidos direto no navegador; a qualidade realmente disponível é mostrada.",
+        title: "Escolha a qualidade e salve o vídeo",
+        body: "Confira as opções disponíveis e toque em Baixar. Se aparecer apenas a opção SD, o vídeo será salvo nessa qualidade. Aguarde o fim da transferência no navegador.",
       },
     ],
     faqHeading: "Perguntas frequentes",
@@ -226,26 +216,26 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
       {
         question: "Preciso instalar aplicativo ou extensão?",
         answer:
-          "Não. Tudo acontece no navegador, no iPhone, Android, Windows ou Mac: sem APK, sem extensão e sem permissões. É a diferença principal em relação a sites que pedem instalação antes de mostrar o arquivo.",
+          "Não. Use o navegador do celular ou do computador. Não é preciso instalar o LampTik nem uma extensão.",
       },
       {
         question: "Links fb.watch funcionam?",
         answer:
-          "Sim. É um encurtador, não o endereço do vídeo, então a cadeia de redirecionamentos é seguida no servidor até o post real. Por isso um link que outras ferramentas chamam de inválido funciona aqui.",
+          "O LampTik aceita links fb.watch. Para que o download funcione, o link precisa levar a um vídeo público disponível.",
       },
       {
-        question: "Por que às vezes baixa em SD?",
+        question: "Por que só aparece a opção SD?",
         answer:
-          "Porque o Facebook não publicou versão HD para aquele vídeo. Pedimos HD primeiro e caímos para a melhor SD, informando no painel o que foi entregue em vez de chamar 360p de HD.",
+          "A versão em HD pode não estar disponível para esse link. O LampTik mostra apenas as opções que consegue encontrar e não aumenta a resolução original.",
       },
       {
         question: "Dá para baixar vídeos privados ou de grupos?",
         answer:
-          "Não. Eles exigem uma sessão com permissão de visualização, e esta ferramenta nunca pede credenciais do Facebook. Posts públicos de páginas, Watch e Reels públicos funcionam.",
+          "Não é possível baixar vídeos privados ou de grupos fechados. O LampTik não pede sua senha do Facebook.",
       },
     ],
     cta: {
-      heading: "Guarde o vídeo antes que ele saia do ar",
+      heading: "Baixe um vídeo público do Facebook",
       body: "Sem conta ou instalação. O link pode expirar durante a transferência.",
       button: "Abrir o baixador",
     },

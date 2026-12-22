@@ -6,10 +6,16 @@ const settings: Record<string, string | undefined> = {
   tiktok: process.env.NEXT_PUBLIC_TIKTOK_STATE,
 };
 
+// Option B default: YouTube is gated by the datacenter-IP bot check and
+// Instagram failed DigitalOcean staging twice, so both stay unavailable
+// unless a build explicitly opts them in after a verified repair. TikTok and
+// Facebook remain available. The notice is rendered before the URL field.
+const DEFAULT_UNAVAILABLE = new Set(["youtube", "instagram"]);
+
 export function providerState(name: string) {
   const mode = settings[name];
   if (mode === "available" || mode === "degraded" || mode === "maintenance" || mode === "unavailable") return mode;
-  return mode || name === "youtube" ? "unavailable" : "available";
+  return (mode || DEFAULT_UNAVAILABLE.has(name)) ? "unavailable" : "available";
 }
 
 export function paused(name: string) {

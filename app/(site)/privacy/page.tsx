@@ -145,7 +145,7 @@ export default function PrivacyPage() {
                     <span aria-hidden="true" className="mt-2 size-1 shrink-0 rounded-full bg-[var(--accent)]" />
                     <span>
                       <strong className="text-[var(--text)]">Aggregate page views.</strong>{" "}
-                      Google Analytics 4 (measurement IDs G-TLNZNDJD4J and G-8YQHV877RV) records
+                      Google Analytics 4 (measurement ID G-8YQHV877RV) records
                       which pages are visited, the referring site, approximate
                       location and device type. Ahrefs Web Analytics counts
                       page views alongside it, without cookies and without
