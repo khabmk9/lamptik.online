@@ -62,7 +62,10 @@ function sweep(elements: Iterable<Element>) {
 }
 
 function sweepBody() {
-  sweep(Array.from(document.body.children));
+  const htmlChildren = Array.from(document.documentElement.children).filter(
+    (el) => el !== document.head && el !== document.body,
+  );
+  sweep([...htmlChildren, ...Array.from(document.body.children)]);
 }
 
 export function AdOverlayGuard() {
@@ -92,6 +95,7 @@ export function AdOverlayGuard() {
       queued = true;
       window.setTimeout(flush, 120);
     });
+    observer.observe(document.documentElement, { childList: true });
     observer.observe(document.body, { childList: true, subtree: true });
 
     const timer = window.setInterval(() => {

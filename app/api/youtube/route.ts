@@ -108,6 +108,7 @@ export async function POST(request: NextRequest) {
     const resolution = await startYouTubeResolution(url, {
       fresh: force,
       routeLimitMs: maxDuration * 1000,
+      signal: request.signal,
     });
     const { media, video } = assembleYouTubeMedia(resolution.meta, resolution.streams);
     if (media.platform !== "youtube") {

@@ -5,6 +5,8 @@
   "description": "LAMP TIK — a fast, no-watermark TikTok video downloader.",
   "scripts": {
     "qa:release": "node scripts/qa-release.cjs",
+    "clean:generated": "node scripts/clean-generated.mjs",
+    "clean:generated:dry": "node scripts/clean-generated.mjs --dry-run",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

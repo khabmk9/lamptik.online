@@ -86,3 +86,98 @@ assert(pageSource.includes("PLATFORM_SAMPLE_URLS[platform]"),"downloader must us
 assert(!pageSource.includes('SAMPLE_URL = "https://www.youtube.com'),"hardcoded sample must stay removed");
 assert(!/paused\(\"youtube\"\)/.test(pageSource),"sample visibility must follow the page platform");
 console.log("Address exclusions, media ownership, provider defaults, per-platform samples and labels passed");
+
+// API-level provider-isolation matrix across all four operating modes.
+// Exercises the real route handlers with outbound network calls stubbed so
+// pause/isolation behavior is verified at HTTP status, header, and JSON level.
+async function checkRouteIsolation(){
+  const {NextRequest}=require("next/server");
+  const https=require("node:https");
+  const realFetch=globalThis.fetch;
+  const realHttps=https.request;
+  let routeCalls=0;
+  function loadRoute(name){
+    const mod={};
+    const file=name+".ts";
+    const js=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+    new Function("exports","require",js)(mod,p=>{
+      if(p==="@/lib/provider-status")return load("lib/provider-status");
+      if(p==="@/lib/relay-policy")return load("lib/relay-policy");
+      if(p==="@/lib/media")return {
+        resolveMedia:async()=>{routeCalls++;throw new Error("stubbed-resolve");},
+        assembleYouTubeMedia:()=>{throw new Error("stubbed-assemble");},
+      };
+      if(p==="@/lib/youtube")return {
+        startYouTubeResolution:async()=>{routeCalls++;throw new Error("stubbed-yt");},
+        rememberYouTubeStreams:()=>{},
+      };
+      if(p==="@/lib/youtube/playlist")return {
+        fetchPlaylist:async()=>{routeCalls++;throw new Error("stubbed-playlist");},
+      };
+      if(p.startsWith("@/"))return load(p.slice(2));
+      if(p.startsWith("./"))return load(require("node:path").join(require("node:path").dirname(name),p));
+      return require(p);
+    });
+    return mod;
+  }
+  const flag="NEXT_PUBLIC_YOUTUBE_STATE",prior=process.env[flag];
+  let ipCounter=0;
+  const nextIp=()=>"203.0.113."+(++ipCounter);
+  globalThis.fetch=async()=>{routeCalls++;throw new Error("stubbed-fetch");};
+  https.request=()=>{routeCalls++;throw new Error("stubbed-https");};
+  try{
+    for(const state of ["available","degraded","unavailable","maintenance"]){
+      process.env[flag]=state;
+      const isPaused=state==="unavailable"||state==="maintenance";
+      const fetchRoute=loadRoute("app/api/fetch/route");
+      const ytRoute=loadRoute("app/api/youtube/route");
+      const claimRoute=loadRoute("app/api/youtube/claim/route");
+      const playlistRoute=loadRoute("app/api/youtube/playlist/route");
+      const dlRoute=loadRoute("app/api/download/route");
+      const ytUrl="https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+      const checks=[
+        ["POST /api/fetch",()=>fetchRoute.POST(new NextRequest("http://127.0.0.1/api/fetch",{method:"POST",headers:{"content-type":"application/json","x-forwarded-for":nextIp()},body:JSON.stringify({url:ytUrl})})),false],
+        ["POST /api/youtube",()=>ytRoute.POST(new NextRequest("http://127.0.0.1/api/youtube",{method:"POST",headers:{"content-type":"application/json","x-forwarded-for":nextIp()},body:JSON.stringify({url:ytUrl})})),false],
+        ["POST /api/youtube/claim",()=>claimRoute.POST(new NextRequest("http://127.0.0.1/api/youtube/claim",{method:"POST",headers:{"content-type":"application/json","x-forwarded-for":nextIp()},body:JSON.stringify({videoId:"aqz-KE-bpKQ",format:"720",downloadUrl:"https://rr1---sn-test.googlevideo.com/videoplayback"})})),false],
+        ["GET /api/youtube/playlist",()=>playlistRoute.GET(new NextRequest("http://127.0.0.1/api/youtube/playlist?url="+encodeURIComponent("https://www.youtube.com/playlist?list=PL1234567890"),{headers:{"x-forwarded-for":nextIp()}})),false],
+        ["GET /api/download",()=>dlRoute.GET(new NextRequest("http://127.0.0.1/api/download?platform=youtube&kind=video&u="+encodeURIComponent("https://rr1---sn-test.googlevideo.com/videoplayback"),{headers:{"x-forwarded-for":nextIp()}})),true],
+      ];
+      for(const [label,invoke,attachment] of checks){
+        routeCalls=0;
+        const res=await invoke();
+        const raw=await res.text();
+        if(isPaused){
+          assert.equal(res.status,503,`${state} ${label} must return 503`);
+          assert.equal(res.headers.get("x-lamptik-provider-state"),state,`${state} ${label} state header`);
+          assert.equal(routeCalls,0,`${state} ${label} must not call upstream while paused`);
+          if(attachment)assert.equal(raw.length,0,`${state} ${label} attachment must be bodyless`);
+          else assert.equal(JSON.parse(raw)?.error?.code,"PROVIDER_PAUSED",`${state} ${label} error code`);
+        }else{
+          assert.notEqual(res.headers.get("x-lamptik-provider-state"),"unavailable",`${state} ${label} must not be paused`);
+          assert.notEqual(res.headers.get("x-lamptik-provider-state"),"maintenance",`${state} ${label} must not be paused`);
+          if(res.status===503){
+            let parsed=null;try{parsed=JSON.parse(raw)}catch{}
+            assert.notEqual(parsed?.error?.code,"PROVIDER_PAUSED",`${state} ${label} must allow resolution`);
+          }
+          if(label!=="POST /api/youtube/claim"){
+            assert(routeCalls>=1,`${state} ${label} must attempt resolution`);
+          }
+        }
+      }
+      // Cross-provider check: pausing YouTube must never pause TikTok /api/fetch.
+      if(isPaused){
+        routeCalls=0;
+        const tt=await fetchRoute.POST(new NextRequest("http://127.0.0.1/api/fetch",{method:"POST",headers:{"content-type":"application/json","x-forwarded-for":nextIp()},body:JSON.stringify({url:"https://www.tiktok.com/@demo/video/7123456789012345678"})}));
+        await tt.text();
+        assert.notEqual(tt.status,503,`paused YouTube must not block TikTok (${state})`);
+        assert(routeCalls>=1,`paused YouTube must still resolve TikTok (${state})`);
+      }
+    }
+  }finally{
+    globalThis.fetch=realFetch;
+    https.request=realHttps;
+    if(prior===undefined)delete process.env[flag];else process.env[flag]=prior;
+  }
+  console.log("API-level 4-mode provider isolation checks (available/degraded/unavailable/maintenance) passed");
+}
+checkRouteIsolation().catch(e=>{console.error(e);process.exit(1);});

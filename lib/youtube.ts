@@ -1480,6 +1480,16 @@ function logEngineFailure(engine: string, error: unknown, status?: number): void
   console.error(line);
 }
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof Error && error.name === "AbortError";
+}
+
+function makeAbortError(): Error {
+  const error = new Error("Resolution cancelled");
+  error.name = "AbortError";
+  return error;
+}
+
 function traced<T extends TierHit>(engine: string, task: Promise<T>): Promise<T> {
   return task
     .then((hit) => {
@@ -1489,23 +1499,64 @@ function traced<T extends TierHit>(engine: string, task: Promise<T>): Promise<T>
       return hit;
     })
     .catch((error) => {
-      logEngineFailure(engine, error);
+      // A cancelled race loser or disconnected client is not an engine failure.
+      if (!isAbortError(error)) logEngineFailure(engine, error);
       throw error;
     });
 }
 
 /** Hard wall-clock bound around a provider that manages its own polling. */
-function withDeadline<T>(promise: Promise<T>, timeoutMs: number, name: string): Promise<T> {
-  return Promise.race([
-    promise,
-    new Promise<never>((_resolve, reject) => {
-      setTimeout(() => {
-        const error = new AppError("PROVIDER_UNAVAILABLE", `${name} timed out after ${timeoutMs}ms.`);
-        logEngineFailure(name, error);
+function withDeadline<T>(
+  promise: Promise<T>,
+  timeoutMs: number,
+  name: string,
+  cancelSignal?: AbortSignal,
+): Promise<T> {
+  if (cancelSignal?.aborted) {
+    promise.catch(() => undefined);
+    return Promise.reject(makeAbortError());
+  }
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const onCancel = () => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      reject(makeAbortError());
+    };
+    const cleanup = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+      if (cancelSignal) cancelSignal.removeEventListener("abort", onCancel);
+    };
+    timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      const error = new AppError("PROVIDER_UNAVAILABLE", `${name} timed out after ${timeoutMs}ms.`);
+      logEngineFailure(name, error);
+      reject(error);
+    }, timeoutMs);
+    (timer as unknown as { unref?: () => void }).unref?.();
+    if (cancelSignal) cancelSignal.addEventListener("abort", onCancel, { once: true });
+    promise.then(
+      (value) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        resolve(value);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
         reject(error);
-      }, timeoutMs);
-    }),
-  ]);
+      },
+    );
+  });
 }
 
 /** Errors that describe the VIDEO itself (not the provider path). */
@@ -1802,8 +1853,14 @@ async function resolveYouTubeStreams(
   short: boolean,
   /** The calling route's `maxDuration`, in ms — the only ceiling here. */
   routeLimitMs: number,
+  signal?: AbortSignal,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
+  if (signal?.aborted) throw makeAbortError();
   const startedAt = Date.now();
+  const requestController = new AbortController();
+  const onExternalAbort = () => requestController.abort();
+  signal?.addEventListener("abort", onExternalAbort, { once: true });
+  try {
   const [android, ...defined] = INNERTUBE_CLIENTS;
   // Failover order is explicit, not array order: the Apple and TV clients are
   // the ones that keep answering public videos when a datacenter IP is
@@ -1850,8 +1907,11 @@ async function resolveYouTubeStreams(
   const bridges = await bridgeEndpoints();
   const bridgePrimary = bridges.length > 0;
 
+  const primaryController = new AbortController();
+  const onPrimaryParentAbort = () => primaryController.abort();
+  requestController.signal.addEventListener("abort", onPrimaryParentAbort, { once: true });
   let bridgeTask: Promise<TierHit> | null = null;
-  const bridgeOnce = (): Promise<TierHit> => {
+  const bridgeOnce = (raceSignal: AbortSignal): Promise<TierHit> => {
     if (!bridgeTask) {
       bridgeTask = traced(
         "youtube:ytdlp-android",
@@ -1859,6 +1919,7 @@ async function resolveYouTubeStreams(
           bridgeAndroidResolve(id, canonicalUrl, short),
           failoverBudget,
           "youtube:ytdlp-android",
+          raceSignal,
         ),
       );
     }
@@ -1872,11 +1933,11 @@ async function resolveYouTubeStreams(
    * outage is no longer a total YouTube outage. A definitive verdict from it is
    * rethrown by `ytdlpExtract` and stops the resolve here.
    */
-  const bridgePrimaryTask = bridgePrimary ? bridgeOnce() : null;
+  const bridgePrimaryTask = bridgePrimary ? bridgeOnce(requestController.signal) : null;
 
   const primaryTask = traced(
     android.name,
-    withDeadline(innertubePlayer(id, android), PRIMARY_BUDGET_MS, android.name),
+    withDeadline(innertubePlayer(id, android), PRIMARY_BUDGET_MS, android.name, primaryController.signal),
   );
   void primaryTask.catch(() => undefined);
 
@@ -1884,11 +1945,16 @@ async function resolveYouTubeStreams(
     const winner = bridgePrimaryTask
       ? await firstDefinitiveHit(bridgePrimaryTask, primaryTask)
       : await primaryTask;
+    primaryController.abort();
     const primary = requireStreams(winner);
     return await withBridgeAudio(primary, RESOLVE_BUDGET_MS - (Date.now() - startedAt), bridgeTask);
   } catch (error) {
+    primaryController.abort();
+    if (signal?.aborted) throw makeAbortError();
     // A private / deleted / livestream answer is definitive — never retried.
     if (isDefinitiveVideoError(error)) throw error;
+  } finally {
+    requestController.signal.removeEventListener("abort", onPrimaryParentAbort);
   }
 
   const raceDeadlineAt = startedAt + routeLimitMs - RACE_HEADROOM_MS;
@@ -1903,6 +1969,12 @@ async function resolveYouTubeStreams(
     ),
   );
 
+  // Race-scoped cancellation: once a winner settles, the budget expires, or
+  // the caller disconnects, every remaining mirror deadline timer is cleared.
+  const raceController = new AbortController();
+  const onRaceParentAbort = () => raceController.abort();
+  requestController.signal.addEventListener("abort", onRaceParentAbort, { once: true });
+
   // Every external hop is bounded independently. The order below is the
   // preferred rescue order: permitted Cobalt → Piped → watch-page HTML →
   // Innertube spoofs → ytdl-core → yt-dlp bridge → Invidious. They race in
@@ -1913,7 +1985,7 @@ async function resolveYouTubeStreams(
       ? [
           traced(
             "youtube:cobalt",
-            withDeadline(cobaltResolve(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:cobalt"),
+            withDeadline(cobaltResolve(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:cobalt", raceController.signal),
           ),
         ]
       : []),
@@ -1924,12 +1996,13 @@ async function resolveYouTubeStreams(
           pipedStreams(id, api),
           EXTERNAL_TIMEOUT_MS,
           `youtube:piped:${new URL(api).hostname}`,
+          raceController.signal,
         ),
       ),
     ),
     traced(
       "youtube:watch-page",
-      withDeadline(watchPageStreams(id), EXTERNAL_TIMEOUT_MS, "youtube:watch-page"),
+      withDeadline(watchPageStreams(id), EXTERNAL_TIMEOUT_MS, "youtube:watch-page", raceController.signal),
     ),
     // With a bridge configured, the Innertube ladder IS the blocked fallback
     // this deployment is bypassing: every one of these clients answers
@@ -1941,19 +2014,19 @@ async function resolveYouTubeStreams(
       : fallbacks.map((client) =>
           traced(
             client.name,
-            withDeadline(innertubePlayer(id, client), EXTERNAL_TIMEOUT_MS, client.name),
+            withDeadline(innertubePlayer(id, client), EXTERNAL_TIMEOUT_MS, client.name, raceController.signal),
           ),
         )),
     traced(
       "youtube:ytdl-core",
-      withDeadline(ytdlCoreResolve(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:ytdl-core"),
+      withDeadline(ytdlCoreResolve(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:ytdl-core", raceController.signal),
     ),
     // The bridge has its own 22s extraction ceiling; the outer budget must
     // outwait it so a configured bridge is genuinely queried before giving up.
     // Health-gated (a sleeping tunnel rejects in milliseconds) and memoized
     // (`bridgeOnce`), so a bridge that already started during Tier 1 is raced
     // again here rather than extracted twice.
-    bridgeOnce(),
+    bridgeOnce(raceController.signal),
     ...INVIDIOUS_APIS.map((api) =>
       traced(
         `youtube:invidious:${new URL(api).hostname}`,
@@ -1961,6 +2034,7 @@ async function resolveYouTubeStreams(
           invidiousStreams(id, api),
           EXTERNAL_TIMEOUT_MS,
           `youtube:invidious:${new URL(api).hostname}`,
+          raceController.signal,
         ),
       ),
     ),
@@ -1968,16 +2042,17 @@ async function resolveYouTubeStreams(
     // timeout to a resolve that already ran out of function budget.
     traced(
       "youtube:invidious-direct",
-      withDeadline(invidiousDirectStream(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:invidious-direct"),
+      withDeadline(invidiousDirectStream(id, canonicalUrl), EXTERNAL_TIMEOUT_MS, "youtube:invidious-direct", raceController.signal),
     ),
   ];
 
   let hit: TierHit;
+  let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
   try {
     hit = await Promise.race([
       firstDefinitiveHit(...chains),
       new Promise<never>((_resolve, reject) => {
-        setTimeout(
+        fallbackTimer = setTimeout(
           () =>
             reject(
               new AppError(
@@ -1988,9 +2063,11 @@ async function resolveYouTubeStreams(
             ),
           fallbackBudget,
         );
+        (fallbackTimer as unknown as { unref?: () => void }).unref?.();
       }),
     ]);
   } catch (error) {
+    if (signal?.aborted) throw makeAbortError();
     if (isDefinitiveVideoError(error)) throw error;
     // Before blaming the network, ask the watch page whether this is live
     // content: a running broadcast has no MP4 by definition, and a finished
@@ -2024,10 +2101,21 @@ async function resolveYouTubeStreams(
       "YouTube is limiting downloads on this server network right now.",
       "Retry in a moment — the browser fallback also tries your own connection.",
     );
+  } finally {
+    if (fallbackTimer) {
+      clearTimeout(fallbackTimer);
+      fallbackTimer = null;
+    }
+    raceController.abort();
+    requestController.signal.removeEventListener("abort", onRaceParentAbort);
   }
 
   const resolved = requireStreams(hit);
   return withBridgeAudio(resolved, RESOLVE_BUDGET_MS - (Date.now() - startedAt), bridgeTask);
+  } finally {
+    requestController.abort();
+    signal?.removeEventListener("abort", onExternalAbort);
+  }
 }
 
 /**
@@ -2044,10 +2132,11 @@ async function resolveYouTubeForRequest(
   canonicalUrl: string,
   short: boolean,
   routeLimitMs: number,
+  signal?: AbortSignal,
 ): Promise<TierHit & { streams: YouTubeStreams }> {
   const startedAt = Date.now();
   try {
-    const hit = await resolveYouTubeStreams(id, canonicalUrl, short, routeLimitMs);
+    const hit = await resolveYouTubeStreams(id, canonicalUrl, short, routeLimitMs, signal);
     noteResolve({
       stage: "resolve",
       engine: hit.engine ?? "other",
@@ -2079,6 +2168,8 @@ export async function startYouTubeResolution(
      * a default would recreate the second 60 s this parameter exists to remove.
      */
     routeLimitMs: number;
+    /** Caller disconnect signal so abandoned resolves cancel mirror timers. */
+    signal?: AbortSignal;
   },
 ): Promise<ResolvedYouTubeStart> {
   const parsed = parseYouTubeUrl(rawUrl);
@@ -2119,7 +2210,7 @@ export async function startYouTubeResolution(
   }
 
   try {
-    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, options.routeLimitMs);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, options.routeLimitMs, options.signal);
     const meta = {
       id: hit.id || id,
       title: hit.title || `YouTube video ${id}`,
@@ -2150,6 +2241,7 @@ export async function startYouTubeResolution(
 export async function extractYouTube(
   rawUrl: string,
   routeLimitMs: number = SHARED_ROUTE_LIMIT_MS,
+  signal?: AbortSignal,
 ): Promise<ResolvedYouTube> {
   const parsed = parseYouTubeUrl(rawUrl);
   if (!parsed) {
@@ -2164,7 +2256,7 @@ export async function extractYouTube(
   const short = isShortYouTubeLink(rawUrl);
 
   try {
-    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, routeLimitMs);
+    const hit = await resolveYouTubeForRequest(id, canonicalUrl, short, routeLimitMs, signal);
     const duration = hit.duration > 0 ? hit.duration : await innertubeDuration(id).catch(() => 0);
     return {
       id: hit.id || id,

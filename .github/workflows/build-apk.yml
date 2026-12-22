@@ -14,6 +14,12 @@ name: Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_release:
+        description: "Publish built APK to the public rolling latest-apk GitHub Release"
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -195,6 +201,7 @@ jobs:
       # 23 MB binary per build would grow git history without giving visitors
       # anything the release does not already serve.
       - name: Publish to the rolling release
+        if: github.event_name == 'push' || inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
@@ -206,7 +213,7 @@ jobs:
             Signed release APK built from `mobile-app/` by GitHub Actions.
 
             - Commit: `${{ github.sha }}`
-            - Direct download: https://github.com/mk6783336/LAMPTIK-/releases/download/latest-apk/lamptik-android.apk
+            - Direct download: https://github.com/${{ github.repository }}/releases/download/latest-apk/lamptik-android.apk
 
             Install it on Android 8 or newer (allow installing from this source
             when prompted). The app catches a copied link from the clipboard, or

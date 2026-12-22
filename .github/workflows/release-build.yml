@@ -21,6 +21,7 @@ on:
     branches:
       - codex/cloud-production-recovery
       - freebuff/live-downloader-repair
+      - antigravity/lamptik-production-recovery
 
 permissions:
   contents: read

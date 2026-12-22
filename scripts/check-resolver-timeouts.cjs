@@ -171,6 +171,22 @@ function slowProvider(name, delay, timeoutMs, value = name) {
   await sleep(50);
   assert.equal(unhandled, 0, "unhandled rejection count is not zero");
   console.log("resolver timeout architecture: all scenarios passed");
+
+  // 8. Regression guard for lib/youtube.ts timer leak & cancellation wiring:
+  //    every race/deadline timer must be cleared on settle/cancel and unref'd,
+  //    and client abort signals must propagate through media.ts and the route.
+  const fs = require("node:fs");
+  const ytSource = fs.readFileSync("lib/youtube.ts", "utf8");
+  assert(ytSource.includes("clearTimeout(timer)"), "withDeadline must clear its timer on settle/cancel");
+  assert(ytSource.includes("clearTimeout(fallbackTimer)"), "resolveYouTubeStreams must clear fallbackTimer");
+  assert(ytSource.includes("raceController.abort()"), "resolveYouTubeStreams must abort losing mirror timers");
+  assert(ytSource.includes("primaryController.abort()"), "resolveYouTubeStreams must abort losing primary timer");
+  assert(!/new Promise<never>\(\(_resolve,\s*reject\)\s*=>\s*\{\s*setTimeout\(/.test(ytSource), "no untracked bare setTimeout inside Promise.race");
+  const routeSource = fs.readFileSync("app/api/youtube/route.ts", "utf8");
+  assert(routeSource.includes("signal: request.signal"), "POST /api/youtube must forward request.signal");
+  const mediaSource = fs.readFileSync("lib/media.ts", "utf8");
+  assert(mediaSource.includes("resolveYouTubePlatform(canonical, resolveSignal)"), "lib/media.ts must forward resolveSignal to YouTube");
+  console.log("youtube timer-cleanup and cancellation wiring: passed");
 })().then(
   () => process.exit(0),
   (error) => {

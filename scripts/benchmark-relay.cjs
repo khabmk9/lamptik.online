@@ -164,14 +164,47 @@ async function run(){
           assert(r.status>=400);await r.arrayBuffer();
         }
       }
-      // YouTube is now available in degraded mode (not paused), so provider-
-      // isolation 503 checks no longer apply. Provider pause logic is covered
-      // by scripts/check-providers.cjs. Keep relay origin restrictions and
-      // timeout checks below.
+      const yt="https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+      const ytStateRaw=(process.env.NEXT_PUBLIC_YOUTUBE_STATE||"").trim();
+      const ytState=["available","degraded","unavailable","maintenance"].includes(ytStateRaw)?ytStateRaw:"degraded";
+      const ytPaused=ytState==="unavailable"||ytState==="maintenance";
+      const priorUnexpected=unexpected;
+      for(const path of ["fetch","youtube","youtube/claim","youtube/playlist"]){
+        const init=path.endsWith("playlist")?{}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:yt})};
+        const r=await fetch("http://127.0.0.1:"+port+"/api/"+path,init);
+        const body=await r.text();
+        const headerState=r.headers.get("x-lamptik-provider-state");
+        if(ytPaused){
+          assert.equal(r.status,503,path+" must reject paused YouTube with 503");
+          assert.equal(headerState,ytState,path+" must report paused provider state");
+          assert.equal(JSON.parse(body)?.error?.code,"PROVIDER_PAUSED",path+" must return PROVIDER_PAUSED");
+        }else{
+          assert.notEqual(headerState,"unavailable",path+" must not report unavailable while "+ytState);
+          assert.notEqual(headerState,"maintenance",path+" must not report maintenance while "+ytState);
+          if(r.status===503){
+            let parsed=null;try{parsed=JSON.parse(body)}catch{}
+            assert.notEqual(parsed?.error?.code,"PROVIDER_PAUSED",path+" must not pause active/degraded YouTube");
+          }
+        }
+      }
+      const blockedBefore=unexpected;
+      const blocked=await fetch(relay.replace("platform=tiktok","platform=youtube")+encodeURIComponent("https://x.googlevideo.com/video"),{signal:AbortSignal.timeout(15000)});
+      const blockedLen=(await blocked.arrayBuffer()).byteLength;
+      if(ytPaused){
+        assert.equal(blocked.status,503,"paused YouTube relay must return 503");
+        assert.equal(blockedLen,0);
+        assert.equal(unexpected,blockedBefore,"paused YouTube relay must never open upstream");
+      }else{
+        assert(blocked.status>=400,"unreachable googlevideo relay must fail safely");
+        assert.equal(blockedLen,0);
+        // Active/degraded mode is allowed to attempt upstream resolution;
+        // reset only the intentional googlevideo probe interception below.
+        unexpected=priorUnexpected;
+      }
       const timed=await measure("timeout",target("1/timeout"));
       assert(timed.status>=400 && !timed.received);
       assert.equal(unexpected,0);
-      console.log("Provider isolation, origin restrictions and timeout verified");
+      console.log("Provider isolation (youtube="+ytState+"), origin restrictions and timeout verified");
     }
     if(process.argv.includes("--archive")){
       const u="https://archive.org/download/youtube-aqz-KE-bpKQ/aqz-KE-bpKQ.mp4";

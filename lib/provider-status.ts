@@ -6,10 +6,12 @@ const settings: Record<string, string | undefined> = {
   tiktok: process.env.NEXT_PUBLIC_TIKTOK_STATE,
 };
 
-// Operating defaults verified against the DigitalOcean host on 2026-12-22:
-// TikTok, Instagram and Facebook resolve and transfer complete files. YouTube
-// works for public Creative Commons videos that have a matching authorized
-// archive copy, so it stays enabled in degraded mode with a clear notice.
+// Operating defaults (2026-12-22):
+// TikTok and Facebook have verified complete transfers on prior staging and
+// locally. Instagram transferred 4.50 MB locally but previously failed on
+// DigitalOcean staging (two 104-byte error responses); re-verify on staging
+// before claiming live host availability. YouTube remains in degraded mode for
+// public Creative Commons videos with a matching authorized archive copy.
 const DEFAULT_STATES: Record<string, string> = {
   youtube: "degraded",
 };

@@ -345,8 +345,8 @@ export function assembleYouTubeMedia(
 }
 
 /** YouTube adapter: multi-tier resolver → same-origin downloads. */
-async function resolveYouTubePlatform(url: string): Promise<{ media: MediaPayload; video: VideoInfo }> {
-  const source = await extractYouTube(url);
+async function resolveYouTubePlatform(url: string, signal?: AbortSignal): Promise<{ media: MediaPayload; video: VideoInfo }> {
+  const source = await extractYouTube(url, undefined, signal);
   return assembleYouTubeMedia(
     {
       id: source.id,
@@ -465,7 +465,7 @@ export async function resolveMedia(
             case "facebook":
               return resolveFacebookPlatform(canonical, resolveSignal);
             case "youtube":
-              return resolveYouTubePlatform(canonical);
+              return resolveYouTubePlatform(canonical, resolveSignal);
           }
         },
       );

@@ -33,9 +33,9 @@ export function extractUrl(text: string): string | null {
 
 const HOST_RULES: Array<{ platform: PlatformType; pattern: RegExp }> = [
   { platform: "youtube", pattern: /^(?:www\.|m\.|music\.)?(?:youtube\.com|youtu\.be)$/i },
-  { platform: "tiktok", pattern: /^(?:www\.|m\.)?tiktok\.com$/i },
-  { platform: "instagram", pattern: /^(?:www\.)?instagram\.com$/i },
-  { platform: "facebook", pattern: /^(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.watch)$/i },
+  { platform: "tiktok", pattern: /^(?:www\.|m\.|vm\.|vt\.)?tiktok\.com$/i },
+  { platform: "instagram", pattern: /^(?:www\.)?(?:instagram\.com|instagr\.am)$/i },
+  { platform: "facebook", pattern: /^(?:www\.|m\.|web\.)?(?:facebook\.com|fb\.watch|fb\.com)$/i },
 ];
 
 /**

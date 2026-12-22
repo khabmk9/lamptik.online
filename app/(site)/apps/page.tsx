@@ -39,10 +39,10 @@ export const metadata: Metadata = {
 /**
  * Distribution is deliberately off-store: Chrome Web Store review and a Play
  * Store listing both demand a privacy policy contact they can audit and a
- * publisher identity this project does not have. Both files are built from
- * this repository, but the APK is served by us rather than by GitHub: release
- * assets on a private repository need authentication, so a release URL would
- * send visitors to a 404 page instead of starting a download.
+ * publisher identity this project does not have. The Chrome extension ZIP is
+ * served from this site; the Android APK is built by `.github/workflows/build-apk.yml`
+ * and intended to be published to the rolling `latest-apk` release below
+ * (override with `NEXT_PUBLIC_APK_DOWNLOAD_URL` if hosted elsewhere).
  */
 const EXTENSION_ZIP = "/lamptik-chrome-extension.zip";
 

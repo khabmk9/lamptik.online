@@ -221,7 +221,7 @@ export function VisualAdSlot({
     const lookForCreative = () => {
       const doc = frame.contentDocument;
       if (!doc) return;
-      const candidates = Array.from(doc.querySelectorAll("iframe, img"));
+      const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
       const visible = candidates.some((node) => {
         resize?.observe(node);
         // Empty wrappers and blank child frames often survive a blocked loader.

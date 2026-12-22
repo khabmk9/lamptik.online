@@ -86,6 +86,23 @@ export async function downloadMedia(args: {
   if (!result?.uri) {
     throw new Error("The download did not finish. Check your connection and retry.");
   }
+  const contentType =
+    Object.entries(result.headers ?? {}).find(([k]) => k.toLowerCase() === "content-type")?.[1] ??
+    "";
+  const isErrorBody = /^(text\/html|application\/json)/i.test(contentType.trim());
+  if (result.status < 200 || result.status >= 300 || isErrorBody) {
+    await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => undefined);
+    throw new Error(
+      result.status === 503
+        ? "This platform is temporarily paused. Please try again later."
+        : "The download failed or returned an invalid file. Please retry.",
+    );
+  }
+  const info = await FileSystem.getInfoAsync(result.uri);
+  if (!info.exists || (typeof info.size === "number" && info.size < 1024)) {
+    await FileSystem.deleteAsync(result.uri, { idempotent: true }).catch(() => undefined);
+    throw new Error("The downloaded file was empty or incomplete. Please retry.");
+  }
 
   onProgress?.(1);
   const savedToGallery = await saveToGallery(result.uri);
