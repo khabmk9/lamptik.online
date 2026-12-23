@@ -187,4 +187,32 @@ async function checkRouteIsolation(){
   }
   console.log("API-level 4-mode provider isolation checks (available/degraded/unavailable/maintenance) passed");
 }
-checkRouteIsolation().catch(e=>{console.error(e);process.exit(1);});
+
+async function checkInstagramOembedVerdicts(){
+  const realFetch=globalThis.fetch;
+  const {extractInstagram}=load("lib/instagram");
+  let oembedReply=null;
+  globalThis.fetch=async(url)=>{
+    const href=String(url);
+    if(href.includes("/api/v1/oembed/"))return oembedReply();
+    if(href.includes("/embed/captioned/"))return new Response("<html><title>Instagram</title></html>",{status:200,headers:{"content-type":"text/html"}});
+    if(href.includes("?__a=1"))return new Response("not found",{status:404});
+    return new Response("<html><title>Instagram</title></html>",{status:200,headers:{"content-type":"text/html"}});
+  };
+  try{
+    oembedReply=()=>new Response(JSON.stringify({message:"geoblock_required",gating_type:"unappealable",blocks_logging_data:"MIN_AGE_ACCOUNT",status:"fail"}),{status:400,headers:{"content-type":"application/json"}});
+    await assert.rejects(()=>extractInstagram("https://www.instagram.com/reel/DhFVDqVt9lY/"),e=>e.code==="VIDEO_PRIVATE"&&/age or region/i.test(e.message));
+    oembedReply=()=>new Response(JSON.stringify({message:"No Media Match",status:"fail"}),{status:404,headers:{"content-type":"application/json"}});
+    await assert.rejects(()=>extractInstagram("https://www.instagram.com/reel/ZZZZZZZZZZZ/"),e=>e.code==="VIDEO_NOT_FOUND");
+    oembedReply=()=>new Response("err",{status:500});
+    await assert.rejects(()=>extractInstagram("https://www.instagram.com/reel/YYYYYYYYYYY/"),e=>e.code==="PROVIDER_UNAVAILABLE");
+    oembedReply=()=>new Response("{}",{status:302,headers:{location:"https://www.instagram.com/accounts/login/"}});
+    await assert.rejects(()=>extractInstagram("https://www.instagram.com/reel/XXXXXXXXXXX/"),e=>e.code==="PROVIDER_UNAVAILABLE");
+  }finally{
+    globalThis.fetch=realFetch;
+  }
+  console.log("Instagram oEmbed verdict checks (age-gate, not-found, 500, redirect) passed");
+}
+checkRouteIsolation()
+  .then(()=>checkInstagramOembedVerdicts())
+  .catch(e=>{console.error(e);process.exit(1);});

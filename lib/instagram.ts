@@ -474,6 +474,108 @@ async function tierOpenGraph(target: ShortcodeTarget, signal: AbortSignal): Prom
 }
 
 /**
+ * Read at most `maxBytes` of UTF-8 JSON from a response body without allowing
+ * an unexpected upstream payload to buffer megabytes.
+ */
+async function readBoundedJsonRecord(
+  response: Response,
+  maxBytes = 16_384,
+): Promise<Record<string, unknown> | null> {
+  const reader = response.body?.getReader();
+  if (!reader) return null;
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    const parsed: unknown = JSON.parse(text + decoder.decode());
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : null;
+  } catch {
+    return null;
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
+}
+
+/**
+ * Last-resort classification probe when all HTML/JSON tiers returned empty
+ * media shells. Instagram's public oEmbed endpoint distinguishes age/region
+ * gated posts (`geoblock_required` / `MIN_AGE_ACCOUNT`) and removed posts
+ * (`No Media Match`) from generic datacenter rate limits.
+ */
+async function probeInstagramOembed(
+  target: ShortcodeTarget,
+  signal: AbortSignal,
+): Promise<AppError | null> {
+  if (signal.aborted) return null;
+  try {
+    const response = await timedFetch(
+      `https://www.instagram.com/api/v1/oembed/?url=${encodeURIComponent(target.canonicalUrl)}`,
+      {
+        headers: {
+          Accept: "application/json",
+          "User-Agent": DESKTOP_UA,
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        cache: "no-store",
+        redirect: "manual",
+        signal,
+      },
+      5_000,
+    );
+    if ((response.status >= 300 && response.status < 400) || response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const data = await readBoundedJsonRecord(response);
+    const message = typeof data?.message === "string" ? data.message.toLowerCase() : "";
+    const blocks =
+      typeof data?.blocks_logging_data === "string" ? data.blocks_logging_data.toUpperCase() : "";
+    const gatingType = typeof data?.gating_type === "string" ? data.gating_type.toLowerCase() : "";
+
+    if (response.status === 404 || message.includes("no media match")) {
+      return new AppError(
+        "VIDEO_NOT_FOUND",
+        "That Instagram post doesn't exist.",
+        "The link may be mistyped or the post was removed.",
+      );
+    }
+    if (
+      response.status === 400 &&
+      (message === "geoblock_required" ||
+        blocks === "MIN_AGE_ACCOUNT" ||
+        gatingType === "unappealable" ||
+        message.includes("private"))
+    ) {
+      const restricted = message === "geoblock_required" || blocks === "MIN_AGE_ACCOUNT";
+      return new AppError(
+        "VIDEO_PRIVATE",
+        restricted
+          ? "This Instagram post has age or region restrictions."
+          : "This Instagram post is private.",
+        restricted
+          ? "Instagram limits who can view this post — only unrestricted public posts can be downloaded."
+          : "Only public posts can be resolved — ask the creator to make it public.",
+      );
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Resolve an Instagram reel/post/tv URL through all three tiers with a hard
  * 24-second resolve budget and client-disconnect propagation.
  */
@@ -585,6 +687,9 @@ export async function extractInstagram(
       "Only public posts can be resolved — ask the creator to make it public.",
     );
   }
+
+  const verdict = await probeInstagramOembed(target, signal);
+  if (verdict) throw verdict;
 
   if (lastError instanceof AppError) {
     throw lastError.code === "UPSTREAM_ERROR"
