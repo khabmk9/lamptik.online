@@ -50,16 +50,24 @@ const agent = new https.Agent({
   },
 });
 
+const UPSTREAM_IDLE_MS = 30_000;
+const BACKPRESSURE_IDLE_MS = 300_000;
 let active = 0;
 export async function mediaRequest(url: URL, headers: Record<string,string>, signal: AbortSignal) {
   const owner = mediaOwner(url);
   if (!owner || paused(owner) || active >= 32 || signal.aborted) throw new Error("Media unavailable");
   return new Promise<Response>((resolve, reject) => {
-    const req = https.request(url, {agent, headers, signal, timeout: 30000}, res => {
+    const req = https.request(url, {agent, headers, signal, timeout: UPSTREAM_IDLE_MS}, res => {
       try {
         const status = res.statusCode ?? 502;
         const bodyless = [204,205,304].includes(status);
         if (bodyless) res.resume();
+        else {
+          // Readable.toWeb pauses the socket when its bounded queue fills.
+          // Give the client time to drain it, but still bound abandoned reads.
+          res.on("pause", () => res.socket?.setTimeout(BACKPRESSURE_IDLE_MS));
+          res.on("resume", () => res.socket?.setTimeout(UPSTREAM_IDLE_MS));
+        }
         const selected = new Headers();
         for (const name of ["etag","location","content-type","content-length","content-encoding","content-disposition","content-range","accept-ranges"]) {
           const value = res.headers[name];
