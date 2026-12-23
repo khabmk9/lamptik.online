@@ -2,8 +2,8 @@ name: Android APK
 
 # Builds a signed release APK for mobile-app/ with no Expo account involved:
 # `expo prebuild` generates the native project from app.json, and Gradle signs
-# it with a keystore this job creates. The result is published to a rolling
-# `latest-apk` release, which is the file lamptik.online/apps links to.
+# it with a keystore this job creates. Only a manual dispatch explicitly
+# requesting publication may update the rolling latest-apk release.
 #
 # Signing note: if the repository defines ANDROID_KEYSTORE_BASE64 (plus
 # ANDROID_KEYSTORE_PASSWORD / ANDROID_KEY_ALIAS), that keystore is used, which
@@ -27,7 +27,7 @@ on:
       - ".github/workflows/build-apk.yml"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-apk
@@ -188,6 +188,7 @@ jobs:
           sha256sum lamptik-android.apk | tee lamptik-android.apk.sha256
 
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: lamptik-android-apk
           path: |
@@ -196,12 +197,21 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      # The APK is published to the release below and NOT committed back into
-      # the repository: the asset URL is public (the repo is public), and a
-      # 23 MB binary per build would grow git history without giving visitors
-      # anything the release does not already serve.
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release == true
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: lamptik-android-apk
+          path: mobile-app
+      - name: Verify the APK from this run
+        working-directory: mobile-app
+        run: sha256sum --check lamptik-android.apk.sha256
       - name: Publish to the rolling release
-        if: github.event_name == 'push' || inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
