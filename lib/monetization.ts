@@ -71,17 +71,21 @@ export const smartlinkUrl =
  * The key and zone are what the network's panel prints. The loader is
  * never appended to our own document: the placement frames `app/ad-frame`, a
  * same-origin page that carries `atOptions` and the loader. That page has to
- * be a real URL (an about:blank frame has no referer). Its host is
- * matched in the publisher dashboard on 2026-12-23. The official 300×250
- * snippet (unit 300x250_1, zone 31840967) sets `atOptions` with key
+ * be a real URL (an about:blank frame has no referer). The 2026-12-23
+ * dashboard snippet (unit 300x250_1, zone 31840967) sets `atOptions` with key
  * `f0075be743457b9b238d0d701fbd9d8b`, height 250, width 300, then loads
- * `https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b`. The
- * dashboard's "Codes to update" page said "Nothing to update right now".
- * Adsterra's creative is served into an iframe sized exactly 300×250, which
- * is why the reserved box is pinned to that ratio at every width. A 728×90
- * creative has to come from a zone sized for it, which is why the leaderboard
- * is a second zone (`ADSTERRA_LEADERBOARD` below) instead of the rectangle
- * stretched.
+ * `https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b`. Real-browser
+ * checks on 2026-12-24 showed that official host failing with
+ * `net::ERR_CONNECTION_RESET` for the banner and Social Bar, while the same
+ * key on `www.highperformanceformat.com/<key>/invoke.js` returned 200 and
+ * painted a real creative. The built-in default below therefore keeps the
+ * measured working delivery host used by production; set
+ * NEXT_PUBLIC_ADSTERRA_BANNER_LOADER to the official URL after that host is
+ * verified to deliver. Adsterra's creative is served into an iframe sized
+ * exactly 300×250, which is why the reserved box is pinned to that ratio at
+ * every width. A 728×90 creative has to come from a zone sized for it, which
+ * is why the leaderboard is a second zone (`ADSTERRA_LEADERBOARD` below)
+ * instead of the rectangle stretched.
  */
 export const ADSTERRA_BANNER = {
   key:
@@ -90,7 +94,7 @@ export const ADSTERRA_BANNER = {
   zone: process.env.NEXT_PUBLIC_ADSTERRA_BANNER_ZONE?.trim() || "31840967",
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_BANNER_LOADER?.trim() ||
-    "https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b",
+    "https://www.highperformanceformat.com/f0075be743457b9b238d0d701fbd9d8b/invoke.js",
   width: 300,
   height: 250,
 } as const;
@@ -154,15 +158,19 @@ export function adAspect(format: AdFormatId): string {
  * by us, so `/privacy` names it explicitly instead of implying only the
  * banner and the cards exist. The official dashboard snippet for Social Bar
  * unit SocialBar_1 (zone 31823106) is
- * `<script data-cfasync="false" src="https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea"></script>`;
- * NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC overrides it at build time.
+ * `<script data-cfasync="false" src="https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea"></script>`.
+ * Real-browser checks on 2026-12-24 measured that official host failing with
+ * `net::ERR_CONNECTION_RESET`, so the built-in default keeps the measured
+ * working `www.highperformanceformat.com/aa5970551494e27bff8ab691d97650ea/invoke.js`
+ * source used by production. NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC overrides it
+ * at build time.
  */
 export const ADSTERRA_SOCIAL_BAR = {
   zone:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ZONE?.trim() || "31823106",
   src:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
-    "https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea",
+    "https://www.highperformanceformat.com/aa5970551494e27bff8ab691d97650ea/invoke.js",
 } as const;
 
 /** True when at least one Adsterra surface is configured. */

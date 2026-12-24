@@ -60,8 +60,9 @@ npm run verify         # typecheck + lint + build: run this before every commit
   reintroduce in-page `fetch()`/Blob/IndexedDB buffering of media bytes.
 - Ad scripts: display banners and the Social Bar. Two inline 300×250 units
   (under the tool, and a guide's opening section) plus a desktop-only
-  728×90 leaderboard below the tool from a separate zone (rendered only
-  when `NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY` is set). Each is mounted by
+  728×90 leaderboard below the tool from a separate zone (enabled with the
+  official default; set `NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY` to an empty
+  value to disable it). Each is mounted by
   `components/ads/visual-ad-slot.tsx` in its own reserved `--ad-ratio`
   frame, after the page has painted, inside a frame that points at
   `app/ad-frame` (a same-origin page carrying `atOptions` and the loader,
@@ -70,8 +71,9 @@ npm run verify         # typecheck + lint + build: run this before every commit
   from `lib/monetization.ts`. Every unit keeps its own section, spaced from
   the next, so two tagged units never share one container. The Social Bar is one `<script>` in the
   document head, rendered by `components/adsterra-social-bar.tsx` with
-  `data-cfasync="false"` and `async`, and no consent gate (owner request
-  2026-12-03). It paints its own fixed strip (measured 2026-12-03: 351×150
+  `data-cfasync="false"` and `async`, inside `<OptionalService purpose="ads">`;
+  it is requested only after the visitor enables third-party ads consent. It
+  paints its own fixed strip (measured 2026-12-03: 351×150
   at `top: 10` on a 390px phone, 527×150 at `top: 10` on desktop), so the
   header measures that strip and holds its content below it
   (`components/site-header.tsx`), and the consent bar measures a

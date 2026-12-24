@@ -159,10 +159,13 @@ export function VisualAdSlot({
     setFilled(false);
 
     // Adsterra's loader reads `atOptions` from the window of the document it
-    // runs in, then writes the creative into that same document. The official
-    // dashboard snippets (2026-12-23) use `bellnewyork.org/22/<unit-key>` for
-    // the 300×250 and 728×90 banners; `lib/monetization.ts` carries those
-    // defaults and the build-time loader overrides.
+    // runs in, then writes the creative into that same document. The
+    // 2026-12-23 dashboard snippets use `bellnewyork.org/22/<unit-key>` for
+    // both banners, but real-browser checks on 2026-12-24 measured the
+    // bellnewyork.org banner host resetting the request. `lib/monetization.ts`
+    // keeps the working highperformanceformat.com banner default, the
+    // verified bellnewyork.org leaderboard default, and the build-time loader
+    // overrides.
     //
     // The frame points at `/ad-frame`, a same-origin page carrying `atOptions`
     // and the loader inline so it has a real lamptik.online URL and referer.

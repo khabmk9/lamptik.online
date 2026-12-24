@@ -75,10 +75,11 @@ export function RootDocument({
             The Adsterra display loaders — the 300×250 units and the
             desktop-only 728×90 leaderboard — run in frames `VisualAdSlot`
             creates inside their reserved boxes after paint. The one third-party tag in this
-            head is the Social Bar, below: it is parsed with the document, so it
-            mounts on load without waiting for hydration, and `async` keeps it
-            from blocking the parser or the font. The PWA shell was retired
-            when the real Chrome extension and Android app landed (/apps). */}
+            head is the Social Bar, below: it renders inside `<OptionalService
+            purpose="ads">`, so it is requested only after the visitor grants
+            ads consent, and `async` keeps it from blocking the parser or the
+            font. The PWA shell was retired when the real Chrome extension and
+            Android app landed (/apps). */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-title" content="LAMP TIK" />
         <link

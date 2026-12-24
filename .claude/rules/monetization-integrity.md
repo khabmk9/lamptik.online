@@ -11,7 +11,8 @@ Adapted from ECC's monetization rules. This site pays for itself with ONE
 network: Adsterra — one inline 300×250 iframe banner (zone `31840967`,
 mounted by `components/ads/visual-ad-slot.tsx`), the Social Bar (zone
 `31823106`, one `<script>` in the document head rendered by
-`components/adsterra-social-bar.tsx`, with no consent gate) and the
+`components/adsterra-social-bar.tsx`, mounted inside `<OptionalService
+purpose="ads">` after the visitor grants ads consent) and the
 click-triggered Direct Smartlink (zone `32636242`) behind the link field,
 the partner cards and the paste / submit / download triggers. No Monetag
 script or worker, no Ezoic route, no AdSense, no HilltopAds, no Vignette
@@ -55,8 +56,9 @@ or a page that froze on a phone.
   to be a real URL of ours — never at document level, never on page load,
   never as a second unit in one box. The Social Bar is mounted
   once by `components/adsterra-social-bar.tsx` with
-  `data-cfasync="false"` and `async`, in the document head, with no consent
-  gate (owner request 2026-12-03) — it paints its own fixed strip (measured
+  `data-cfasync="false"` and `async`, in the document head, inside
+  `<OptionalService purpose="ads">`; it is requested only after the visitor
+  grants ads consent — it paints its own fixed strip (measured
   2026-12-03: 351×150 at `top: 10` on a 390px phone, 527×150 at `top: 10` on
   desktop), and the header measures it and holds its content below it,
   while the consent bar measures a bottom-anchored strip and lifts above one
@@ -67,7 +69,7 @@ or a page that froze on a phone.
   placements (`under-tool`, `under-tool-desktop`, `in-content`,
   `in-article`, `result`) — each reserves its own creative (the Adsterra
   300×250 rectangle, or the 728×90 leaderboard below the tool at 1024px+,
-  which renders only when its separate zone key is configured) and keeps a
+  enabled with the official default and disabled when its key is set empty) and keeps a
   labelled "Sponsored · Ad" house card as the fallback while the script
   loads or when an ad-blocker stops it — plus the Social Bar strip, and the
   click-triggered Smartlink on the link field's first focus, the partner

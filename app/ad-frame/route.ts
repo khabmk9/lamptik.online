@@ -7,13 +7,16 @@ import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
  * places inside its reserved box. The loader needs a real document URL: an
  * `about:blank` frame has no referer and only showed the fallback card. A frame
  * pointed at this route has a real URL of ours, so the loader fetches inside a
- * lamptik.online document and writes its creative there. Measured 2026-12-23,
- * the publisher dashboard on 2026-12-23, the official 300×250 and 728×90
- * snippets both load their creative from
- * `https://bellnewyork.org/22/<unit-key>` after setting `atOptions`; the
- * Social Bar uses `https://bellnewyork.org/14/<key>`. Those official loaders
- * are the defaults in `lib/monetization.ts`, and each has a build-time
- * `NEXT_PUBLIC_ADSTERRA_*_LOADER` / `_SRC` override there.
+ * lamptik.online document and writes its creative there. The 2026-12-23
+ * dashboard snippets use `https://bellnewyork.org/22/<unit-key>` for the
+ * 300×250 and 728×90 banners. A real-browser check on 2026-12-24 showed the
+ * official bellnewyork.org host resetting the banner and Social Bar requests,
+ * while `www.highperformanceformat.com/<key>/invoke.js` returned 200 and
+ * painted a real creative; the 728×90 bellnewyork.org leaderboard also painted
+ * on production. `lib/monetization.ts` therefore keeps the working
+ * highperformanceformat.com defaults for the banner and Social Bar, the
+ * verified bellnewyork.org default for the leaderboard, and build-time
+ * `NEXT_PUBLIC_ADSTERRA_*_LOADER` / `_SRC` overrides for all of them.
  *
  * Everything about the placement follows the network's own snippet:
  * `atOptions` with the key, format and size from `lib/monetization.ts`, then

@@ -79,24 +79,29 @@ declares the others as translations of the same topic:
 One network: Adsterra, display banners and the Social Bar. Two inline 300×250
 units (zone `31840967`) sit inside their reserved frames — under the tool and in
 a guide's opening section — and a desktop-only 728×90 leaderboard sits below the
-tool from a separate zone, rendered only when its key is configured. Each loader
-runs in `app/ad-frame`, a same-origin page that box frames after first paint, so
-none can shift layout (0 CLS) or cover the tool. The framed page has to be a
-real URL, because Adsterra answers an about:blank frame with an empty script.
-Every placement keeps its own section, spaced from the next. The Social Bar (zone
-`31823106`) is one `<script>` in the document head, rendered by
-`components/adsterra-social-bar.tsx` with
-`data-cfasync="false"` and `async`, with no consent gate (owner request:
-2026-12-03). It paints its own fixed strip (measured 2026-12-03: 351×150 at
-`top: 10` on a 390px phone, 527×150 at `top: 10` on desktop), so the
-header measures that strip and holds its content below it, and the consent bar
-still lifts itself above a strip that a network paints on the bottom edge, so the
-two never overlap. That is why the site's own sticky bottom bar is no longer
-mounted. Visual partner cards sit under
+tool from a separate zone (`31823107`), enabled with the official default and
+disabled when `NEXT_PUBLIC_ADSTERRA_LEADERBOARD_KEY` is set to an empty value.
+Each loader runs in `app/ad-frame`, a same-origin page that box frames after
+first paint, so none can shift layout (0 CLS) or cover the tool. The framed page
+has to be a real URL, because Adsterra answers an about:blank frame with an
+empty script. Every placement keeps its own section, spaced from the next. The
+Social Bar (zone `31823106`) is one `<script>` in the document head, rendered by
+`components/adsterra-social-bar.tsx` with `data-cfasync="false"` and `async`,
+inside `<OptionalService purpose="ads">`. It is requested only after the visitor
+enables third-party ads consent. It paints its own fixed strip (measured
+2026-12-03: 351×150 at `top: 10` on a 390px phone, 527×150 at `top: 10` on
+desktop), so the header measures that strip and holds its content below it, and
+the consent bar still lifts itself above a strip that a network paints on the
+bottom edge, so the two never overlap. That is why the site's own sticky bottom
+bar is no longer mounted. Visual partner cards sit under
 the tool, between content sections and in the result panel; each is labelled
 *Sponsored · Ad* and opens the Adsterra Direct Smartlink (zone `32636242`) in a
 new tab. The `atOptions` key/format, the loader and all three zone ids come from
-`lib/monetization.ts`.
+`lib/monetization.ts`. The banner and Social Bar use the measured working
+`highperformanceformat.com` loader defaults: a real-browser check on 2026-12-24
+showed the dashboard's `bellnewyork.org` host resetting those requests, while the
+same keys on `highperformanceformat.com` returned 200 and painted creatives. The
+desktop leaderboard uses its verified `bellnewyork.org` default.
 
 No legacy ad stack is left: the Monetag MultiTag and its Web Push worker (`/sw.js`) are
 gone, the Adsterra Social Bar and HilltopAds popunder were never coming back, and the
