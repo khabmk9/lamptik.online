@@ -2,7 +2,7 @@
   "name": "lamp-tik",
   "version": "1.0.0",
   "private": true,
-  "description": "LAMP TIK — a fast, no-watermark TikTok video downloader.",
+  "description": "LAMP TIK - a fast, no-watermark TikTok video downloader.",
   "scripts": {
     "qa:release": "node scripts/qa-release.cjs",
     "clean:generated": "node scripts/clean-generated.mjs",
@@ -48,7 +48,8 @@
     "seo:scoreboard": "node scripts/seo-scoreboard.mjs",
     "seo:audit": "node scripts/seo-page-sweep.mjs",
     "site:build": "node scripts/build-pages-site.mjs",
-    "verify": "tsc --noEmit && next lint --max-warnings=0 && node scripts/check-content-links.mjs && node scripts/check-claims.mjs && next build && node scripts/check-jsonld.mjs"
+    "verify": "tsc --noEmit && next lint --max-warnings=0 && node scripts/check-content-links.mjs && node scripts/check-claims.mjs && next build && node scripts/check-jsonld.mjs",
+    "check:business-report": "node scripts/check-business-report.cjs"
   },
   "dependencies": {
     "@distube/ytdl-core": "^4.16.12",

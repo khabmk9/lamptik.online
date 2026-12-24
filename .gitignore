@@ -77,3 +77,8 @@ unindexed-watch-report.md
 *-player-script.js
 # generated health-alert reports (written by scripts, not source)
 twitter-health-alerts.md
+
+# Private commercial working documents (local only; never publish)
+docs/ORGANIC_ACQUISITION_PLAN_*.md
+docs/PHASE2_GROWTH_RELIABILITY_*.md
+docs/SOCIAL_CONTENT_PACK_*.md

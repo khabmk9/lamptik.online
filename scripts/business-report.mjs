@@ -43,6 +43,12 @@ const COUNTRY_NAMES = {
   "saudi arabia": "SA", pakistan: "PK",
 };
 const MILESTONES = [6, 50, 100, 500, 2000, 2500];
+const ALL_SITES = [];
+function completeDates(dates, label) {
+  const unique = [...new Set(dates)].sort();
+  if (!unique.length) return;
+  if (daysInRange(unique) !== unique.length) fail(`${label}: incomplete date range`);
+}
 
 function fail(message) {
   console.error(`business-report: ${message}`);
@@ -120,6 +126,7 @@ function commonFields(row, path) {
   if (row.timezone !== "UTC") fail(`${path}: timezone must be UTC`);
   if (!SITES.has(row.site)) fail(`${path}: unexpected site ${row.site}`);
   if (!row.scope) fail(`${path}: empty scope`);
+  ALL_SITES.push(row.site);
 }
 function nonNegative(value, label, integer = true) {
   if (value === "") fail(`${label}: empty metric (use 0 or an explicit value)`);
@@ -175,6 +182,7 @@ function parseGa4(path, testScopes) {
     }
     (isTestScope(item.scope, testScopes) ? excluded : genuine).push(item);
   }
+  completeDates(genuine.map((row) => row.date), path);
   return { genuine, excluded };
 }
 
@@ -192,6 +200,7 @@ function parseGsc(path, testScopes) {
     if (item.clicks > item.impressions) fail(`${path}: clicks exceed impressions on ${item.date}`);
     (isTestScope(item.scope, testScopes) ? excluded : genuine).push(item);
   }
+  completeDates(genuine.map((row) => row.date), path);
   return { genuine, excluded };
 }
 
@@ -211,6 +220,7 @@ function parseAdsterra(path, testScopes) {
     if (item.clicks > item.impressions) fail(`${path}: clicks exceed impressions on ${item.date}`);
     (isTestScope(item.scope, testScopes) ? excluded : genuine).push(item);
   }
+  completeDates(genuine.map((row) => row.date), path);
   return { genuine, excluded };
 }
 
@@ -227,6 +237,7 @@ function parseResolves(path, testScopes) {
     if (item.successes > item.requests) fail(`${path}: successes exceed requests on ${item.date}`);
     (isTestScope(item.scope, testScopes) ? excluded : genuine).push(item);
   }
+  completeDates(genuine.map((row) => row.date), path);
   return { genuine, excluded };
 }
 
@@ -284,7 +295,7 @@ function parseLog(path, options) {
       if (event) { bucket = classify(event.attempt ?? "", timestamp); buckets[bucket].handoffs += 1; }
     } else if (line.includes("[resolve] ")) {
       const event = readJson("[resolve] ");
-      if (event) { bucket = classify("", timestamp); buckets[bucket].resolves.push(event); }
+      if (event) { bucket = classify(event.attempt ?? "", timestamp); buckets[bucket].resolves.push(event); }
     }
   }
   return buckets;
@@ -353,15 +364,21 @@ if (options.ops) {
   }
 } else gaps.push("Operating-cost input not supplied (--ops)");
 
+if (new Set(ALL_SITES).size > 1) fail(`site mismatch across inputs: ${[...new Set(ALL_SITES)].join(", ")}`);
+
 // --- Genuine visitor and search metrics ---
 function sumGa4(rows) {
-  const totals = { pageviews: 0, sessions: 0, visitors: 0, events: 0, keyEvents: 0, resolvesRequests: 0, resolvesSuccesses: 0, handoffs: 0 };
+  const totals = { pageviews: 0, sessions: 0, visitors: "unavailable", events: 0, keyEvents: 0, resolvesRequests: 0, resolvesSuccesses: 0, handoffs: 0 };
+  const additiveVisitors = rows.length === 1;
+  let visitorTotal = 0;
   for (const row of rows) {
-    totals.pageviews += row.pageviews; totals.sessions += row.sessions; totals.visitors += row.visitors;
+    totals.pageviews += row.pageviews; totals.sessions += row.sessions;
     totals.events += row.events; totals.keyEvents += row.keyEvents;
     totals.resolvesRequests += row.resolvesRequests; totals.resolvesSuccesses += row.resolvesSuccesses;
     totals.handoffs += row.handoffs;
+    visitorTotal += row.visitors;
   }
+  if (additiveVisitors) totals.visitors = visitorTotal;
   return totals;
 }
 let visitorMetrics = unavailable;

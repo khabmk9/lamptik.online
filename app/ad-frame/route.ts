@@ -81,6 +81,8 @@ export function GET(request: Request) {
   var triedFallback = false;
   var settled = false;
   var timer = null;
+  var generation = 0;
+  var activeTag = null;
 
   function creativePainted() {
     try {
@@ -106,21 +108,40 @@ export function GET(request: Request) {
     }
   }
 
+  function removeActiveTag() {
+    if (activeTag && activeTag.parentNode) {
+      activeTag.parentNode.removeChild(activeTag);
+    }
+    activeTag = null;
+  }
+
   function inject(src, isFallback) {
-    if (!src) return;
+    if (settled || !src) return;
+    var gen = ++generation;
+    // A fallback replaces the primary document: remove any tag and creative
+    // the primary may have inserted before it is allowed to execute.
+    removeActiveTag();
+    if (isFallback) {
+      try {
+        while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
+      } catch (e) {}
+    }
     var tag = document.createElement("script");
     tag.type = "text/javascript";
     tag.setAttribute("data-cfasync", "false");
     tag.async = true;
     tag.src = src;
     tag.onerror = function () {
+      if (settled || gen !== generation) return;
       if (!isFallback) useFallback();
     };
     tag.onload = function () {
       window.setTimeout(function () {
+        if (settled || gen !== generation) return;
         if (creativePainted()) done();
       }, 1200);
     };
+    activeTag = tag;
     document.body.appendChild(tag);
   }
 
@@ -132,6 +153,7 @@ export function GET(request: Request) {
 
   inject(primary, false);
   timer = window.setTimeout(function () {
+    if (settled || triedFallback) return;
     if (!creativePainted()) useFallback();
   }, 5000);
 })();
