@@ -98,6 +98,16 @@ export const entry: SubTool = {
       answer:
         "No. The slides are the clean image files the post serves to a browser, not a screenshot of the TikTok player, so the username overlay and the moving watermark never enter the file.",
     },
+    {
+      question: "Can I turn a TikTok slideshow into an MP4 video?",
+      answer:
+        "Not on this page, and not by renaming the images. This tool saves the original still images; TikTok does not publish a ready-made video file for a photo post. To make a slideshow video, import the saved slides into a free editor such as CapCut, set the timing, and add the original sound from the post's audio button. Each slide keeps its full resolution that way instead of being flattened first.",
+    },
+    {
+      question: "Why is there no ZIP download for the whole slideshow?",
+      answer:
+        "A ZIP would repack the images without changing them, but it also hides which slide is which until you unpack it. This page saves each slide as its own numbered file in post order, so you can pick only the pictures you want on a phone. Every file stays in the original JPG or WebP container TikTok served.",
+    },
   ],
   appName: "LAMP TIK TikTok Photo Downloader",
   features: [
@@ -107,7 +117,7 @@ export const entry: SubTool = {
     "Optional original-sound download for the post",
     "No watermark, no app, no account",
   ],
-  updatedAt: "2026-12-23",
+  updatedAt: "2026-12-24",
   related: [
     "tiktok-mp3-downloader",
     "vt-tiktok-com-downloader",

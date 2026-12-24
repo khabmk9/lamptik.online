@@ -76,6 +76,16 @@ export const entry: SubTool = {
       answer:
         "Open the video in TikTok and share it again to get a fresh short link. Expired or revoked links have no destination to follow, and no downloader can reconstruct one.",
     },
+    {
+      question: "Can I paste the short link with extra text around it?",
+      answer:
+        "Yes. Share-sheet noise such as 'Check out this video' is ignored and the first valid URL is used. If a link still fails, paste only the vt.tiktok.com or vm.tiktok.com address, including any trailing slash, and try again.",
+    },
+    {
+      question: "Do shortened links from other apps work too?",
+      answer:
+        "Any short-link service that redirects to a public tiktok.com/@user/video/ID or photo post works as long as the redirect resolves on the server. A private or deleted post still fails with an explanation, because the destination post has no public stream.",
+    },
   ],
   appName: "LAMP TIK vt.tiktok.com Downloader",
   features: [
@@ -85,7 +95,7 @@ export const entry: SubTool = {
     "Falls back to the full URL parser when a redirect is blocked",
     "Free, no account, no app",
   ],
-  updatedAt: "2026-12-23",
+  updatedAt: "2026-12-24",
   related: ["tiktok-mp3-downloader", "tiktok-video-download-iphone", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "Why short links stop working" },

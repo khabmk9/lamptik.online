@@ -95,6 +95,9 @@ export const ADSTERRA_BANNER = {
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_BANNER_LOADER?.trim() ||
     "https://www.highperformanceformat.com/f0075be743457b9b238d0d701fbd9d8b/invoke.js",
+  fallbackLoader:
+    process.env.NEXT_PUBLIC_ADSTERRA_BANNER_FALLBACK_LOADER?.trim() ||
+    "https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b",
   width: 300,
   height: 250,
 } as const;
@@ -113,8 +116,19 @@ export const ADSTERRA_LEADERBOARD = {
   // https://bellnewyork.org/22/a907b6525c54481ebdaccb4ed1cac87e. The
   // NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER env var is read statically here and
   // replaces this loader at build time when set (empty falls back to default).
+  // Both hosts are Adsterra publisher-authorized loaders tied to this key.
+  // Live diagnosis 2026-12-24: bellnewyork.org answered HTTP 200 from a
+  // desktop IP, but production Chrome reported ERR_QUIC_PROTOCOL_ERROR /
+  // QUIC_NETWORK_IDLE_TIMEOUT for the leaderboard auction, while
+  // highperformanceformat.com/<key>/invoke.js answered 200 and set the
+  // leaderboard zone cookie (pipn_31823107_3). The primary loader is the
+  // highperformanceformat endpoint and ad-frame falls back to the dashboard
+  // bellnewyork endpoint on error or when no creative paints in 5 seconds.
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER?.trim() ||
+    "https://www.highperformanceformat.com/" + leaderboardKey + "/invoke.js",
+  fallbackLoader:
+    process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_FALLBACK_LOADER?.trim() ||
     "https://bellnewyork.org/22/" + leaderboardKey,
   width: 728,
   height: 90,

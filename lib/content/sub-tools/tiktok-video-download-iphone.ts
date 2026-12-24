@@ -105,6 +105,16 @@ export const entry: SubTool = {
       answer:
         "Private, friends-only and deleted posts expose no public stream. The page detects that case and says so instead of handing you an empty file. If the video plays in TikTok but fails here, wait a minute and retry — TikTok rate-limits anonymous requests during traffic spikes.",
     },
+    {
+      question: "Why does Safari open the video instead of saving it?",
+      answer:
+        "Safari sometimes treats an MP4 as something to play rather than save. Use the Download button on this page rather than opening the raw link, then look in Files → On My iPhone → Downloads. If the video is already playing in a tab, tap Share → Save to Files instead of Share → Save Video, and keep the file in Downloads until it finishes.",
+    },
+    {
+      question: "Does this work in Chrome or Firefox on iPhone too?",
+      answer:
+        "Yes. Every iPhone browser uses the same Safari engine, so the download lands in Files either way. Open this page in the browser you already use, paste the TikTok link, and tap Download Video. No extension or desktop computer is needed.",
+    },
   ],
   appName: "LAMP TIK TikTok Downloader for iPhone",
   features: [
@@ -115,7 +125,7 @@ export const entry: SubTool = {
     "Works when TikTok has hidden the Save button",
     "Free, no account",
   ],
-  updatedAt: "2026-12-23",
+  updatedAt: "2026-12-24",
   related: ["tiktok-mp3-downloader", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "TikTok without the logo on iPhone and Android" },

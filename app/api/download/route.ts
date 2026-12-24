@@ -398,7 +398,16 @@ function countOnFirstChunk(
   }, { highWaterMark: 0 });
 }
 
-function failDownload(): Response {
+/**
+ * Bodyless failure with a machine-readable reason in a response header.
+ *
+ * The body MUST stay empty: Chrome saves a 2xx navigation body as the file,
+ * so even an error explanation in the body would become a junk download. The
+ * `X-Lamptik-Error` header is safe because it is metadata, and the result
+ * panel's optional HEAD probe reads it to show an actionable message and one
+ * bounded re-resolve.
+ */
+function failDownload(reason = "upstream_unavailable"): Response {
   return new NextResponse(null, {
     // 4xx, not 5xx: a failed download navigation must never land in Vercel's
     // function-error rate, and Chrome treats any non-2xx as "download failed"
@@ -407,6 +416,7 @@ function failDownload(): Response {
     headers: {
       "Cache-Control": "no-store, max-age=0",
       "X-Content-Type-Options": "nosniff",
+      "X-Lamptik-Error": reason,
     "X-Robots-Tag": "noindex, nofollow",
     },
   });
@@ -525,7 +535,7 @@ async function verifiedBinaryHandoff(
     // Probe failed — fall through to the unattachable failure below.
   }
   noteDownloadFailure(request, platform, kind, "upstream");
-  return failDownload();
+  return failDownload("upstream_unavailable");
 }
 
 function toByteCount(value: string | null): number | null {
@@ -989,15 +999,25 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
  *    every IP — that spells `download.html` — so it ends as a bodyless 422.
  */
 async function recoverFromFailure(request: NextRequest, args: AttemptArgs, allowHeal: boolean): Promise<Response> {
-  if (request.signal.aborted || args.range) return failDownload();
+  if (request.signal.aborted || args.range) return failDownload("range_unsupported");
+  // One safe bounded retry: a TikTok failure re-resolves through TikWM once
+  // (8s timeout, SSRF-checked https URLs) and retries with allowHeal=false, so
+  // this ladder can never loop. If that also fails the visitor gets a 422
+  // tagged tiktok_stream_expired instead of a generic bodyless failure.
   if (allowHeal && args.platform === "tiktok") {
     const healed = await freshTikTokStreams(request);
     const freshUrl = args.kind === "video" ? healed.video : healed.audio;
     if (freshUrl && freshUrl !== args.upstreamUrl) {
-      return attemptMedia(request, { ...args, upstreamUrl: freshUrl }, false);
+      const healedResponse = await attemptMedia(request, { ...args, upstreamUrl: freshUrl }, false);
+      if (healedResponse.status !== 422) return healedResponse;
+      noteDownloadFailure(request, args.platform, args.kind, "tiktok_stream_expired");
+      return failDownload("tiktok_stream_expired");
     }
+    noteDownloadFailure(request, args.platform, args.kind, "tiktok_stream_expired");
+    return failDownload("tiktok_stream_expired");
   }
-  return verifiedBinaryHandoff(args.upstreamUrl, args.platform, args.kind, request);
+  const handoff = await verifiedBinaryHandoff(args.upstreamUrl, args.platform, args.kind, request);
+  return handoff;
 }
 
 export async function GET(request: NextRequest) {
@@ -1010,7 +1030,7 @@ export async function GET(request: NextRequest) {
     // as download.html). Bodyless 422: a failed download, nothing saved.
     // 4xx keeps an expected upstream refusal out of Vercel's error rate.
     noteDownloadFailure(request, "unknown", "unknown", "rate_limited");
-    return failDownload();
+    return failDownload("rate_limited");
   }
 
   const parsed = parseRequest(request);
@@ -1027,7 +1047,7 @@ export async function GET(request: NextRequest) {
   }
   if (parsed instanceof AppError) {
     noteDownloadFailure(request, "unknown", "unknown", "invalid_input");
-    return failDownload();
+    return failDownload("invalid_input");
   }
 
   if (parsed.range !== null) {
@@ -1046,7 +1066,7 @@ export async function GET(request: NextRequest) {
   } catch (error) {
     console.error("[download] unexpected failure", error instanceof Error ? error.name : "unknown");
     noteDownloadFailure(request, parsed.platform, parsed.kind, "upstream");
-    return failDownload();
+    return failDownload("upstream_unavailable");
   }
 }
 
@@ -1086,16 +1106,17 @@ export async function HEAD(request: NextRequest) {
     const { response: upstream } = await fetchAllowedMedia(upstreamUrl, headers, abort.signal);
     await upstream.body?.cancel().catch(() => undefined);
 
+    const failStatus = platform === "tiktok" ? "tiktok_stream_expired" : "upstream_unavailable";
     if (upstream.status !== 200 && upstream.status !== 206) {
-      return new Response(null, { status: 422 });
+      return new Response(null, { status: 422, headers: { "Cache-Control": "no-store", "X-Lamptik-Error": failStatus } });
     }
 
     const contentType = upstream.headers.get("content-type") ?? "";
     if (!isAcceptableType(contentType, kind)) {
-      return new Response(null, { status: 422 });
+      return new Response(null, { status: 422, headers: { "Cache-Control": "no-store", "X-Lamptik-Error": failStatus } });
     }
 
-    if (isUndersizedMedia(upstream)) return failDownload();
+    if (isUndersizedMedia(upstream)) return failDownload(failStatus);
     const size = mediaSize(upstream.headers, upstream.status);
     const mediaType = baseMediaType(contentType, kind);
 
@@ -1109,7 +1130,13 @@ export async function HEAD(request: NextRequest) {
       },
     });
   } catch {
-    return new Response(null, { status: 422 });
+    return new Response(null, {
+      status: 422,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Lamptik-Error": platform === "tiktok" ? "tiktok_stream_expired" : "upstream_unavailable",
+      },
+    });
   } finally {
     clearTimeout(timer);
     request.signal.removeEventListener("abort", onClientAbort);

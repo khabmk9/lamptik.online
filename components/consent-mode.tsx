@@ -67,7 +67,19 @@ export function writeConsent(decision: ConsentDecision, ads: ConsentDecision): v
   } catch {
     // Storage blocked: decision applies to this page view only.
   }
-  document.documentElement.dataset.displayAds = allowAds() ? "on" : "off";
+  const adsAllowed = allowAds();
+  document.documentElement.dataset.displayAds = adsAllowed ? "on" : "off";
+  // Hold the pre-painted Social Bar reservation immediately on acceptance
+  // (inside the click gesture, so the header move is input-excluded in CLS)
+  // instead of jumping once the network strip arrives. The header still
+  // refines the value to the measured strip height or releases it when a strip
+  // is dismissed, and the pre-paint script uses the same 168px default.
+  try {
+    if (adsAllowed) document.documentElement.style.setProperty("--lamptik-header-pad", "168px");
+    else document.documentElement.style.removeProperty("--lamptik-header-pad");
+  } catch {
+    // CSS variable blocked: the header measurement still runs.
+  }
   pushConsent(decision);
   try {
     window.dispatchEvent(new CustomEvent<ConsentDecision>(CONSENT_EVENT, { detail: decision }));

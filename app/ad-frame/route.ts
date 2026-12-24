@@ -1,27 +1,27 @@
 import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
 
 /**
- * The document Adsterra's 300×250 invoke loader runs in.
+ * The document Adsterra's 300×250 and 728×90 invoke loaders run in.
  *
  * `/ad-frame` is loaded into an iframe that `components/ads/visual-ad-slot.tsx`
  * places inside its reserved box. The loader needs a real document URL: an
  * `about:blank` frame has no referer and only showed the fallback card. A frame
  * pointed at this route has a real URL of ours, so the loader fetches inside a
- * lamptik.online document and writes its creative there. The 2026-12-23
- * dashboard snippets use `https://bellnewyork.org/22/<unit-key>` for the
- * 300×250 and 728×90 banners. A real-browser check on 2026-12-24 showed the
- * official bellnewyork.org host resetting the banner and Social Bar requests,
- * while `www.highperformanceformat.com/<key>/invoke.js` returned 200 and
- * painted a real creative; the 728×90 bellnewyork.org leaderboard also painted
- * on production. `lib/monetization.ts` therefore keeps the working
- * highperformanceformat.com defaults for the banner and Social Bar, the
- * verified bellnewyork.org default for the leaderboard, and build-time
- * `NEXT_PUBLIC_ADSTERRA_*_LOADER` / `_SRC` overrides for all of them.
+ * lamptik.online document and writes its creative there.
+ *
+ * Loader delivery (diagnosed 2026-12-24): Adsterra's dashboard snippets use
+ * `bellnewyork.org/22/<unit-key>`, while the long-lived Adsterra delivery host
+ * `www.highperformanceformat.com/<key>/invoke.js` answered 200 for the same
+ * keys and set the matching zone cookie. Production Chrome occasionally failed
+ * the leaderboard auction with `ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT`
+ * toward the dashboard host. Each unit therefore tries its primary
+ * publisher-authorized loader and falls back ONCE to the other authorized
+ * host when the script errors or paints no creative within 5 seconds. No
+ * third-party loader is added.
  *
  * Everything about the placement follows the network's own snippet:
  * `atOptions` with the key, format and size from `lib/monetization.ts`, then
- * the loader. It is inline (not appended by script) so it runs while this
- * document is parsed, which is how the loader expects to be mounted.
+ * the loader.
  *
  * `?unit=leaderboard` serves the desktop 728×90 zone instead of the 300×250
  * rectangle; each placement frames this route with its own unit, so the
@@ -69,11 +69,72 @@ export function GET(request: Request) {
 <body>
 <script type="text/javascript">atOptions = ${atOptions};</script>
 <script>
-try {
-  if (window.parent !== window && localStorage.getItem("lamptik-ad-choice-v2") === "granted") {
-    document.write('<script data-cfasync="false" src=' + JSON.stringify(${JSON.stringify(unit.loader)}) + '><' + '/script>');
+(function () {
+  try {
+    if (window.parent === window) return;
+    if (localStorage.getItem("lamptik-ad-choice-v2") !== "granted") return;
+  } catch (e) {
+    return;
   }
-} catch {}
+  var primary = ${JSON.stringify(unit.loader)};
+  var fallback = ${JSON.stringify(unit.fallbackLoader)};
+  var triedFallback = false;
+  var settled = false;
+  var timer = null;
+
+  function creativePainted() {
+    try {
+      var nodes = document.querySelectorAll("iframe, img, video, canvas, object, embed");
+      for (var i = 0; i < nodes.length; i += 1) {
+        var node = nodes[i];
+        if (node.tagName === "IFRAME") {
+          var src = node.getAttribute("src") || "";
+          if (!src || src === "about:blank") continue;
+        }
+        var box = node.getBoundingClientRect();
+        if (box.width >= 100 && box.height >= 50) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function done() {
+    settled = true;
+    if (timer) {
+      window.clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  function inject(src, isFallback) {
+    if (!src) return;
+    var tag = document.createElement("script");
+    tag.type = "text/javascript";
+    tag.setAttribute("data-cfasync", "false");
+    tag.async = true;
+    tag.src = src;
+    tag.onerror = function () {
+      if (!isFallback) useFallback();
+    };
+    tag.onload = function () {
+      window.setTimeout(function () {
+        if (creativePainted()) done();
+      }, 1200);
+    };
+    document.body.appendChild(tag);
+  }
+
+  function useFallback() {
+    if (settled || triedFallback || !fallback || fallback === primary) return;
+    triedFallback = true;
+    inject(fallback, true);
+  }
+
+  inject(primary, false);
+  timer = window.setTimeout(function () {
+    if (!creativePainted()) useFallback();
+  }, 5000);
+})();
 </script>
 </body>
 </html>`;

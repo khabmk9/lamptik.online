@@ -72,7 +72,7 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
       await p.waitForTimeout(1500);
       const formats=await frames.evaluateAll(list=>list.map(el=>[el.clientWidth,el.clientHeight]));
       console.log(width,"blocked frame loaders",frameScripts,"blocked main scripts",topScripts,"sizes",formats);
-      assert.equal(frameScripts,formats.length);
+      assert(frameScripts >= formats.length && frameScripts <= formats.length * 2, `frame scripts ${frameScripts} for ${formats.length} frames`);
       assert.equal(topScripts,1);
       assert(formats.some(([w,h])=>w===300&&h===250));
       assert.equal(formats.some(([w,h])=>w===728&&h===90),width>=1024);

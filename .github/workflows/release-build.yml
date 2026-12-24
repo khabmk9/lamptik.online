@@ -125,6 +125,9 @@ jobs:
             exit 1
           fi
           npm ci --omit=dev --no-audit --no-fund
+          # next.config.ts needs the TypeScript compiler at runtime; typescript
+          # is a production dependency (not devDependency) so --omit=dev keeps it.
+          node -e "const ts = require('typescript'); if (!ts.version) process.exit(1); console.log('runtime typescript', ts.version)"
           node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3100 > /tmp/lamptik-start.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true' EXIT

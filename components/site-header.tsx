@@ -9,6 +9,7 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { PlatformIcon } from "@/components/platform-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { stripClearance } from "@/lib/ad-strip";
 import { cn } from "@/lib/cn";
 import type { Platform } from "@/lib/platforms";
 
@@ -82,47 +83,45 @@ export function SiteHeader() {
 
   useEffect(() => {
     const root = document.documentElement;
+    let frame: number | undefined;
     const measure = () => {
-      const vh = window.innerHeight;
-      let drop = 0;
-      for (const el of Array.from(root.children)) {
-        if (!(el instanceof HTMLElement)) continue;
-        if (el === document.body || el === document.head) continue;
-        const style = getComputedStyle(el);
-        if (style.position !== "fixed" || style.visibility === "hidden") continue;
-        if (style.display === "none") continue;
-        const box = el.getBoundingClientRect();
-        // A strip pinned to the top edge: wide and tall enough to be an ad
-        // strip (not the app's own 60×24 corner badge, which also sits in
-        // the top gutter), shorter than half the screen, and starting in
-        // the top gutter.
-        if (box.width < 160 || box.height < 40 || box.height > vh / 2) continue;
-        if (box.top > 32) continue;
-        drop = Math.max(drop, Math.round(box.bottom) + 8);
-      }
-      if (drop > 0) {
-        foundStripRef.current = true;
-        root.style.setProperty("--lamptik-header-pad", `${drop}px`);
-      } else if (foundStripRef.current) {
-        // The strip was present and is now gone (dismissed): release the
-        // reservation so it never leaves a permanent gap.
-        foundStripRef.current = false;
-        root.style.removeProperty("--lamptik-header-pad");
-      }
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        // Detect narrow widgets (150×170 measured live), nested/absolute
+        // children of a fixed wrapper and shadow-root nodes — the earlier
+        // direct-children-only, width≥160 scan missed the mobile unit and let
+        // the header paint under it.
+        const drop = stripClearance("top");
+        if (drop > 0) {
+          foundStripRef.current = true;
+          root.style.setProperty("--lamptik-header-pad", `${drop}px`);
+        } else if (foundStripRef.current) {
+          // The strip was present and is now gone (dismissed): release the
+          // reservation so it never leaves a permanent gap.
+          foundStripRef.current = false;
+          root.style.removeProperty("--lamptik-header-pad");
+        }
+      });
     };
 
     measure();
     const observer = new MutationObserver(measure);
-    observer.observe(root, { childList: true });
+    observer.observe(root, { childList: true, subtree: true });
     window.addEventListener("resize", measure);
     // Keep watching: a slow loader can paint the strip after 20s, and a strip
     // the visitor dismisses disappears later. Releasing the reservation on a
     // timer moved the whole page late (measured CLS 0.113 desktop / 0.185
     // mobile when the creative never arrived), so the reservation is held
     // while ads are consented and released only when the strip is gone.
+    const scan = window.setInterval(measure, 1000);
+    const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", measure);
+      window.clearInterval(scan);
+      window.clearTimeout(stop);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
     };
   }, []);
   /** The tool the visitor is on, for GA4's `platform_switch` event. The
@@ -133,6 +132,7 @@ export function SiteHeader() {
 
   return (
     <header
+      data-lamptik-strip-ignore=""
       className="sticky top-0 z-[2147483647] isolate"
       style={{ paddingTop: "var(--lamptik-header-pad)" }}
     >

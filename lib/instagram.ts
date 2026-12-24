@@ -249,17 +249,6 @@ function metaContent(html: string, patterns: RegExp[]): string | null {
   return null;
 }
 
-/**
- * Strong login-gate markers ONLY. Instagram's HTML embeds an internal route
- * table containing `/login.php` etc. on every page — matching those made
- * public posts look private, so we require explicit login-wall signals.
- */
-function looksLikeLoginWall(html: string): boolean {
-  return /"require_login"\s*:\s*true|Log in to (?:continue|view)|You must be logged in|This account is private|Login • Instagram|login_wall/i.test(
-    html,
-  );
-}
-
 /** Shared video/HTML extraction used by tiers 1 and 3. */
 function extractFromHtml(html: string): {
   videoUrl: string | null;
@@ -378,9 +367,8 @@ async function tierEmbed(target: ShortcodeTarget, signal: AbortSignal): Promise<
   if (!videoUrl && !thumbnail) {
     // Empty media shell: keep the waterfall alive for tiers 2 and 3 — this
     // is the common case for datacenter IPs, not proof of a private post.
-    if (looksLikeLoginWall(html)) {
-      throw new AppError("VIDEO_PRIVATE", "This Instagram post is private.");
-    }
+    // A generic login prompt is not evidence either; only the oEmbed probe
+    // below classifies private, age/region-gated or removed posts.
     throw new AppError("PROVIDER_UNAVAILABLE", "Embed payload had no media.");
   }
   return {
@@ -393,7 +381,6 @@ async function tierEmbed(target: ShortcodeTarget, signal: AbortSignal): Promise<
     videoUrl,
     videoCandidates,
     isPhotoOnly: !videoUrl && Boolean(thumbnail),
-    privateSignal: !videoUrl && looksLikeLoginWall(html),
   };
 }
 
@@ -454,9 +441,6 @@ async function tierOpenGraph(target: ShortcodeTarget, signal: AbortSignal): Prom
   const { videoUrl, videoCandidates, duration, thumbnail, title, author } = extractFromHtml(html);
 
   if (!videoUrl && !thumbnail) {
-    if (looksLikeLoginWall(html)) {
-      throw new AppError("VIDEO_PRIVATE", "This Instagram post is private.");
-    }
     throw new AppError("PROVIDER_UNAVAILABLE", "No OpenGraph media found for this post.");
   }
 
@@ -534,11 +518,20 @@ async function probeInstagramOembed(
       },
       5_000,
     );
-    if ((response.status >= 300 && response.status < 400) || response.ok) {
+    if (response.status >= 300 && response.status < 400) {
       await response.body?.cancel().catch(() => undefined);
       return null;
     }
     const data = await readBoundedJsonRecord(response);
+    if (response.ok) {
+      // oEmbed answered 200: the post exists and is public, so a missing
+      // stream is a transient upstream limit, never "this post is private".
+      return new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "Instagram returned the post but no video stream.",
+        "This happens when Instagram rate-limits anonymous requests — wait a minute and try again.",
+      );
+    }
     const message = typeof data?.message === "string" ? data.message.toLowerCase() : "";
     const blocks =
       typeof data?.blocks_logging_data === "string" ? data.blocks_logging_data.toUpperCase() : "";
@@ -556,7 +549,8 @@ async function probeInstagramOembed(
       (message === "geoblock_required" ||
         blocks === "MIN_AGE_ACCOUNT" ||
         gatingType === "unappealable" ||
-        message.includes("private"))
+        message.includes("private") ||
+        /private/i.test(blocks))
     ) {
       const restricted = message === "geoblock_required" || blocks === "MIN_AGE_ACCOUNT";
       return new AppError(
@@ -567,6 +561,13 @@ async function probeInstagramOembed(
         restricted
           ? "Instagram limits who can view this post — only unrestricted public posts can be downloaded."
           : "Only public posts can be resolved — ask the creator to make it public.",
+      );
+    }
+    if (response.status === 429 || response.status >= 500) {
+      return new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "Instagram is rate-limiting requests from this network.",
+        "Wait a minute and try the link again.",
       );
     }
     return null;
@@ -680,6 +681,13 @@ export async function extractInstagram(
       "Video posts, Reels, and IGTV links download normally.",
     );
   }
+  // Classify before falling back to a generic "private" message: the oEmbed
+  // probe distinguishes removed, private, age/region-gated and rate-limited
+  // posts, so the same public post cannot alternate between messages across
+  // tiers. A bare login wall is never treated as proof of privacy.
+  const verdict = await probeInstagramOembed(target, signal);
+  if (verdict) throw verdict;
+
   if (sawPrivate) {
     throw new AppError(
       "VIDEO_PRIVATE",
@@ -687,9 +695,6 @@ export async function extractInstagram(
       "Only public posts can be resolved — ask the creator to make it public.",
     );
   }
-
-  const verdict = await probeInstagramOembed(target, signal);
-  if (verdict) throw verdict;
 
   if (lastError instanceof AppError) {
     throw lastError.code === "UPSTREAM_ERROR"

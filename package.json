@@ -10,7 +10,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-  "release:artifact": "node scripts/package-release-artifact.mjs",
+    "release:artifact": "node scripts/package-release-artifact.mjs",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "check:links": "node scripts/check-content-links.mjs",
@@ -37,6 +37,7 @@
     "bridge:publish": "node scripts/bridge-publish.mjs",
     "bridge:autostart": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/install-bridge-autostart.ps1",
     "downloads:totals": "node scripts/download-totals.mjs",
+    "report:business": "node scripts/business-report.mjs",
     "resolve:totals": "node scripts/resolve-totals.mjs",
     "seo:radar": "node scripts/seo-intelligence.mjs",
     "seo:radar:diff": "node scripts/seo-radar-diff.mjs",
@@ -54,7 +55,8 @@
     "lucide-react": "0.475.0",
     "next": "15.5.31",
     "react": "19.1.10",
-    "react-dom": "19.1.10"
+    "react-dom": "19.1.10",
+    "typescript": "5.9.3"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
@@ -64,8 +66,7 @@
     "eslint": "^8.57.1",
     "eslint-config-next": "15.5.31",
     "postcss": "^8.4.49",
-    "tailwindcss": "3.4.19",
-    "typescript": "5.9.3"
+    "tailwindcss": "3.4.19"
   },
   "engines": {
     "node": ">=20.9.0"

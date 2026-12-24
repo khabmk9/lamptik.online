@@ -8,6 +8,7 @@ import {
   writeConsent,
   type ConsentDecision,
 } from "@/components/consent-mode";
+import { stripClearance } from "@/lib/ad-strip";
 
 /**
  * First-visit consent bar. Keeps every visitor in Consent Mode "denied"
@@ -76,27 +77,20 @@ export function ConsentBar() {
    * first 20 s.
    */
   useEffect(() => {
+    let frame: number | undefined;
     const measure = () => {
-      const vh = window.innerHeight;
-      let clearance = 0;
-      for (const el of Array.from(document.documentElement.children)) {
-        if (!(el instanceof HTMLElement)) continue;
-        if (el === document.body || el === document.head) continue;
-        const style = getComputedStyle(el);
-        if (style.position !== "fixed" || style.visibility === "hidden") continue;
-        const box = el.getBoundingClientRect();
-        // A strip, not a layer: taller than a hairline, shorter than half the
-        // screen, and touching the bottom edge.
-        if (box.height < 24 || box.height > vh / 2) continue;
-        if (box.bottom < vh - 8) continue;
-        clearance = Math.max(clearance, Math.round(vh - box.top) + 8);
-      }
-      setLift(clearance);
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        // Same shared scan as the header: nested and narrow fixed strips are
+        // measured, so the bar lifts above a bottom unit of any strip width.
+        setLift(stripClearance("bottom"));
+      });
     };
 
     measure();
     const observer = new MutationObserver(measure);
-    observer.observe(document.documentElement, { childList: true });
+    observer.observe(document.documentElement, { childList: true, subtree: true });
     window.addEventListener("resize", measure);
     const scan = window.setInterval(measure, 1000);
     const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
@@ -106,6 +100,7 @@ export function ConsentBar() {
       window.removeEventListener("resize", measure);
       window.clearTimeout(stop);
       window.clearInterval(scan);
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
     };
   }, []);
 
@@ -134,6 +129,7 @@ export function ConsentBar() {
         }}
       />
       <div
+        data-lamptik-strip-ignore=""
         role="region"
         aria-label="Privacy choices"
         className="consent-bar fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm sm:inset-x-auto sm:bottom-5 sm:right-5"
