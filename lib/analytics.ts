@@ -98,9 +98,12 @@ export interface DownloadEventMeta {
 /** The custom events this site sends, kept as a union so a typo is a build
  *  error instead of a stray row in GA4.
  *
- * ad_slot_result records a sized creative or a ten-second post-load timeout
- * for consenting visitors. zone_key is a format alias, never a publisher key.
- * Neither outcome establishes billable impressions or network fill.
+ * ad_slot_result records exactly one outcome per mounted ad request: a sized
+ * creative or a ten-second post-load timeout for consenting visitors. zone_key
+ * is a format alias, never a publisher key. Neither outcome establishes
+ * billable impressions or network fill. ad_slot_late_fill is a separate
+ * diagnostic when a creative paints after the timeout, so the same request
+ * never emits two ad_slot_result outcomes.
  *
  * `web_vitals` is emitted by `components/web-vitals.tsx` once per pageview per
  * metric (LCP, CLS, INP) when the page is hidden — field numbers for the
@@ -122,6 +125,7 @@ export type AnalyticsEvent =
   | "download_start"
   | "platform_switch"
   | "ad_slot_result"
+  | "ad_slot_late_fill"
   | "ad_slot_visible"
   | "ad_intent_armed"
   | "web_vitals"

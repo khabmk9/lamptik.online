@@ -4,19 +4,21 @@ import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
  * The document Adsterra's 300×250 invoke loader runs in.
  *
  * `/ad-frame` is loaded into an iframe that `components/ads/visual-ad-slot.tsx`
- * places inside its reserved box. It exists because the loader's response
- * depends on the Referer of the request that fetches it: measured on
- * 2026-12-03, the same loader URL answered `200` with the full 50 KB script to
- * a request carrying `https://www.lamptik.online/` and `200` with a zero-byte
- * body to the same request with no referer — which is exactly what an
- * `about:blank` frame sends. A frame pointed at this route has a real URL of
- * ours, so the loader it fetches gets a lamptik.online referer and writes its
- * creative into this document.
+ * places inside its reserved box. The loader needs a real document URL: an
+ * `about:blank` frame has no referer and only showed the fallback card. A frame
+ * pointed at this route has a real URL of ours, so the loader fetches inside a
+ * lamptik.online document and writes its creative there. Measured 2026-12-23,
+ * the publisher dashboard on 2026-12-23, the official 300×250 and 728×90
+ * snippets both load their creative from
+ * `https://bellnewyork.org/22/<unit-key>` after setting `atOptions`; the
+ * Social Bar uses `https://bellnewyork.org/14/<key>`. Those official loaders
+ * are the defaults in `lib/monetization.ts`, and each has a build-time
+ * `NEXT_PUBLIC_ADSTERRA_*_LOADER` / `_SRC` override there.
  *
- * Everything about the placement is the network's own snippet: `atOptions`
- * with the key, format and size from `lib/monetization.ts`, then the
- * loader. It is inline (not appended by script) so it runs while this document
- * is parsed, which is how the invoke script expects to be mounted.
+ * Everything about the placement follows the network's own snippet:
+ * `atOptions` with the key, format and size from `lib/monetization.ts`, then
+ * the loader. It is inline (not appended by script) so it runs while this
+ * document is parsed, which is how the loader expects to be mounted.
  *
  * `?unit=leaderboard` serves the desktop 728×90 zone instead of the 300×250
  * rectangle; each placement frames this route with its own unit, so the

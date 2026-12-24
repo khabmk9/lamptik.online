@@ -123,4 +123,6 @@ export interface SubTool {
   formatGuide?: SubToolGuideVariant;
   /** Supporting guides for this query, in reading order. */
   guides?: SubToolGuide[];
+  /** Last substantive copy edit; overrides the shared sub-tool revision when set. */
+  updatedAt?: string;
 }

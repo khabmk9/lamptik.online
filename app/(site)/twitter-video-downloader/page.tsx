@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
@@ -26,8 +27,8 @@ import { pageAlternates, siteUrl } from "@/lib/site";
 // Intent-matched, not generic: the query this page answers is «save x video gif
 // to mp4» — an X GIF is already an MP4 variant, so the title names both the
 // object and the output instead of repeating "video downloader".
-const TITLE = "X Video Downloader — MP4 up to 4K, No Login";
-const SOCIAL_TITLE = "Save X Videos and GIFs as MP4 — up to 3840×2160";
+const TITLE = "Twitter (X) Video Downloader — MP4 up to 4K";
+const SOCIAL_TITLE = "Save Twitter (X) Videos and GIFs as MP4 — up to 4K";
 const DESCRIPTION =
   "Save X (Twitter) videos and GIFs as MP4 up to 3840×2160. Pick the rendition you want and download it — free, no login, no app, no watermark.";
 
@@ -39,7 +40,7 @@ const FAQS: ReadonlyArray<{ question: string; answer: string }> = [
     // remove, which is the one thing we can answer honestly.
     question: "Is there a Twitter video downloader without a watermark in HD?",
     answer:
-      "X never stamps a watermark onto the MP4s it serves, so \"no watermark\" here is a property of the source rather than something removed afterwards — no crop, no blur, no re-encode. The quality list is ordered best-first, and the panel prints the exact resolution and bitrate beside each option, so a 720p fallback is never labelled HD. When the account uploaded a 4K master, the 3840×2160 file is the one at the top of that list — measured on a public post on 2026-11-13.",
+      "X never stamps a watermark onto the MP4s it serves, so \"no watermark\" here is a property of the source rather than something removed afterwards — no crop, no blur, no re-encode. The quality list is ordered best-first, and the panel prints the exact resolution and bitrate beside each option, so a 720p fallback is never labelled HD. When the account uploaded a 4K master, the 3840×2160 file is the one at the top of that list — measured on a public post on 2026-11-13 and re-verified on 2026-12-23.",
   },
   {
     question: "Do I need a Twitter video downloader APK or an app?",
@@ -59,7 +60,7 @@ const FAQS: ReadonlyArray<{ question: string; answer: string }> = [
   {
     question: "What quality is available?",
     answer:
-      "Whatever X published for that post. X keeps every rendition it encoded and the panel lists them best-first, so a 4K upload offers a 3840×2160 file (measured on a public post on 2026-11-13) while a clip uploaded at 480p offers only 480p — there is no higher stream to invent.",
+      "Whatever X published for that post. X keeps every rendition it encoded and the panel lists them best-first, so a 4K upload offers a 3840×2160 file (measured on a public post on 2026-11-13 and re-verified on 2026-12-23) while a clip uploaded at 480p offers only 480p — there is no higher stream to invent.",
   },
   {
     // Wording follows the query ("save x video gif to mp4") rather than the
@@ -111,6 +112,45 @@ export const metadata: Metadata = {
     images: ["/opengraph-image"],
   },
 };
+
+const RELATED_TOOLS = [
+  {
+    href: "/facebook-video-downloader",
+    title: "Facebook video downloader",
+    body: "Save public Facebook Reels and videos as MP4, with HD when Facebook publishes it.",
+    cta: "Open Facebook downloader",
+  },
+  {
+    href: "/instagram-reels-downloader",
+    title: "Instagram Reels downloader",
+    body: "Save the MP4 Instagram serves, with its audio, no login and no app.",
+    cta: "Open Reels downloader",
+  },
+  {
+    href: "/youtube-downloader",
+    title: "YouTube downloader",
+    body: "Pick a video rendition or extract the audio from a public YouTube link.",
+    cta: "Open YouTube downloader",
+  },
+  {
+    href: "/",
+    title: "TikTok downloader",
+    body: "Save the TikTok MP4 without a watermark, extract MP3 audio, or resolve short links.",
+    cta: "Open TikTok downloader",
+  },
+  {
+    href: "/tools",
+    title: "All tools",
+    body: "Every downloader, format tool and creator utility on LAMP TIK in one list.",
+    cta: "Browse all tools",
+  },
+  {
+    href: "/guides",
+    title: "Download guides",
+    body: "How platform downloads, quality labels and file formats actually work.",
+    cta: "Read the guides",
+  },
+] as const;
 
 const STEPS: ReadonlyArray<[string, string]> = [
   [
@@ -211,7 +251,7 @@ export default function TwitterVideoDownloaderPage() {
                     Twitter / X downloader
                   </p>
                   <h1 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-                    X videos and GIFs,{" "}
+                    Twitter (X) videos and GIFs,{" "}
                     <span className="text-[var(--accent-text)]">straight to the MP4 X served.</span>
                   </h1>
                   <p className="pretty mt-4 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
@@ -264,6 +304,34 @@ export default function TwitterVideoDownloaderPage() {
             </div>
           </section>
 
+          <section id="verified-example" className="border-t border-[var(--line)] py-8 sm:py-10">
+            <div className="shell">
+              <div className="bento-card">
+                <p className="eyebrow">
+                  <span aria-hidden="true" className="eyebrow-dot" />
+                  Verified example · 2026-12-23
+                </p>
+                <h2 className="balance mt-3 text-2xl font-semibold leading-tight tracking-headline">
+                  A 3840×2160 X post, read from the actual file.
+                </h2>
+                <p className="pretty mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-2)]">
+                  On 2026-12-23 the resolver streamed the MP4 for this public NASA post and
+                  measured its 3840×2160 rendition from the file header. The result panel lists
+                  every MP4 X published for a post, best-first; if a post only has a smaller
+                  source, no 4K option is invented.
+                </p>
+                <a
+                  href="https://x.com/NASA/status/2042791040516845925"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block break-all text-sm text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
+                >
+                  https://x.com/NASA/status/2042791040516845925
+                </a>
+              </div>
+            </div>
+          </section>
+
           <section id="faq" className="section-pad border-t border-[var(--line)]">
             <div className="shell">
               <h2 className="balance text-3xl font-semibold leading-tight tracking-headline">
@@ -281,6 +349,41 @@ export default function TwitterVideoDownloaderPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </section>
+          <section id="more-tools" className="section-pad border-t border-[var(--line)]">
+            <div className="shell">
+              <p className="eyebrow">
+                <span aria-hidden="true" className="eyebrow-dot" />
+                More free tools
+              </p>
+              <h2 className="balance mt-4 text-3xl font-semibold leading-tight tracking-headline">
+                Save from the other platforms too.
+              </h2>
+              <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
+                Same resolver, same browser download manager, no account.
+              </p>
+
+              <ul className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+                {RELATED_TOOLS.map((tool) => (
+                  <li key={tool.href} className="flex">
+                    <Link
+                      href={tool.href}
+                      className="bento-card group flex w-full flex-col justify-between gap-3"
+                    >
+                      <span>
+                        <span className="block text-base font-semibold tracking-tight">
+                          {tool.title}
+                        </span>
+                        <span className="pretty mt-1.5 block text-sm leading-relaxed text-[var(--text-2)]">
+                          {tool.body}
+                        </span>
+                      </span>
+                      <span className="micro text-xs text-[var(--accent-text)]">{tool.cta} →</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
           </section>
         </main>

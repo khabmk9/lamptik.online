@@ -59,6 +59,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
    * would make every crawl look like a rewrite.
    */
   const SUB_TOOL_UPDATED_AT = "2026-11-03";
+  const updatedAt = tool.updatedAt ?? SUB_TOOL_UPDATED_AT;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -87,7 +88,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
         url: pageUrl,
         headline: `${tool.h1Lead} ${tool.h1Accent}`,
         description: tool.description,
-        updatedAt: SUB_TOOL_UPDATED_AT,
+        updatedAt,
       }),
       // Mirrors the visible trail in the hero exactly: Home → Tools → this
       // tool. The middle hop is the hub, which is where a reader arriving

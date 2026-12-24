@@ -180,6 +180,75 @@ export default function ToolsPage() {
             </div>
           </section>
 
+          <section
+            id="quick-start"
+            aria-labelledby="quick-start-title"
+            className="section-pad scroll-mt-24 border-t border-[var(--line)]"
+          >
+            <div className="shell">
+              <p className="eyebrow">
+                <span aria-hidden="true" className="eyebrow-dot" />
+                Pick by job
+              </p>
+              <h2
+                id="quick-start-title"
+                className="balance mt-4 max-w-2xl text-4xl font-semibold leading-tight tracking-headline"
+              >
+                Start with what you want to save.
+              </h2>
+              <p className="pretty mt-3 max-w-xl text-sm leading-relaxed text-[var(--text-2)]">
+                Most visitors arrive with one link or one file. These three routes go straight to the
+                right tool without scrolling the full index.
+              </p>
+
+              <div className="mt-8 grid gap-3.5 lg:grid-cols-3">
+                <article className="bento-card flex flex-col">
+                  <h3 className="text-base font-semibold tracking-tight">
+                    Save a video from a social post
+                  </h3>
+                  <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
+                    Paste a public link and choose the MP4 the platform serves. No login, no app.
+                  </p>
+                  <ul className="mt-4 space-y-1.5 text-sm">
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/facebook-video-downloader">Facebook video downloader</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/instagram-reels-downloader">Instagram Reels downloader</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/twitter-video-downloader">Twitter (X) video downloader</Link></li>
+                  </ul>
+                </article>
+
+                <article className="bento-card flex flex-col">
+                  <h3 className="text-base font-semibold tracking-tight">
+                    Save a TikTok on a phone or from a share link
+                  </h3>
+                  <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
+                    Device-specific instructions and link shapes: iPhone saves, vt.tiktok.com
+                    redirects, and photo-mode slideshows.
+                  </p>
+                  <ul className="mt-4 space-y-1.5 text-sm">
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/tiktok-video-download-iphone">TikTok download on iPhone</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/vt-tiktok-com-downloader">vt.tiktok.com downloader</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/tiktok-photo-downloader">TikTok photo downloader</Link></li>
+                  </ul>
+                </article>
+
+                <article className="bento-card flex flex-col">
+                  <h3 className="text-base font-semibold tracking-tight">
+                    Check or prep a clip before posting
+                  </h3>
+                  <p className="pretty mt-2 text-sm leading-relaxed text-[var(--text-2)]">
+                    Browser-only utilities for captions, safe zones, subtitle timing and frames —
+                    files stay on your device where noted.
+                  </p>
+                  <ul className="mt-4 space-y-1.5 text-sm">
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/tiktok-safe-zone-checker">9:16 safe zone checker</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/subtitle-timing-editor">Subtitle timing editor</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/video-frame-extractor">Video frame extractor</Link></li>
+                  </ul>
+                </article>
+              </div>
+            </div>
+          </section>
+
           {/* Creator micro-tools, above the downloader groups: these are the
               queries the DR 80+ download giants do not answer, so they lead. */}
           <CreatorBench />

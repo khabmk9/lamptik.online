@@ -15,10 +15,11 @@
  *      sits in its own section, spaced from the next, so two tagged
  *      units never share one container.
  *   2. The Social Bar (zone 31823106), one `<script>` in the head,
- *      rendered by `components/adsterra-social-bar.tsx` with `async`
- *      and no consent gate; its own fixed strip (measured 2026-12-03 at
- *      `top: 10`) is the only fixed element the site's advertising paints,
- *      and the header holds its content below it.
+ *      rendered by `components/adsterra-social-bar.tsx` with `async` and
+ *      `data-cfasync="false"`, inside `<OptionalService purpose="ads">` so
+ *      nothing is requested before ads consent. Its own fixed strip (measured
+ *      2026-12-03 at `top: 10`) is the only fixed element the site's
+ *      advertising paints, and the header holds its content below it.
  *   3. The Direct Smartlink (zone 32636242) behind the house partner cards
  *      and behind the click triggers (input focus, paste, submit, download)
  *      — a tab that opens only on a real gesture, capped in
@@ -70,18 +71,17 @@ export const smartlinkUrl =
  * The key and zone are what the network's panel prints. The loader is
  * never appended to our own document: the placement frames `app/ad-frame`, a
  * same-origin page that carries `atOptions` and the loader. That page has to
- * be a real URL — Adsterra answers a request with no referer (an about:blank
- * frame) with an empty script. Its host is deliberately
- * `www.highperformanceformat.com`, not the assigned `bellnewyork.org`:
- * measured from the site's own network on 2026-12-03, `bellnewyork.org`
- * completes no TLS handshake at all (`Recv failure: Connection was
- * reset`, IPv4 and IPv6) while this same key's `.../<key>/invoke.js`
- * answers `200` with the 50 KB loader on the other host. On the assigned
- * host the reserved box could never leave its fallback card. Adsterra's creative is served
- * into an iframe sized exactly 300×250, which is why the reserved box is
- * pinned to that ratio at every width. A 728×90 creative has to come from
- * a zone sized for it, which is why the leaderboard is a second zone
- * (`ADSTERRA_LEADERBOARD` below) instead of the rectangle stretched.
+ * be a real URL (an about:blank frame has no referer). Its host is
+ * matched in the publisher dashboard on 2026-12-23. The official 300×250
+ * snippet (unit 300x250_1, zone 31840967) sets `atOptions` with key
+ * `f0075be743457b9b238d0d701fbd9d8b`, height 250, width 300, then loads
+ * `https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b`. The
+ * dashboard's "Codes to update" page said "Nothing to update right now".
+ * Adsterra's creative is served into an iframe sized exactly 300×250, which
+ * is why the reserved box is pinned to that ratio at every width. A 728×90
+ * creative has to come from a zone sized for it, which is why the leaderboard
+ * is a second zone (`ADSTERRA_LEADERBOARD` below) instead of the rectangle
+ * stretched.
  */
 export const ADSTERRA_BANNER = {
   key:
@@ -90,7 +90,7 @@ export const ADSTERRA_BANNER = {
   zone: process.env.NEXT_PUBLIC_ADSTERRA_BANNER_ZONE?.trim() || "31840967",
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_BANNER_LOADER?.trim() ||
-    "https://www.highperformanceformat.com/f0075be743457b9b238d0d701fbd9d8b/invoke.js",
+    "https://bellnewyork.org/22/f0075be743457b9b238d0d701fbd9d8b",
   width: 300,
   height: 250,
 } as const;
@@ -105,11 +105,13 @@ export const ADSTERRA_LEADERBOARD = {
   zone:
     process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_ZONE?.trim() ||
     (leaderboardKey === defaultLeaderboardKey ? "31823107" : ""),
+  // Official dashboard snippet for 728×90_1 (zone 31823107):
+  // https://bellnewyork.org/22/a907b6525c54481ebdaccb4ed1cac87e. The
+  // NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER env var is read statically here and
+  // replaces this loader at build time when set (empty falls back to default).
   loader:
     process.env.NEXT_PUBLIC_ADSTERRA_LEADERBOARD_LOADER?.trim() ||
-    (leaderboardKey === defaultLeaderboardKey
-      ? "https://bellnewyork.org/22/" + leaderboardKey
-      : "https://www.highperformanceformat.com/" + leaderboardKey + "/invoke.js"),
+    "https://bellnewyork.org/22/" + leaderboardKey,
   width: 728,
   height: 90,
 } as const;
@@ -139,8 +141,9 @@ export function adAspect(format: AdFormatId): string {
  * `components/adsterra-social-bar.tsx` as a `<script>` in the document
  * head, with `data-cfasync="false"` and `async`: it is parsed with the
  * document, so it mounts on load without waiting for hydration, and
- * Cloudflare's email/JS rewriting cannot touch the request. The consent
- * gate was removed at the owner's request (2026-12-03). It paints its own
+ * Cloudflare's email/JS rewriting cannot touch the request. It is consent-gated
+ * (`<OptionalService purpose="ads">` in `components/root-document.tsx`), so
+ * nothing is requested before the visitor grants ads consent. It paints its own
  * fixed strip (measured 2026-12-03: 351×150 at `top: 10` on a 390px
  * phone, 527×150 at `top: 10` on desktop); that is the whole unit, so the
  * header measures it and holds its content below it, and the
@@ -149,18 +152,17 @@ export function adAspect(format: AdFormatId): string {
  * is no longer mounted — two strips is a UI conflict, not a second
  * impression. It is labelled by the network, not
  * by us, so `/privacy` names it explicitly instead of implying only the
- * banner and the cards exist. Its src uses the same reachable host as
- * the banner loader (`www.highperformanceformat.com`, `.../<key>/invoke.js`)
- * and for the same measured reason: the assigned `bellnewyork.org` resets
- * the TLS handshake from this network, so a tag pointed there is a script
- * that never arrives and a strip that never paints.
+ * banner and the cards exist. The official dashboard snippet for Social Bar
+ * unit SocialBar_1 (zone 31823106) is
+ * `<script data-cfasync="false" src="https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea"></script>`;
+ * NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC overrides it at build time.
  */
 export const ADSTERRA_SOCIAL_BAR = {
   zone:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_ZONE?.trim() || "31823106",
   src:
     process.env.NEXT_PUBLIC_ADSTERRA_SOCIAL_BAR_SRC?.trim() ||
-    "https://www.highperformanceformat.com/aa5970551494e27bff8ab691d97650ea/invoke.js",
+    "https://bellnewyork.org/14/aa5970551494e27bff8ab691d97650ea",
 } as const;
 
 /** True when at least one Adsterra surface is configured. */

@@ -56,6 +56,12 @@ export const entry: SubTool = {
         "Each thumbnail is a separate download: the file is named after the post and the slide number, so a 12-photo carousel does not become twelve files called image. Nothing is re-encoded, so a WebP slide stays WebP at its original resolution rather than being flattened to a lower-quality JPEG.",
     },
   ],
+  notes: [
+    {
+      title: "Photo post or video post? Check the URL",
+      body: "A slideshow URL contains /photo/ and returns an ordered image list. The video downloader rejects that link by design because there is no MP4 to resolve; this page saves each slide separately in the JPG or WebP file TikTok serves. If the post is a normal /video/ link, use the TikTok video downloader instead. Each slide keeps its own resolution, so a 12-slide post is 12 small downloads rather than one archive.",
+    },
+  ],
   faqs: [
     {
       question: "How do I save a TikTok slideshow to my phone?",
@@ -101,6 +107,7 @@ export const entry: SubTool = {
     "Optional original-sound download for the post",
     "No watermark, no app, no account",
   ],
+  updatedAt: "2026-12-23",
   related: [
     "tiktok-mp3-downloader",
     "vt-tiktok-com-downloader",

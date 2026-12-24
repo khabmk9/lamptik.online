@@ -202,7 +202,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
    */
   const subTools: MetadataRoute.Sitemap = SUB_TOOLS.map((tool) => ({
     url: `${siteUrl}/${tool.slug}`,
-    lastModified: revised(REVISED.subTools),
+    lastModified: tool.updatedAt ? new Date(tool.updatedAt) : revised(REVISED.subTools),
     changeFrequency: "weekly" as const,
     priority: 0.9,
   }));
@@ -332,11 +332,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   /**
-   * Platform landings outside English: six URLs, each the same-platform sibling
-   * of the English tool page rather than a translation of the locale root. They
-   * carry their own hreflang cluster so Google pairs /es/youtube-downloader with
+   * Platform landings outside English: each is the same-platform sibling of the
+   * English tool page rather than a translation of the locale root. They carry
+   * their own hreflang cluster so Google pairs /es/youtube-downloader with
    * /youtube-downloader and /ar/youtube-downloader — not with the TikTok
-   * landing that happens to share the language.
+   * landing that happens to share the language. All locale translations stay
+   * in the index: they are hand-written copy, not keyword clones.
    */
   const localizedPlatforms: MetadataRoute.Sitemap = PLATFORM_LOCALES.flatMap((code) =>
     LOCALIZED_PLATFORMS.map((platform) => ({

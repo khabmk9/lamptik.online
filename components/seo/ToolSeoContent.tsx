@@ -75,6 +75,34 @@ export function ToolSeoContent({ platform }: { platform: ToolId }) {
         </div>
       </section>
 
+      {/* Verified example — a dated, re-measured public sample -------------- */}
+      {seo.example ? (
+        <section className="border-t border-[var(--line)] py-8 sm:py-10">
+          <div className="shell">
+            <div className="rounded-2xl border border-white/[0.07] bg-white/[0.015] p-5 sm:p-6">
+              <p className="eyebrow">
+                <span aria-hidden="true" className="eyebrow-dot" />
+                Verified example · {seo.example.date}
+              </p>
+              <h2 className="balance mt-3 text-2xl font-semibold leading-tight tracking-headline">
+                {seo.example.label}
+              </h2>
+              <p className="pretty mt-2 max-w-3xl text-sm leading-relaxed text-[var(--text-2)]">
+                {seo.example.observed}
+              </p>
+              <a
+                href={seo.example.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block break-all text-sm text-[var(--accent-text)] underline decoration-[var(--accent-soft)] underline-offset-4 transition-colors hover:decoration-[var(--accent)]"
+              >
+                {seo.example.url}
+              </a>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
       {/* 2 — Comparison table --------------------------------------------- */}
       <section className="section-pad border-t border-[var(--line)]">
         <div className="shell">

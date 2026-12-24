@@ -53,6 +53,12 @@ export const entry: SubTool = {
         "Safari writes the MP4 to On My iPhone → Downloads, and shows a download arrow while it runs. Open Files, long-press the video, tap Share, then Save Video. It now plays from the Photos gallery and can be sent, trimmed or edited like any camera-roll clip. Need just the sound? The MP3 button saves the audio track to Files instead.",
     },
   ],
+  notes: [
+    {
+      title: "Verified example: what lands on iPhone (2026-12-23)",
+      body: "In the 23 Dec 2026 check, a public 2025 TikTok post (tiktok.com/@leokellr/video/7554076781209242902) resolved to a 576×1024 MP4. The result panel prints the exact resolution, codec and byte count before you tap Download, so you know what lands in Files before saving. Photo-mode posts have no MP4 to resolve — use the TikTok photo downloader for those links.",
+    },
+  ],
   faqs: [
     {
       question: "How do I download a TikTok video on my iPhone?",
@@ -109,6 +115,7 @@ export const entry: SubTool = {
     "Works when TikTok has hidden the Save button",
     "Free, no account",
   ],
+  updatedAt: "2026-12-23",
   related: ["tiktok-mp3-downloader", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "TikTok without the logo on iPhone and Android" },

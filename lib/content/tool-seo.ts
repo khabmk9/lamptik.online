@@ -43,6 +43,13 @@ export interface ToolSeo {
   links: ToolLink[];
   /** Short noun used inside schema + table copy ("TikTok videos"). */
   noun: string;
+  /** A public sample re-measured for this page, rendered as a dated callout. */
+  example?: {
+    label: string;
+    url: string;
+    date: string;
+    observed: string;
+  };
 }
 
 /**
@@ -185,6 +192,13 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
     comparisonLede:
       "Instagram serves one master file per Reel. The differences between downloaders are about whether they hand you that master intact — resolution, audio track, and whether the file plays offline at all.",
     noun: "Instagram Reels",
+    example: {
+      label: "One public Reel, measured end to end",
+      url: "https://www.instagram.com/reel/DeTUk4sDSp-/",
+      date: "2026-12-23",
+      observed:
+        "The resolver read this public Reel as a 718×1276 progressive MP4 with its audio track included. The result panel prints the exact dimensions, codec and byte size before you download; Instagram can serve different renditions to different posts, so a Reel uploaded smaller will show its own smaller size.",
+    },
     steps: [
       {
         title: "Copy the Reel link",
@@ -354,6 +368,13 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
     comparisonLede:
       "Facebook videos are where most downloaders quietly fail: redirect chains, size ceilings and silent quality downgrades. These are the differences you notice on the actual file.",
     noun: "Facebook videos",
+    example: {
+      label: "One public Facebook Reel, measured end to end",
+      url: "https://www.facebook.com/reel/2166091230582141/",
+      date: "2026-12-23",
+      observed:
+        "The resolver read this public Reel as a 720×1280 MP4. Facebook picks a rendition per request — the same URL can return a different size — so the result panel reports the width, height and byte size actually received instead of guessing from the label.",
+    },
     steps: [
       {
         title: "Copy a public Facebook video link",

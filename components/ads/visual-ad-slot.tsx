@@ -21,9 +21,8 @@ import { notePartnerClick } from "@/lib/smartlink";
  * rectangle, or the desktop-only 728×90 leaderboard below the tool — in a
  * box pinned to that ratio at every width, and the
  * Adsterra loader runs inside `app/ad-frame`, a same-origin page framed in that
- * box after the page has painted. The framed page has to be a real URL:
- * Adsterra answers a request with no referer (an about:blank frame) with an
- * empty script, so such a box only ever showed the fallback card.
+ * box after the page has painted. The framed page has to be a real URL: an
+ * about:blank frame has no referer and only ever showed the fallback card.
  * The house partner card stays underneath as the fallback: it is the whole
  * unit while the script is loading or if an ad-blocker blocks it, and it is
  * replaced by the creative once one paints. Three rules keep that honest:
@@ -159,18 +158,14 @@ export function VisualAdSlot({
     reported.current = false;
     setFilled(false);
 
-    // Adsterra's loader is an invoke script: it reads `atOptions` from the
-    // window of the document it runs in, then writes the 300×250 creative
-    // into that same document. It also answers by referer — measured
-    // 2026-12-03, the same loader URL returned the full 50 KB script to a
-    // request carrying this site's URL and a zero-byte body to a request
-    // without one, which is what a document with no URL (an about:blank
-    // frame) sends. An empty script is why the reserved box only ever showed
-    // the fallback card.
+    // Adsterra's loader reads `atOptions` from the window of the document it
+    // runs in, then writes the creative into that same document. The official
+    // dashboard snippets (2026-12-23) use `bellnewyork.org/22/<unit-key>` for
+    // the 300×250 and 728×90 banners; `lib/monetization.ts` carries those
+    // defaults and the build-time loader overrides.
     //
-    // So the frame points at `/ad-frame`: a same-origin page of ours that
-    // carries `atOptions` and the loader inline, parsed as a document. The
-    // loader sees a lamptik.online referer and writes its creative there.
+    // The frame points at `/ad-frame`, a same-origin page carrying `atOptions`
+    // and the loader inline so it has a real lamptik.online URL and referer.
     const frame = document.createElement("iframe");
     frame.loading = "lazy";
     frame.title = "Sponsored advertisement";
@@ -202,8 +197,10 @@ export function VisualAdSlot({
     let outcome: "filled" | "timeout" | undefined;
     let waitMs = 0;
     let sent = false;
+    let lateReported = false;
 
     // A local rendering signal only. Never transmit publisher keys or URLs.
+    // Exactly one `ad_slot_result` per mounted request.
     const report = () => {
       if (!outcome || sent || readConsent() !== "granted") return;
       sent = true;
@@ -212,10 +209,26 @@ export function VisualAdSlot({
       });
     };
     const settle = (result: "filled" | "timeout") => {
-      if (outcome) return;
+      if (outcome === "filled" || outcome === result) return;
+      // A creative can arrive after the 10s deadline: the observer stays live
+      // so the slot still fills visually. It must not send a second
+      // `ad_slot_result` for the same request after a timeout was reported;
+      // emit the separate `ad_slot_late_fill` diagnostic once instead.
+      if (outcome === "timeout") {
+        if (result !== "filled") return;
+        waitMs = Math.round(performance.now() - started);
+        window.clearTimeout(deadline);
+        if (!lateReported && readConsent() === "granted") {
+          lateReported = true;
+          trackEvent("ad_slot_late_fill", {
+            placement: variant, format, wait_ms: waitMs,
+          });
+        }
+        return;
+      }
       outcome = result;
       waitMs = Math.round(performance.now() - started);
-      window.clearTimeout(deadline);
+      if (result === "filled") window.clearTimeout(deadline);
       report();
     };
     const lookForCreative = () => {

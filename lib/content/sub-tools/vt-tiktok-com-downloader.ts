@@ -44,6 +44,12 @@ export const entry: SubTool = {
         "The server follows the chain to the canonical /@user/video/ID URL, extracts the ID, and requests the source stream. Only after a real MP4 is confirmed do the download buttons appear, so a dead or expired short link fails with an explanation instead of a broken file.",
     },
   ],
+  notes: [
+    {
+      title: "What a short link resolves to (verified 2026-12-23)",
+      body: "A vt.tiktok.com or vm.tiktok.com link points to a canonical /@user/video/ID post; the server follows the redirect and passes that post to the same resolver. In the 23 Dec 2026 check, the public post tiktok.com/@scout2015/video/6718335390845095173 returned a 576×1024 MP4. If the short link came from a chat with extra text, paste only the URL; expired links must be shared again from TikTok.",
+    },
+  ],
   faqs: [
     {
       question: "What is a vt.tiktok.com link?",
@@ -79,6 +85,7 @@ export const entry: SubTool = {
     "Falls back to the full URL parser when a redirect is blocked",
     "Free, no account, no app",
   ],
+  updatedAt: "2026-12-23",
   related: ["tiktok-mp3-downloader", "tiktok-video-download-iphone", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "Why short links stop working" },
