@@ -51,21 +51,12 @@ const SNIFF_TIMEOUT_MS = 8_000;
 /** Anything smaller than this is an error page, not media. */
 const MIN_MEDIA_BYTES = 5 * 1024;
 
-/**
- * Size above which the browser fetches from the CDN directly.
- *
- * Vercel's Edge runtime must start a response within 25s and may stream for at
- * most 300s (vercel.com/docs/functions/runtimes/edge). A 500 MB file on a slow
- * mobile link needs far longer than that, so proxying it would truncate the
- * download at the platform's wall — not at ours. Above this threshold the
- * request answers with a 302 to the CDN hop that already passed the SSRF
- * checks, and the visitor's own connection owns the transfer for as long as it
- * takes. Default 200 MB; `DOWNLOAD_DIRECT_HANDOFF_MB` tunes it (0 disables the
- * proxy entirely, useful for testing).
- */
+// This route runs on Node. Preserve attachment semantics and Range support
+// through 600 MiB, including sources that require server-side request headers.
+// Operators may retain a lower explicit handoff threshold.
 const DIRECT_HANDOFF_BYTES = (() => {
-  const raw = Number(process.env.DOWNLOAD_DIRECT_HANDOFF_MB ?? "200");
-  return Number.isFinite(raw) && raw >= 0 ? Math.round(raw * 1024 * 1024) : 200 * 1024 * 1024;
+  const raw = Number(process.env.DOWNLOAD_DIRECT_HANDOFF_MB ?? "640");
+  return (Number.isFinite(raw) && raw >= 0 ? raw : 640) * 1024 * 1024;
 })();
 
 
@@ -344,7 +335,7 @@ function noteDownloadFailure(
  * download that is cancelled before any byte arrives is not counted as
  * started. The chunk is forwarded untouched — this adds no buffering.
  */
-/** Re-open the same upstream file at a byte offset after a clean early EOF. */
+/** Re-open the same upstream file at a byte offset after a clean early EOF or a reset upstream read. */
 type SuffixResume = (offset: number) => Promise<ReadableStream<Uint8Array>>;
 
 function countOnFirstChunk(
@@ -365,7 +356,7 @@ function countOnFirstChunk(
     try {
       const { platform, kind, status, attempt } = event;
       console.log("[download] transfer " + JSON.stringify({
-        platform, kind, status, attempt, outcome, bytes, elapsed_ms: Date.now() - start,
+        platform, kind, status, attempt, outcome, bytes, retries, elapsed_ms: Date.now() - start,
       }));
     } catch {
       // Telemetry is a side channel; the stream owns the result.
@@ -377,33 +368,50 @@ function countOnFirstChunk(
     async pull(controller) {
       try {
         for (;;) {
-          const { value, done } = await reader.read();
+          let part: ReadableStreamReadResult<Uint8Array> | null = null;
+          try {
+            part = await reader.read();
+          } catch {
+            // A reset upstream read is treated like an early EOF: retry only
+            // from the exact byte offset while the object is still identical.
+            part = null;
+          }
           if (finished) return;
-          if (done) {
-            if (event.bytes != null && bytes !== event.bytes) {
-              // A clean upstream EOF short of the promised length: resume the
-              // same object from the next byte, never from a different one.
-              if (bytes < event.bytes && resumeSuffix && !isClientAborted?.() && retries < 2) {
-                retries += 1;
-                try {
-                  reader = (await resumeSuffix(bytes)).getReader();
-                  continue;
-                } catch {
-                  // Fall through to the failure report below.
-                }
-              }
-              record(isClientAborted?.() ? "cancel" : "error");
-              controller.error(new Error("Incomplete media response"));
-              return;
+          if (part && !part.done) {
+            if (event.bytes != null && bytes + part.value.byteLength > event.bytes) {
+              await reader.cancel().catch(() => undefined);
+              throw new Error("Excess media bytes");
             }
+            if (!bytes && part.value.byteLength) countTransferStarted(event);
+            bytes += part.value.byteLength;
+            controller.enqueue(part.value);
+            return;
+          }
+          if (part?.done && (event.bytes == null || bytes === event.bytes)) {
             record("end");
             controller.close();
             return;
           }
-          if (!bytes && value.byteLength) countTransferStarted(event);
-          bytes += value.byteLength;
-          controller.enqueue(value);
-          return;
+          if (isClientAborted?.()) {
+            record("cancel");
+            controller.error(new Error("Media transfer interrupted"));
+            return;
+          }
+          if (!resumeSuffix || !bytes || event.bytes == null || bytes >= event.bytes || retries >= 2) {
+            throw new Error("Incomplete media response");
+          }
+          retries += 1;
+          try {
+            reader.releaseLock();
+          } catch {
+            // An errored reader may already have released its lock.
+          }
+          const next = await resumeSuffix(bytes);
+          if (finished) {
+            await next.cancel().catch(() => undefined);
+            return;
+          }
+          reader = next.getReader();
         }
       } catch {
         if (!finished) {
@@ -417,7 +425,7 @@ function countOnFirstChunk(
     },
     cancel(reason) {
       record("cancel");
-      return reader.cancel(reason);
+      return reader.cancel(reason).catch(() => undefined);
     },
   }, { highWaterMark: 0 });
 }
@@ -849,6 +857,12 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
     ? '"' + createHash("sha256").update(JSON.stringify([upstreamFinalUrl, tag])).digest("hex") + '"'
     : null;
   const condition = request.headers.get("if-range");
+  // An upstream that ignored a nonzero Range must never append a full
+  // file to an existing partial download.
+  if (range && !isPartial && !/^bytes=0-$/i.test(range)) {
+    await upstream.body.cancel().catch(() => undefined);
+    return unsatisfied();
+  }
   if (range && condition !== null && (!validator || condition !== validator)) {
     await upstream.body.cancel().catch(() => undefined);
     return new Response(null, { status: 412, headers: { "Cache-Control": "no-store" } });
@@ -993,9 +1007,12 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
 
   if (isPartial && contentRange) headers.set("Content-Range", contentRange);
 
+  // One bounded retry policy for a clean early EOF or a reset upstream read.
+  // Never retry after the visitor cancels. Pin the same URL, strong ETag,
+  // content type, identity encoding and exact byte interval before replaying.
   const expectedBytes = toByteCount(length);
   const resumeSuffix: SuffixResume | undefined =
-    validator && !isPartial && !range && expectedBytes && expectedBytes > 0
+    validator && !isPartial && !range && expectedBytes !== null && expectedBytes > 0
       ? async (offset) => {
           if (abort.signal.aborted) throw new Error("Client disconnected");
           const retryHeaders = upstreamHeadersFor(platform, upstreamFinalUrl);
@@ -1042,7 +1059,11 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
         bytes: toByteCount(length),
         attempt,
       },
-      releaseSlot,
+      () => {
+        request.signal.removeEventListener("abort", onClientAbort);
+        abort.abort();
+        releaseSlot();
+      },
       () => request.signal.aborted,
       resumeSuffix,
     ),

@@ -162,6 +162,7 @@ function chooseUniversalStream(
 ): ChosenStream | null {
   let unverified: ChosenStream | null = null;
   let lateMoov: ChosenStream | null = null;
+  let withAudio: ChosenStream | null = null;
 
   for (let index = 0; index < urls.length; index += 1) {
     const probe = probes[index] ?? null;
@@ -172,11 +173,16 @@ function chooseUniversalStream(
     // Explicit H.264 + audio is the universal choice; a late-moov acceptance
     // (valid ftyp + video/mp4, Facebook progressive with the moov at the
     // tail) beats a bare `unknown` verdict.
-    if (probe.codec === "h264") return { url: urls[index], probe };
+    if (probe.codec === "h264" && probe.hasAudio === true) return { url: urls[index], probe };
+    if (probe.hasAudio === true) {
+      withAudio ??= { url: urls[index], probe };
+      continue;
+    }
     if (probe.lateMoovAccepted) lateMoov ??= { url: urls[index], probe };
     else unverified ??= { url: urls[index], probe };
   }
 
+  if (withAudio) return withAudio;
   if (lateMoov) return lateMoov;
 
   // Every probe was blocked by the CDN: keep the first candidate so a
@@ -232,12 +238,13 @@ export function parseFacebookUrl(raw: string): { id: string | null; canonicalUrl
   } catch {
     return null;
   }
+  if (hostMatches(url.hostname, "fb.com")) url.hostname = "www.facebook.com";
   if (!isFacebookHost(url.hostname)) return null;
 
   const path = url.pathname;
   const id =
     path.match(/\/videos\/(?:[^/]*\/)?(\d{5,})/)?.[1] ??
-    path.match(/\/reel\/(?:[^/]*\/)?(\d{5,})/)?.[1] ??
+    path.match(/\/reels?\/(?:[^/]*\/)?(\d{5,})/)?.[1] ??
     path.match(/^\/v\/(\d{5,})/)?.[1] ??
     path.match(/\/share\/v\/([^/?#]+)/)?.[1] ??
     path.match(/\/share\/r\/([^/?#]+)/)?.[1] ??
@@ -741,9 +748,9 @@ export async function extractFacebook(
   if (!videoHd && !videoSd) {
     if (/login|must.?log.?in/i.test(title) || /content="Log in/i.test(html)) {
       throw new AppError(
-        "VIDEO_PRIVATE",
-        "This Facebook video is private.",
-        "Set the post to public, or open it while logged out and try again.",
+        "PROVIDER_UNAVAILABLE",
+        "Facebook returned a login page instead of a video.",
+        "Try the public video link. For your own restricted videos, use Facebook’s account export.",
       );
     }
     throw new AppError(

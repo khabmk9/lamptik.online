@@ -52,6 +52,7 @@ export interface InstagramSource {
   videoUrl: string | null;
   /** Every progressive MP4 candidate, best first (DASH excluded). */
   videoCandidates?: string[];
+  hasAudio?: boolean | null;
   /** Size of the chosen stream, from the MP4 probe. */
   byteSize?: number | null;
   /** Verified codec of the chosen stream. */
@@ -610,6 +611,7 @@ export async function extractInstagram(
     tierOpenGraph,
   ];
 
+  let videoFallback: InstagramSource | null = null;
   let photoFallback: InstagramSource | null = null;
   let sawPrivate = false;
   let lastError: unknown = null;
@@ -643,18 +645,20 @@ export async function extractInstagram(
           cacheKeyPrefix: `ig:${target.shortcode}:t${index}`,
           referer: "https://www.instagram.com/",
           signal,
-          maxProbes: 2,
+          maxProbes: 3,
+          timeoutMs: 3000,
+          allowSilentFallback: true,
         });
-        return {
-          ...result,
-          videoUrl: choice?.url ?? result.videoUrl,
-          videoCandidates: candidates,
-          byteSize: choice?.byteSize ?? null,
-          codec: choice?.codec ?? "unknown",
-        };
+        if (!choice) continue;
+        const selected = { ...result, videoUrl: choice.url, hasAudio: choice.hasAudio,
+          videoCandidates: candidates, byteSize: choice.byteSize, codec: choice.codec };
+        if (choice.hasAudio === true) return selected;
+        if (!videoFallback || (videoFallback.hasAudio === false && choice.hasAudio === null)) {
+          videoFallback = selected;
+        }
       }
       if (result.privateSignal) sawPrivate = true;
-      if (result.thumbnail && !photoFallback) photoFallback = result;
+      if (!result.videoUrl && result.thumbnail && !photoFallback) photoFallback = result;
     } catch (error) {
       lastError = error;
       if (error instanceof AppError && error.code === "VIDEO_PRIVATE") {
@@ -674,6 +678,7 @@ export async function extractInstagram(
   }
 
   // Evaluate signals AFTER every tier had a chance to find a stream.
+  if (videoFallback) return videoFallback;
   if (photoFallback) {
     throw new AppError(
       "UNSUPPORTED_URL",

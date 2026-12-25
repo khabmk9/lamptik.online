@@ -1,6 +1,7 @@
 import type { ArchiveCredit } from "@/lib/archive-video";
 import { cacheWriter, cacheDelete, cacheGet, cacheSet, runOnce } from "@/lib/cache";
 import { withResolveSlot } from "@/lib/concurrency";
+import { selectUniversalMp4 } from "@/lib/mp4";
 import { AppError } from "@/lib/errors";
 import { extractFacebook, type FacebookSource } from "@/lib/facebook";
 import { extractInstagram, type InstagramSource } from "@/lib/instagram";
@@ -56,6 +57,7 @@ export interface MediaPayload {
   videoSdBytes: number | null;
   /** Verified codec of the primary stream. */
   videoCodec: VideoCodec;
+  hasAudio?: boolean | null;
   canonicalUrl: string;
 }
 
@@ -156,8 +158,11 @@ async function resolveTikTokPlatform(
  */
 async function universalInstagramSource(url: string, signal?: AbortSignal): Promise<InstagramSource> {
   const hit = await universalYtdlpHit(url, "instagram", signal);
-  if (!hit.video) {
-    throw new AppError("PROVIDER_UNAVAILABLE", "yt-dlp exposed no Instagram stream.");
+  const choice = await selectUniversalMp4([hit.video, hit.videoSd ?? ""], {
+    referer: "https://www.instagram.com/", timeoutMs: 2500, signal,
+  });
+  if (!choice) {
+    throw new AppError("PROVIDER_UNAVAILABLE", "No compatible Instagram stream was verified.");
   }
   return {
     id: hit.id || "instagram",
@@ -166,9 +171,10 @@ async function universalInstagramSource(url: string, signal?: AbortSignal): Prom
     author: hit.author || "instagram-user",
     thumbnail: hit.thumbnail,
     duration: hit.duration,
-    videoUrl: hit.video,
-    byteSize: null,
-    codec: "h264",
+    videoUrl: choice.url,
+    byteSize: choice.byteSize,
+    hasAudio: choice.hasAudio,
+    codec: choice.codec,
     isPhotoOnly: false,
   };
 }
@@ -250,7 +256,7 @@ async function resolveInstagramPlatform(
     downloads,
   };
 
-  return { media: mediaFromVideo(video, source.canonicalUrl), video };
+  return { media: { ...mediaFromVideo(video, source.canonicalUrl), hasAudio: source.hasAudio }, video };
 }
 
 /**
