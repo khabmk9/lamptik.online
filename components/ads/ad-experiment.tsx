@@ -38,6 +38,39 @@ export function ResultAdExperiment({ className = "" }: { className?: string }) {
   return <VisualAdSlot variant="result" className={className} />;
 }
 
+/** Experiment: mobile-only 300×250 below the YouTube tool. */
+export function YouTubeMobileAdExperiment() {
+  const enabled = useStagingAdExperiment("youtube-mobile");
+  if (!enabled) return null;
+  return (
+    <div className="mt-5 flex justify-center sm:hidden" data-ad-experiment="youtube-mobile">
+      <VisualAdSlot variant="in-content" />
+    </div>
+  );
+}
+
+/** Experiment: below-tool 300×250 on the Twitter/X downloader page. */
+export function TwitterInlineAdExperiment() {
+  const enabled = useStagingAdExperiment("twitter-inline");
+  if (!enabled) return null;
+  return (
+    <aside aria-label="Advertisement" className="mt-5 flex justify-center" data-ad-experiment="twitter-inline">
+      <VisualAdSlot variant="in-content" />
+    </aside>
+  );
+}
+
+/** Experiment: contextual 300×250 after the Tools hub "pick by job" section. */
+export function ToolsContextualAdExperiment() {
+  const enabled = useStagingAdExperiment("tools-contextual");
+  if (!enabled) return null;
+  return (
+    <aside aria-label="Advertisement" className="mt-8 flex justify-center" data-ad-experiment="tools-contextual">
+      <VisualAdSlot variant="in-content" />
+    </aside>
+  );
+}
+
 /** Experiment 4: dismissible mobile-only bar, hidden while tool/result is in view. */
 export function MobileStickyAdExperiment() {
   const enabled = useStagingAdExperiment("mobile-sticky");

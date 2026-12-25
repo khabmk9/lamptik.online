@@ -128,6 +128,7 @@ export function ResultPanel({
   /** Bounded TikTok failure probe: one HEAD, one optional re-resolve per href. */
   const probeTokenRef = useRef(0);
   const autoHealedRef = useRef(new Set<string>());
+  const staleHandoffRef = useRef(new Set<string>());
   const probeHandoff = (href: string, label: string) => {
     if (platform !== "tiktok" || sample || !href.startsWith("/api/download")) return;
     const token = ++probeTokenRef.current;
@@ -136,6 +137,7 @@ export function ResultPanel({
       fetch(href, { method: "HEAD", cache: "no-store", credentials: "same-origin" })
         .then((response) => {
           if (token !== probeTokenRef.current || response.ok) return;
+          staleHandoffRef.current.add(href);
           const reason = response.headers.get("X-Lamptik-Error") ?? `http_${response.status}`;
           setHandoffError({ kind: label, reason });
           onNotify({
@@ -327,6 +329,21 @@ export function ResultPanel({
   ) {
     if (!href) return;
     if (rejectKnownYouTubeInterstitial(rawUpstreamOf(href))) return;
+    // Never replay a signed TikTok link that the HEAD probe just proved stale.
+    // Refreshing is bounded to one request per stale href; the visitor retries
+    // with the newly resolved href after the result panel updates.
+    if (staleHandoffRef.current.has(href)) {
+      onNotify({
+        kind: "info",
+        title: "Refreshing TikTok link",
+        description: "This signed link expired. Resolve the fresh link, then tap Download again.",
+      });
+      if (onReresolve && !autoHealedRef.current.has(href)) {
+        autoHealedRef.current.add(href);
+        onReresolve(media.canonicalUrl);
+      }
+      return;
+    }
     // A duplicate click on the same file inside 5s is one hand-off, not two
     // downloads. A different format/server has a different href and still
     // starts immediately.

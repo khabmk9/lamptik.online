@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
 import { allowAds, CONSENT_EVENT, readConsent } from "@/components/consent-mode";
+import { adExperimentEnabled, isStagingHost, type AdExperiment } from "@/lib/ad-experiments";
 import { trackEvent } from "@/lib/analytics";
 import {
   AD_FORMATS,
@@ -66,13 +67,45 @@ function formatFor(variant: VisualAdVariant): AdFormatId {
   return variant === "under-tool-desktop" ? "leaderboard" : "rectangle";
 }
 
+/** Client-side staging gate, matching the ad-experiment hook. */
+function useLeaderboardExperiment(): boolean {
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    if (adExperimentEnabled("leaderboard-reliability" as Exclude<AdExperiment, "off">) && isStagingHost(window.location.hostname)) {
+      setEnabled(true);
+    }
+  }, []);
+  return enabled;
+}
+
 /** Place outside the narrow tool column so the 728px creative fits. */
 export function DesktopLeaderboard() {
+  const reliable = useLeaderboardExperiment();
+  const [attempt, setAttempt] = useState(0);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+
+  // Staging-only reliability experiment: if a visible leaderboard is still
+  // pending after 7s, remount its frame once. It never fires offscreen and it
+  // never runs in production because the switch + staging-host guard are off.
+  useEffect(() => {
+    if (!reliable || attempt >= 1) return;
+    const timer = window.setTimeout(() => {
+      const slot = boxRef.current?.querySelector('[data-ad-slot="under-tool-desktop"]');
+      if (!slot || slot.getAttribute("data-ad-state") === "filled") return;
+      const rect = slot.getBoundingClientRect();
+      if (document.visibilityState !== "visible" || rect.bottom <= 0 || rect.top >= window.innerHeight) return;
+      setAttempt(1);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [reliable, attempt]);
+
   if (!ADSTERRA_LEADERBOARD.key) return null;
   return (
     <aside aria-label="Advertisement" className="hidden py-8 lg:block">
       <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
-      <VisualAdSlot variant="under-tool-desktop" />
+      <div ref={boxRef} data-ad-experiment={reliable ? "leaderboard-reliability" : undefined}>
+        <VisualAdSlot key={attempt} variant="under-tool-desktop" />
+      </div>
     </aside>
   );
 }

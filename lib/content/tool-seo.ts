@@ -153,6 +153,26 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
         note: "Check availability for public videos and Shorts. Support is limited.",
       },
       {
+        href: "/tiktok-mp3-downloader",
+        anchor: "TikTok MP3 downloader",
+        note: "Save the post's original sound track when TikTok exposes it.",
+      },
+      {
+        href: "/tiktok-video-download-iphone",
+        anchor: "Save a TikTok on iPhone",
+        note: "The Files → Photos steps, with no app or Shortcut.",
+      },
+      {
+        href: "/vt-tiktok-com-downloader",
+        anchor: "vt.tiktok.com short-link downloader",
+        note: "How shared vt and vm links are expanded before download.",
+      },
+      {
+        href: "/tiktok-photo-downloader",
+        anchor: "TikTok photo and slideshow downloader",
+        note: "Photo-mode posts save as individual images, not a video.",
+      },
+      {
         href: "/instagram-reels-downloader",
         anchor: "Instagram Reels downloader",
         note: "Save IG Reels and videos in original HD MP4.",
@@ -244,6 +264,11 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
         question: "What quality do Instagram Reels download in?",
         answer:
           "The MP4 Instagram serves to the resolver: three public Reels measured on 2026-11-13 came back at 718×1276, 720×1280 and 576×1024 — 9:16 vertical, H.264, audio included. Instagram's own player draws 1080×1920, but that is not the file it hands out, so this page does not label it Full HD.",
+      },
+      {
+        question: "Do Instagram share links work, and what does a carousel do?",
+        answer:
+          "Shared Reel links such as instagram.com/share/reel/… are normalized to the public post before resolving, so the copy from the share sheet works like the address-bar link. A photo-only carousel has no video stream and is refused with an explanation; when a carousel contains a video post, that post's MP4 downloads normally. A private or deleted post still fails because there is no public media to read.",
       },
       {
         question: "Can I download IGTV videos, photo posts and carousels?",
@@ -426,7 +451,12 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       {
         question: "Why does a Facebook video sometimes fail?",
         answer:
-          "Private, friends-only, group-restricted and region-locked videos have no public stream to fetch — that is a permission boundary, not a bug. Age-gated posts can also require a login cookie we deliberately never use.",
+          "Private, friends-only, group-restricted and region-locked videos have no public stream to fetch — that is a permission boundary, not a bug. Age-gated posts can also require a login cookie we deliberately never use. A public link can still return a temporary provider error; retry once with a fresh link, then paste the full video address if the issue repeats.",
+      },
+      {
+        question: "Why did my Facebook video save without sound?",
+        answer:
+          "A public Facebook upload can be silent at the source, or the only rendition exposed can be video-only. The resolver rejects known video-only candidates and prefers a muxed H.264 + AAC file. When only a silent H.264 file is available, the result panel warns “Video only. No audio track was found” before you download, so you can decide instead of discovering it after saving. Downloading cannot add audio that Facebook did not publish; use an original post or source that carries sound if you need it.",
       },
       {
         question: "Is the downloaded file watermarked?",

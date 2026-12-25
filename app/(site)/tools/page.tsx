@@ -4,6 +4,7 @@ import { Glyph } from "@/components/glyph";
 import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
+import { ToolsContextualAdExperiment } from "@/components/ads/ad-experiment";
 import { PlatformIcon } from "@/components/platform-icons";
 import { AllPagesIndex } from "@/components/seo/all-pages-index";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
@@ -147,6 +148,8 @@ export default function ToolsPage() {
                   { href: "/instagram-reels-downloader", label: "Instagram Reels Downloader" },
                   { href: "/youtube-downloader", label: "YouTube Video Downloader" },
                   { href: "/twitter-video-downloader", label: "X (Twitter) Video Downloader" },
+                  { href: "/tiktok-mp3-downloader", label: "TikTok MP3 Downloader" },
+                  { href: "/instagram-reels-audio", label: "Instagram Reels Audio" },
                 ].map((entry) => (
                   <Link
                     key={entry.href}
@@ -213,6 +216,7 @@ export default function ToolsPage() {
                     <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/facebook-video-downloader">Facebook video downloader</Link></li>
                     <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/instagram-reels-downloader">Instagram Reels downloader</Link></li>
                     <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/twitter-video-downloader">Twitter (X) video downloader</Link></li>
+                    <li><Link className="text-[var(--accent-text)] underline underline-offset-4" href="/instagram-reels-audio">Instagram Reels audio</Link></li>
                   </ul>
                 </article>
 
@@ -248,6 +252,8 @@ export default function ToolsPage() {
               </div>
             </div>
           </section>
+
+          <ToolsContextualAdExperiment />
 
           {/* Creator micro-tools, above the downloader groups: these are the
               queries the DR 80+ download giants do not answer, so they lead. */}

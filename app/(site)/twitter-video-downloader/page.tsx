@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
+import { TwitterInlineAdExperiment } from "@/components/ads/ad-experiment";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { howToNode } from "@/components/seo/JsonLd";
@@ -274,6 +275,7 @@ export default function TwitterVideoDownloaderPage() {
 
                 <div className="min-w-0">
                   <TwitterDownloader />
+                  <TwitterInlineAdExperiment />
                   <CreatorToolkitBar className="mt-3" />
                 </div>
               </div>

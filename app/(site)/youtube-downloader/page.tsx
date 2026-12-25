@@ -20,6 +20,7 @@ import {
   webApplicationNode,
 } from "@/components/seo/JsonLd";
 import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
+import { YouTubeMobileAdExperiment } from "@/components/ads/ad-experiment";
 import { Downloader } from "@/components/downloader";
 import { YouTubeDownloaderWithPrefill } from "@/components/youtube-downloader-prefill";
 import { PLATFORMS } from "@/lib/platforms";
@@ -241,6 +242,7 @@ export default function YouTubeDownloaderPage() {
                 {offline ? <p className="text-sm" role="status">No download is available here right now. Retrying the same link will not help.</p> : <Suspense fallback={<Downloader platform="youtube" />}>
                   <YouTubeDownloaderWithPrefill />
                 </Suspense>}
+                <YouTubeMobileAdExperiment />
                 <CreatorToolkitBar className="mt-3" />
               </div>
             </div>

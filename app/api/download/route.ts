@@ -11,6 +11,7 @@ import { DESKTOP_UA } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request";
 import { assertPublicMediaUrl, isPublicMediaUrl } from "@/lib/security";
+import { resolveVideo } from "@/lib/tiktok";
 import {
   contentDisposition,
   safeFilenamePart,
@@ -455,11 +456,24 @@ function failDownload(reason = "upstream_unavailable"): Response {
 }
 
 /**
- * TikTok self-heal inside the proxy: re-resolve a FRESH stream from TikWM
- * using the video id (and author handle when present) that the result-panel
- * already tags onto every proxy link. Returns absolute https media URLs only.
+ * TikTok self-heal inside the proxy: ONE bounded fresh resolution through the
+ * normal TikTok resolver (fresh cache bypass, never the cached signed URL),
+ * using the video id and author already tagged on the proxy link. The fresh
+ * links are extracted from the resolver's own proxy payload and re-checked
+ * against the public-media SSRF gate before use.
  */
-const TIKWM_MEDIA_BASE = "https://www.tikwm.com";
+function upstreamFromProxyLink(link: string | null | undefined): string | null {
+  if (!link || !link.startsWith("/api/download?")) return null;
+  const value = new URLSearchParams(link.split("?")[1] ?? "").get("u");
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || !isPublicMediaUrl(url.toString())) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
 
 async function freshTikTokStreams(request: NextRequest): Promise<{ video: string | null; audio: string | null }> {
   const params = request.nextUrl.searchParams;
@@ -469,47 +483,24 @@ async function freshTikTokStreams(request: NextRequest): Promise<{ video: string
 
   const canonical = /^[\w.-]{1,32}$/.test(author)
     ? `https://www.tiktok.com/@${author}/video/${id}`
-    : `https://m.tiktok.com/v/${id}.html`;
+    : `https://www.tiktok.com/video/${id}`;
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8_000);
+  const timer = setTimeout(() => controller.abort(), 12_000);
+  const onClientAbort = () => controller.abort();
+  request.signal.addEventListener("abort", onClientAbort, { once: true });
   try {
-    const response = await fetch(`${TIKWM_MEDIA_BASE}/api/?url=${encodeURIComponent(canonical)}`, {
-      headers: {
-        Accept: "application/json",
-        Referer: "https://www.tikwm.com/",
-        "User-Agent": DESKTOP_UA,
-      },
-      cache: "no-store",
-      signal: controller.signal,
-    });
-    if (!response.ok) return { video: null, audio: null };
-    const body = (await response.json().catch(() => null)) as {
-      code?: number;
-      data?: { play?: unknown; hdplay?: unknown; music?: unknown } | null;
-    } | null;
-    const data = body && body.code === 0 && body.data ? body.data : null;
-    if (!data) return { video: null, audio: null };
-
-    const absolute = (value: unknown): string | null => {
-      if (typeof value !== "string" || !value.trim()) return null;
-      const raw = value.trim();
-      try {
-        const url = raw.startsWith("http") ? new URL(raw) : new URL(raw, `${TIKWM_MEDIA_BASE}/`);
-        if (url.protocol !== "https:" || !isPublicMediaUrl(url.toString())) return null;
-        return url.toString();
-      } catch {
-        return null;
-      }
-    };
+    const { video } = await resolveVideo(canonical, { fresh: true, signal: controller.signal });
+    if (controller.signal.aborted) return { video: null, audio: null };
     return {
-      video: absolute(data.hdplay) ?? absolute(data.play),
-      audio: absolute(data.music),
+      video: upstreamFromProxyLink(video.downloads.video),
+      audio: upstreamFromProxyLink(video.downloads.audio),
     };
   } catch {
     return { video: null, audio: null };
   } finally {
     clearTimeout(timer);
+    request.signal.removeEventListener("abort", onClientAbort);
   }
 }
 

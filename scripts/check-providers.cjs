@@ -1,7 +1,8 @@
 const assert=require("node:assert/strict"),ts=require("typescript"),fs=require("node:fs");
 function load(name){
  const mod={};
- const js=ts.transpileModule(fs.readFileSync(name+".ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
+ const file=fs.existsSync(name+".ts")?name+".ts":name+"/index.ts";
+ const js=ts.transpileModule(fs.readFileSync(file,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText;
  new Function("exports","require",js)(mod,p=>p.startsWith("@/")?load(p.slice(2)):
    p.startsWith("./")?load(require("node:path").join(require("node:path").dirname(name),p)):require(p));
  return mod;

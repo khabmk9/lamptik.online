@@ -47,7 +47,19 @@ export const entry: SubTool = {
         "The resolver reads the audio stream YouTube publishes for that video. You can keep it as M4A, which is the exact AAC track, or ask for MP3 when you need the more universally accepted container. Either way the video is never downloaded or re-encoded first.",
     },
   ],
+  notes: [
+    {
+      title: "YouTube availability is limited",
+      body:
+        "YouTube blocks many direct requests from servers, so this tool is labelled Limited. A public Short can resolve on one attempt and be unavailable on the next. The downloader offers an audio option only when it obtains a working stream; if none is available, it shows an error instead of a file. Archive copies are a fallback when one exists, not a guarantee for arbitrary videos.",
+    },
+  ],
   faqs: [
+    {
+      question: "Why does a YouTube Short sometimes show no audio option?",
+      answer:
+        "YouTube support is Limited. YouTube can refuse a server request even for a public Short, and archive copies exist only for some videos. When no audio stream is returned, this page reports that clearly rather than offering a broken MP3. Try another public Short or retry later; a successful download is never guaranteed.",
+    },
     {
       question: "Can I extract audio from a YouTube Short?",
       answer:
@@ -88,6 +100,7 @@ export const entry: SubTool = {
     "Free, no account, no app",
   ],
   related: ["youtube-to-mp3", "youtube-shorts-downloader", "youtube-music-to-mp3"],
+  updatedAt: "2026-12-25",
   guides: [
     { slug: "download-tiktok-audio-as-mp3", anchor: "Audio bitrate and sound quality" },
     { slug: "why-tiktok-video-quality-drops-after-upload" },
