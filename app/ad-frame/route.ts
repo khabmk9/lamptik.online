@@ -16,7 +16,7 @@ import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
  * the leaderboard auction with `ERR_QUIC_PROTOCOL_ERROR.QUIC_NETWORK_IDLE_TIMEOUT`
  * toward the dashboard host. Each unit therefore tries its primary
  * publisher-authorized loader and falls back ONCE to the other authorized
- * host when the script errors or paints no creative within 5 seconds. No
+ * host only on a script load error. A slow creative can still arrive. No
  * third-party loader is added.
  *
  * Everything about the placement follows the network's own snippet:
@@ -78,84 +78,28 @@ export function GET(request: Request) {
   }
   var primary = ${JSON.stringify(unit.loader)};
   var fallback = ${JSON.stringify(unit.fallbackLoader)};
-  var triedFallback = false;
-  var settled = false;
-  var timer = null;
-  var generation = 0;
-  var activeTag = null;
-
-  function creativePainted() {
+  // A slow script can still execute even after its tag is removed. Only
+  // try the alternate host after a definite load failure, never on no-fill.
+  function inject(src, canRetry) {
+    if (!src) return;
     try {
-      var nodes = document.querySelectorAll("iframe, img, video, canvas, object, embed");
-      for (var i = 0; i < nodes.length; i += 1) {
-        var node = nodes[i];
-        if (node.tagName === "IFRAME") {
-          var src = node.getAttribute("src") || "";
-          if (!src || src === "about:blank") continue;
-        }
-        var box = node.getBoundingClientRect();
-        if (box.width >= 100 && box.height >= 50) return true;
-      }
-    } catch (e) {}
-    return false;
-  }
-
-  function done() {
-    settled = true;
-    if (timer) {
-      window.clearTimeout(timer);
-      timer = null;
-    }
-  }
-
-  function removeActiveTag() {
-    if (activeTag && activeTag.parentNode) {
-      activeTag.parentNode.removeChild(activeTag);
-    }
-    activeTag = null;
-  }
-
-  function inject(src, isFallback) {
-    if (settled || !src) return;
-    var gen = ++generation;
-    // A fallback replaces the primary document: remove any tag and creative
-    // the primary may have inserted before it is allowed to execute.
-    removeActiveTag();
-    if (isFallback) {
-      try {
-        while (document.body.firstChild) document.body.removeChild(document.body.firstChild);
-      } catch (e) {}
-    }
+      if (localStorage.getItem("lamptik-ad-choice-v2") !== "granted") return;
+    } catch (e) { return; }
     var tag = document.createElement("script");
     tag.type = "text/javascript";
     tag.setAttribute("data-cfasync", "false");
     tag.async = true;
     tag.src = src;
-    tag.onerror = function () {
-      if (settled || gen !== generation) return;
-      if (!isFallback) useFallback();
-    };
-    tag.onload = function () {
-      window.setTimeout(function () {
-        if (settled || gen !== generation) return;
-        if (creativePainted()) done();
-      }, 1200);
-    };
-    activeTag = tag;
+    if (canRetry && fallback && fallback !== primary) {
+      tag.addEventListener("error", function () {
+        if (!tag.isConnected) return;
+        tag.remove();
+        inject(fallback, false);
+      }, { once: true });
+    }
     document.body.appendChild(tag);
   }
-
-  function useFallback() {
-    if (settled || triedFallback || !fallback || fallback === primary) return;
-    triedFallback = true;
-    inject(fallback, true);
-  }
-
-  inject(primary, false);
-  timer = window.setTimeout(function () {
-    if (settled || triedFallback) return;
-    if (!creativePainted()) useFallback();
-  }, 5000);
+  inject(primary, true);
 })();
 </script>
 </body>

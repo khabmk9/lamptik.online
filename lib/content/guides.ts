@@ -807,57 +807,36 @@ export const GUIDES: Guide[] = [
   },
   {
     slug: "instagram-reels-audio-download",
-    title: "How to Download Audio from an Instagram Reel by Link",
-    metaTitle: "Download Instagram Reels Audio",
+    title: "How to check a saved Instagram Reel for sound and extract a WAV",
+    metaTitle: "Instagram Reel saved without sound? Check the audio track",
     description:
-      "Extract the sound track from any public Instagram Reel: paste the link, choose M4A or MP3, and save the audio file. What you get, what you don't, and how to use it.",
-    updatedAt: "2026-12-25",
+      "Check whether your saved Reel contains audio, test playback and extract a WAV from an MP4 you own using your browser.",
+    updatedAt: "2026-12-26",
     shortAnswer:
-      "Copy the Reel's link from Instagram's share menu, paste it into LAMP TIK's Instagram Reels Audio page, and choose Download Audio (M4A) or Download Audio (MP3). You get the Reel's sound track only, at the bitrate Instagram published — typically 128 kbps AAC.",
+      "Play the original Reel with sound on. Save the MP4 and play it outside Instagram. If it has sound, use Audio Extractor to save a WAV. If the file has no audio track, conversion cannot restore it.",
     sections: [
       {
-        heading: "Step by step",
+        heading: "Compare the original and the saved MP4",
         list: [
-          "In Instagram, tap the share icon on the Reel, then Copy Link.",
-          "Open lamptik.online/instagram-reels-audio in your browser.",
-          "Paste the link and tap Resolve.",
-          "In the result panel, choose Download Audio (M4A) for the original track or Download Audio (MP3) for a converted file.",
-          "On iPhone the file lands in Files → Downloads. On Android it goes to Downloads.",
+          "Unmute your Reel and check the volume and Bluetooth output. Listen for speech at a specific point.",
+          "Copy the public Reel link, paste it into the Instagram tool and save the video. Check for a video-only notice first.",
+          "Open the saved MP4 in Files or Downloads. Play the same point in a second player to rule out a playback issue.",
         ],
         paragraphs: [
-          "The tool probes the Reel's media and shows you the available rendition before anything downloads. No account or login is needed.",
+          "Some versions of the same video contain different tracks. A file can have an audio track that contains silence or music without the voice you expected.",
         ],
       },
       {
-        heading: "What you actually get",
+        heading: "Extract a WAV in your browser",
         paragraphs: [
-          "Instagram Reels are typically served as 720p-class MP4 files with AAC audio at around 128 kbps. The audio extraction pulls that track without re-encoding when you choose M4A. The MP3 option converts it through ffmpeg for players that refuse AAC.",
-          "You get the Reel's sound — the original sound, a licensed track, or both mixed together. You do not get separate stems or higher quality than the platform published.",
+          "Open Audio Extractor and choose your saved video. Use a clip of up to 250 MB and 15 minutes. Select Extract WAV audio, preview the result and save it. Decoding happens on your device.",
+          "If decoding fails, check the source in another player. A browser codec error alone cannot tell you whether the file is silent.",
         ],
       },
       {
-        heading: "M4A vs MP3 for Reels audio",
+        heading: "When speech is missing",
         paragraphs: [
-          "M4A is the original AAC track: no second lossy generation, best quality the platform offers. MP3 is a real conversion for compatibility with older players and sample packs. Choose M4A unless you need MP3 specifically.",
-          "Neither option improves on the source. If Instagram served 128 kbps AAC, that is the ceiling — no tool can invent detail that was not published.",
-        ],
-      },
-      {
-        heading: "Common problems",
-        list: [
-          "Private Reels: only public Reels have resolvable streams. If the link opens a login screen, no downloader can fetch it.",
-          "Deleted or expired Reels: if the creator removed it, the stream no longer exists.",
-          "Region-locked audio: some licensed tracks are only available in certain countries.",
-          "Silent Reels: if the Reel has no audio track, there is nothing to extract.",
-        ],
-        paragraphs: [
-          "If the link works in Instagram but fails here, retry after a minute. Instagram rate-limits aggressively during traffic spikes.",
-        ],
-      },
-      {
-        heading: "Using Reels audio responsibly",
-        paragraphs: [
-          "Downloading for personal listening, offline playback or reference is generally tolerated. Re-publishing someone else's audio as your own, or using licensed music in monetized content, can infringe copyright. Credit the creator and keep commercial use to tracks you have licensed.",
+          "If the original project has separate microphone and music tracks, check that the microphone is enabled in the export. Compare the exported master with the Reel before uploading again. Use only recordings you own or have permission to use.",
         ],
       },
     ],
@@ -868,29 +847,17 @@ export const GUIDES: Guide[] = [
       ],
       tools: [
         { href: "/instagram-reels-audio", label: "Instagram Reels audio" },
-        { href: "/youtube-to-mp3", label: "YouTube to MP3" },
+        { href: "/audio-extractor", label: "Extract WAV from a saved file" },
       ],
     },
     faqs: [
       {
-        question: "Can I download audio from an Instagram Reel?",
-        answer:
-          "Yes. Paste the Reel's public link into LAMP TIK's Instagram Reels Audio page and choose M4A or MP3.",
+        question: "Will I get a separate MP3 button for every Reel?",
+        answer: "No. The Reel tool saves the available video. Audio Extractor can create a WAV locally from a file with decodable sound.",
       },
       {
-        question: "What format is Instagram Reels audio?",
-        answer:
-          "Instagram typically serves AAC audio at around 128 kbps. M4A preserves the original; MP3 converts it for compatibility.",
-      },
-      {
-        question: "Can I download audio from a private Reel?",
-        answer:
-          "No. Only public Reels expose a resolvable stream. If the link opens a login screen, no downloader can fetch it.",
-      },
-      {
-        question: "Where does the audio file go on iPhone?",
-        answer:
-          "Files → Downloads. Audio never appears in Photos. For a ringtone, use GarageBand to trim and export.",
+        question: "Can I recover missing speech by changing the format?",
+        answer: "No. Use your original recording if the downloaded version does not include the voice.",
       },
     ],
     related: [

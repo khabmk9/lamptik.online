@@ -1,3 +1,4 @@
+import { facebookVideoTarget } from "@/lib/url-guard";
 import type { Platform } from "@/lib/platforms";
 import { parseTikTokUrl } from "@/lib/tiktok/parse";
 
@@ -57,6 +58,12 @@ function classify(rawCandidate: string): DetectedLink | null {
     url = new URL(candidate);
   } catch {
     return null;
+  }
+  const target = facebookVideoTarget(url);
+  if (!target) return null;
+  if (target !== url) {
+    url = target;
+    candidate = url.href;
   }
   const host = url.hostname.toLowerCase();
 

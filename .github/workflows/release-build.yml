@@ -23,6 +23,7 @@ on:
       - freebuff/live-downloader-repair
       - antigravity/lamptik-production-recovery
       - codex/commercial-growth-phase-2026-12-23
+      - codex/lamptik-media-recovery-2638033
 
 permissions:
   contents: read

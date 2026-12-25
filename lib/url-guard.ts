@@ -27,6 +27,28 @@ export function hostMatches(hostname: string, suffix: string): boolean {
   return host === base || host.endsWith(`.${base}`);
 }
 
+/** Accept an explicit public video destination inside a copied Facebook
+ * login link. Never visit the login URL, forward session params or follow
+ * a nested redirect. Resolution still uses the normal public providers. */
+export function facebookVideoTarget(url: URL): URL | null {
+  if (!hostMatches(url.hostname, "facebook.com") || !/^\/login(?:\.php|\/)?$/i.test(url.pathname)) return url;
+  const next = url.searchParams.get("next");
+  if (!next || url.username || url.password || url.port) return null;
+  try {
+    const target = new URL(next, "https://www.facebook.com/");
+    if (target.protocol !== "https:" || target.username || target.password || target.port ||
+        !["www.facebook.com", "facebook.com", "m.facebook.com"].includes(target.hostname)) return null;
+    const video = target.searchParams.get("v");
+    if (/^\/(?:watch\/?|video\.php)$/i.test(target.pathname) && video && /^\d{5,}$/.test(video)) {
+      return new URL(`https://www.facebook.com/watch/?v=${video}`);
+    }
+    if (/^\/(?:reels?|(?:[a-z0-9._-]+\/)?videos)\/\d{5,}\/?$/i.test(target.pathname)) {
+      return new URL(target.pathname, "https://www.facebook.com/");
+    }
+  } catch { return null; }
+  return null;
+}
+
 /**
  * Block private / loopback / link-local targets — the SSRF core. Checks both
  * plain literals (`127.0.0.1`, `10.x`, `192.168.x`, `169.254.x`, `::1`,
@@ -127,5 +149,7 @@ export function assertInputUrl(raw: string): { url: URL; platform: PlatformType 
     );
   }
 
-  return { url, platform };
+  const target = facebookVideoTarget(url);
+  if (!target) throw new AppError("INVALID_URL", "Paste the public Facebook video or Reel link instead of a login page.");
+  return { url: target, platform };
 }

@@ -1,3 +1,4 @@
+import { mediaOwner, mediaRequest } from "@/lib/relay-policy";
 import { cacheGet, cacheSet } from "@/lib/cache";
 import { DESKTOP_UA } from "@/lib/http";
 
@@ -10,8 +11,8 @@ import { DESKTOP_UA } from "@/lib/http";
  * and video-only DASH renditions before a download link is ever shown.
  *
  * It costs one small HTTP Range request (two only when `moov` lives at the
- * tail of the file) and the verdict is cached per video id — the codec of a
- * given rendition never changes, so repeat resolves stay instant.
+ * tail of the file) and the verdict is cached only while the
+ * candidate URL in that provider slot stays identical.
  */
 
 /**
@@ -135,6 +136,7 @@ async function readWindow(
   maxBytes: number,
   options: { referer: string; signal?: AbortSignal; timeoutMs: number },
 ): Promise<WindowRead | null> {
+  if (options.signal?.aborted) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), options.timeoutMs);
   const onAbort = () => controller.abort();
@@ -143,18 +145,22 @@ async function readWindow(
   let reader: ReadableStreamDefaultReader<Uint8Array> | null = null;
 
   try {
-    const response = await fetch(url, {
-      headers: {
-        Accept: "*/*",
-        "Accept-Encoding": "identity",
-        Range: range,
-        Referer: options.referer,
-        "User-Agent": DESKTOP_UA,
-      },
-      cache: "no-store",
-      redirect: "follow",
-      signal: controller.signal,
-    });
+    const headers = {
+      Accept: "*/*", "Accept-Encoding": "identity", Range: range,
+      Referer: options.referer, "User-Agent": DESKTOP_UA,
+    };
+    let target = new URL(url);
+    const owner = mediaOwner(target);
+    if (owner !== "tiktok" && owner !== "instagram" && owner !== "facebook") return null;
+    let response = await mediaRequest(target, headers, controller.signal);
+    for (let hop = 0; response.status >= 300 && response.status < 400; hop++) {
+      const location = response.headers.get("location");
+      await response.body?.cancel();
+      if (!location || hop >= 3) return null;
+      target = new URL(location, target);
+      if (mediaOwner(target) !== owner) return null;
+      response = await mediaRequest(target, headers, controller.signal);
+    }
 
     if (!response.body) {
       return {
@@ -174,8 +180,9 @@ async function readWindow(
       const { done, value } = await reader.read();
       if (done) break;
       if (!value) continue;
-      chunks.push(value);
-      total += value.byteLength;
+      const chunk = value.subarray(0, maxBytes - total);
+      chunks.push(chunk);
+      total += chunk.byteLength;
     }
 
     const bytes = new Uint8Array(total);
@@ -248,12 +255,22 @@ function inspectWindow(bytes: Uint8Array, baseOffset: number): WindowInspection 
   else if (vp9) codec = "vp9";
   else if (vp8) codec = "vp8";
 
-  const hasAudio =
-    moovIndex >= 0
-      ? asciiIndex(bytes, "mp4a", scanFrom) >= 0 ||
-        asciiIndex(bytes, "ac-3", scanFrom) >= 0 ||
-        asciiIndex(bytes, "ec-3", scanFrom) >= 0
-      : null;
+  // A 192 KiB prefix can end inside a large moov before the audio track.
+  // Only a complete metadata box can establish absence. Never scan mdat
+  // for sound markers (the compressed bytes can contain arbitrary text).
+  let hasAudio: boolean | null = null;
+  if (moovIndex >= 4) {
+    const size = new DataView(bytes.buffer, bytes.byteOffset, bytes.length).getUint32(moovIndex - 4);
+    if (size >= 8) {
+      const end = moovIndex - 4 + size;
+      const metadata = bytes.subarray(moovIndex + 4, end);
+      if (["soun", "mp4a", "ac-3", "ec-3", "Opus"].some(key => asciiIndex(metadata, key) >= 0)) {
+        hasAudio = true;
+      } else if (end <= bytes.length && asciiIndex(metadata, "vide") >= 0) {
+        hasAudio = false;
+      }
+    }
+  }
 
   return {
     moov: moovIndex >= 0 ? baseOffset + moovIndex : -1,
@@ -300,8 +317,10 @@ export async function probeMp4(
 ): Promise<Mp4Probe> {
   const cacheKey = options.cacheKey ? `mp4:${options.cacheKey}` : null;
   if (cacheKey) {
-    const hit = cacheGet<Mp4Probe>(cacheKey);
-    if (hit) return hit;
+    // Providers can reorder candidates between resolves. A slot number
+    // alone must never transfer a verdict from one rendition to another.
+    const hit = cacheGet<{ url: string; probe: Mp4Probe }>(cacheKey);
+    if (hit?.url === url) return hit.probe;
   }
 
   const referer = options.referer ?? "https://www.tiktok.com/";
@@ -366,7 +385,7 @@ export async function probeMp4(
     lateMoovAccepted,
   };
 
-  if (cacheKey) cacheSet(cacheKey, probe, PROBE_TTL_MS);
+  if (cacheKey) cacheSet(cacheKey, { url, probe }, PROBE_TTL_MS);
 
   return probe;
 }
@@ -383,46 +402,34 @@ export async function selectUniversalMp4(
     referer?: string;
     signal?: AbortSignal;
     maxProbes?: number;
+    allowSilentFallback?: boolean;
     timeoutMs?: number;
   } = {},
 ): Promise<CompatibleStream | null> {
   const unique = [...new Set(candidates.filter(Boolean))].slice(0, options.maxProbes ?? 3);
 
-  // An explicit H.264 verdict always beats an `unknown` one (a 192 KB window
-  // can miss a tail `moov`), but an unverifiable stream is still better than
-  // no download at all — it is returned as `unknown`, never labelled H.264.
-  let unverified: CompatibleStream | null = null;
-
+  // Prefer a confirmed soundtrack even if the first rendition has
+  // higher resolution. Probe alternatives only when needed.
+  let best: CompatibleStream | null = null;
+  let bestScore = -1;
   for (const [index, url] of unique.entries()) {
+    if (options.signal?.aborted) break;
     const probe = await probeMp4(url, {
       cacheKey: options.cacheKeyPrefix ? `${options.cacheKeyPrefix}:${index}` : undefined,
       referer: options.referer,
       signal: options.signal,
       timeoutMs: options.timeoutMs,
     });
-
-    if (!probe.reachable) continue;
-    if (
-      probe.codec === "hevc" ||
-      probe.codec === "av1" ||
-      probe.codec === "vp9" ||
-      probe.codec === "vp8"
-    ) {
-      continue;
+    if (!probe.reachable || !probe.ftyp || !["unknown", "h264"].includes(probe.codec)) continue;
+    if (probe.hasAudio === false && !options.allowSilentFallback) continue;
+    const score = (probe.hasAudio === true ? 4 : probe.hasAudio === null ? 2 : 0)
+      + Number(probe.codec === "h264");
+    if (score > bestScore) {
+      bestScore = score;
+      best = { url, byteSize: probe.byteSize, codec: probe.codec,
+        faststart: probe.faststart, hasAudio: probe.hasAudio };
     }
-    if (probe.hasAudio === false) continue;
-
-    const candidate: CompatibleStream = {
-      url,
-      byteSize: probe.byteSize,
-      codec: probe.codec,
-      faststart: probe.faststart,
-      hasAudio: probe.hasAudio,
-    };
-
-    if (probe.codec === "h264") return candidate;
-    unverified ??= candidate;
+    if (score === 5) break;
   }
-
-  return unverified;
+  return best;
 }

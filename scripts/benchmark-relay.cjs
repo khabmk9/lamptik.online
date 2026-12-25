@@ -24,14 +24,17 @@ async function serve(req,res){
   const [path,mode]=req.url.slice(1).split("/");
   if(mode==="redirect")return res.writeHead(302,{Location:"https://outside.example/video"}).end();
   if(mode==="timeout")return;
-  if(mode==="tagged")res.setHeader("ETag",'"origin-v1"');
+  const flaky=["broken","changed","never","wrongstart"].includes(mode);
+  if(mode==="tagged"||flaky)res.setHeader("ETag",mode==="changed"&&req.headers.range?'"origin-v2"':'"origin-v1"');
+  if(flaky&&req.headers.range)assert.equal(req.headers["if-range"],'"origin-v1"');
   const size=Number(path);
   let from=0,to=size-1;
   const match=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
-  if(match){
+  if(match && mode!=="ignored"){
     from=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
     to=match[1]&&match[2]?Math.min(to,Number(match[2])):to;
     if(from>to){res.writeHead(416,{"Content-Range":"bytes */"+size}).end();return}
+    if(mode==="wrongstart") from--;
     res.statusCode=206;
     res.setHeader("Content-Range","bytes "+from+"-"+to+"/"+size);
   }
@@ -45,6 +48,9 @@ async function serve(req,res){
       function done(){res.off("drain",done);res.off("close",done);resolve()}
       res.once("drain",done);res.once("close",done);
     });
+    if(flaky && (!match || mode==="never") && i-from>=262144){
+      await delay(60);res.destroy();return;
+    }
     if(mode==="slow")await delay(10);
   }
   if(!res.destroyed)res.end();
@@ -126,6 +132,24 @@ async function run(){
         assert.equal(row.status,200);assertSize(row,size);assert.equal(row.received,size);assert.equal(row.sha,digest);
       }
     }
+    const large=600*1024*1024;
+    const big=await measure("relay600MiB",target(large),null,120000);
+    assert.equal(big.status,200);assertSize(big,large);assert.equal(big.sha,expected(large));
+    const end=await measure("tail600MiB",target(large),"bytes="+(large-65536)+"-");
+    assert.equal(end.status,206);assert.equal(end.sha,expected(65536,large-65536));
+    assert.equal(end.cr,"bytes "+(large-65536)+"-"+(large-1)+"/"+large);
+    for(const mode of ["broken","changed","never","wrongstart"]){
+      const before=hits;
+      const result=await measure(mode,target("2000000/"+mode));
+      assert.equal(hits-before,mode==="never"?3:2);
+      if(mode==="broken"){
+        assertSize(result,2000000);assert.equal(result.sha,expected(2000000));
+      }else{
+        assert.ok(result.received<2000000);assert.ok(result.error);
+      }
+    }
+    const ignored=await measure("ignored",target("1000000/ignored"),"bytes=100-");
+    assert.equal(ignored.status,416);assert.equal(ignored.received,0);
     const unknown=await measure("unknown",target("1000000/unknown"));
     assert.equal(unknown.sha,expected(1000000));assert.equal(unknown.length,null);assert.equal(unknown.mediaBytes,null);
     for(const [range,start,size] of [["bytes=13-4108",13,4096],["bytes=-17",999983,17],["bytes=999995-",999995,5]]){

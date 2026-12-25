@@ -484,6 +484,13 @@ export function ResultPanel({
         </div>
       </div>
 
+      {platform === "instagram" && media.hasAudio !== true && (
+        <p role="status" className="my-2 text-sm text-amber-300">
+          {media.hasAudio === false
+            ? "Video only. No audio track was found in the available file."
+            : "Audio could not be verified. Check playback before sharing."}
+        </p>
+      )}
       {/* Verified stream spec. The numbers are the measurements the claim gate
           enforces (`scripts/check-claims.mjs`), not marketing: a visitor who
           has been promised "1080p HD" by every other downloader gets the real
