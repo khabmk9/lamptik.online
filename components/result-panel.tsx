@@ -484,7 +484,8 @@ export function ResultPanel({
         </div>
       </div>
 
-      {platform === "instagram" && media.hasAudio !== true && (
+      {((platform === "instagram" && media.hasAudio !== true) ||
+        (platform === "facebook" && media.hasAudio === false)) && (
         <p role="status" className="my-2 text-sm text-amber-300">
           {media.hasAudio === false
             ? "Video only. No audio track was found in the available file."

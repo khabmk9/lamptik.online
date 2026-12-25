@@ -419,7 +419,10 @@ async function resolveFacebookPlatform(
     downloads,
   };
 
-  return { media: mediaFromVideo(video, source.canonicalUrl), video };
+  return {
+    media: { ...mediaFromVideo(video, source.canonicalUrl), hasAudio: source.hasAudio ?? null },
+    video,
+  };
 }
 
 /**

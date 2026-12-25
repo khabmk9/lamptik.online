@@ -114,5 +114,8 @@ export const entry: SubTool = {
     "Clear, offline route from the saved MP4 to MP3",
   ],
   related: ["instagram-reels-to-mp4", "tiktok-mp3-downloader", "youtube-mp3-320kbps"],
-  guides: [{ slug: "download-tiktok-audio-as-mp3", anchor: "M4A, MP3 and the bitrate ceiling" }],
+  guides: [
+    { slug: "instagram-reels-audio-download", anchor: "Save the Reel, then make the MP3" },
+    { slug: "download-tiktok-audio-as-mp3", anchor: "M4A, MP3 and the bitrate ceiling" },
+  ],
 };

@@ -238,7 +238,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
         // this one the container — the two questions editors actually ask.
         question: "Does the downloaded Reel keep its audio in the same file?",
         answer:
-          "Yes. Instagram publishes Reels as a progressive MP4 with picture and sound multiplexed together, so the file plays in QuickTime, Windows Media Player and every NLE without a second download. Downloaders that read the DASH manifest instead often hand you a video-only track and leave the audio behind, which is why a Reel can look fine in a browser preview and arrive silent in an editor. This route only accepts a variant that has both tracks.",
+          "The resolver prefers a progressive MP4 with picture and sound multiplexed together, so a normal Reel plays in QuickTime, Windows Media Player and every NLE without a second download. Downloaders that read the DASH manifest instead often hand you a video-only track and leave the audio behind. If only a silent H.264 file is available, the result panel says so before you download; it does not promise audio that the source did not provide.",
       },
       {
         question: "What quality do Instagram Reels download in?",
@@ -279,7 +279,7 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       },
       {
         label: "DASH and HEVC",
-        ours: "Only a progressive MP4 carrying both picture and sound is accepted. A Reel that exposes only DASH or HEVC is explained instead of handed over as a silent or unplayable file",
+        ours: "Only progressive H.264 MP4 is accepted; HEVC, AV1 and VP9 candidates are skipped. If only a silent H.264 file exists, the panel warns that no audio track was found",
         theirs: "A video-only DASH stream with no audio, or an HEVC file Safari refuses to open",
       },
       {
@@ -321,8 +321,8 @@ export const TOOL_SEO: Record<ToolId, ToolSeo> = {
       },
       {
         href: "/instagram-reels-audio",
-        anchor: "Instagram Reels audio to MP3 (M4A original or MP3)",
-        note: "Rip the audio track on its own — for re-edits, samples and trending sounds.",
+        anchor: "Instagram Reels audio: save the Reel with its sound",
+        note: "Save the Reel's original AAC audio inside the MP4, then make an MP3 locally with VLC or ffmpeg.",
       },
       {
         href: "/ur/instagram-reels-downloader",

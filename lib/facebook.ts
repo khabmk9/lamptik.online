@@ -83,6 +83,8 @@ export interface FacebookSource {
   videoSdBytes?: number | null;
   /** Codec of the chosen HD stream. */
   codec?: VideoCodec;
+  /** Audio-track verdict for the chosen stream (null when not probed). */
+  hasAudio?: boolean | null;
 }
 
 function isFacebookHost(hostname: string): boolean {
@@ -773,5 +775,6 @@ export async function extractFacebook(
     videoSdBytes: sdChosen?.probe?.byteSize ?? null,
     // Never claim H.264 without a verdict that actually says so.
     codec: primaryProbe?.codec ?? "unknown",
+    hasAudio: primaryProbe?.hasAudio ?? null,
   };
 }
