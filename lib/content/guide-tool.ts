@@ -74,6 +74,23 @@ export const GUIDE_TOOL: Record<string, GuideToolLink> = {
     body: "Every tool page names the rendition its platform serves instead of the ladder's top rung, and the result panel shows the real width and height before you save.",
     cta: "Open all downloaders",
   },
+  "save-tiktok-on-iphone": {
+    ...TIKTOK,
+    anchor: "TikTok video downloader without watermark",
+    inline: "Paste any tiktok.com or vt.tiktok.com link and the clean MP4 is yours.",
+    heading: "Download your first clean TikTok now",
+    body: "The tool follows the steps above exactly: paste a link, we probe the source stream, you save the file.",
+    cta: "Open the TikTok downloader",
+  },
+  "instagram-reels-audio-download": {
+    tool: "instagram" as ToolId,
+    href: "/instagram-reels-audio",
+    anchor: "Instagram Reels audio downloader",
+    inline: "Paste any Instagram Reel link and extract the sound track as M4A or MP3.",
+    heading: "Extract audio from an Instagram Reel",
+    body: "One tap on the Audio button pulls the sound track alone — no video data downloaded.",
+    cta: "Open the Reels audio tool",
+  },
 };
 
 export function guideTool(slug: string): GuideToolLink {
