@@ -68,6 +68,7 @@ const DIRECT_HANDOFF_BYTES = (() => {
   return Number.isFinite(raw) && raw >= 0 ? Math.round(raw * 1024 * 1024) : 200 * 1024 * 1024;
 })();
 
+
 type DownloadKind = "video" | "audio";
 
 interface PlatformProfile {
@@ -343,14 +344,20 @@ function noteDownloadFailure(
  * download that is cancelled before any byte arrives is not counted as
  * started. The chunk is forwarded untouched — this adds no buffering.
  */
+/** Re-open the same upstream file at a byte offset after a clean early EOF. */
+type SuffixResume = (offset: number) => Promise<ReadableStream<Uint8Array>>;
+
 function countOnFirstChunk(
   source: ReadableStream<Uint8Array>,
   event: TransferStarted,
   onFinish?: () => void,
+  isClientAborted?: () => boolean,
+  resumeSuffix?: SuffixResume,
 ): ReadableStream<Uint8Array> {
-  const reader = source.getReader();
+  let reader = source.getReader();
   const start = Date.now();
   let bytes = 0;
+  let retries = 0;
   let finished = false;
   function record(outcome: "end" | "cancel" | "error") {
     if (finished) return;
@@ -369,24 +376,41 @@ function countOnFirstChunk(
   return new ReadableStream<Uint8Array>({
     async pull(controller) {
       try {
-        const { value, done } = await reader.read();
-        if (finished) return;
-        if (done) {
-          if (event.bytes != null && bytes !== event.bytes) {
-            record("error");
-            controller.error(new Error("Incomplete media response"));
+        for (;;) {
+          const { value, done } = await reader.read();
+          if (finished) return;
+          if (done) {
+            if (event.bytes != null && bytes !== event.bytes) {
+              // A clean upstream EOF short of the promised length: resume the
+              // same object from the next byte, never from a different one.
+              if (bytes < event.bytes && resumeSuffix && !isClientAborted?.() && retries < 2) {
+                retries += 1;
+                try {
+                  reader = (await resumeSuffix(bytes)).getReader();
+                  continue;
+                } catch {
+                  // Fall through to the failure report below.
+                }
+              }
+              record(isClientAborted?.() ? "cancel" : "error");
+              controller.error(new Error("Incomplete media response"));
+              return;
+            }
+            record("end");
+            controller.close();
             return;
           }
-          record("end");
-          controller.close();
+          if (!bytes && value.byteLength) countTransferStarted(event);
+          bytes += value.byteLength;
+          controller.enqueue(value);
           return;
         }
-        if (!bytes && value.byteLength) countTransferStarted(event);
-        bytes += value.byteLength;
-        controller.enqueue(value);
       } catch {
         if (!finished) {
-          record("error");
+          // A visitor who closes the tab or cancels the browser download
+          // aborts our upstream request; that is a cancel, not an upstream
+          // error, and the dashboard must not count it as a failed transfer.
+          record(isClientAborted?.() ? "cancel" : "error");
           controller.error(new Error("Media transfer interrupted"));
         }
       }
@@ -889,6 +913,11 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   // ranged probe proves the final hop serves real media (Loader.to's dead
   // conversion jobs answer text/html to any IP — a blind redirect used to
   // save that page as `download.html`).
+  // A 302 is only safe when the CDN itself sends Content-Disposition:
+  // attachment (handled above). A plain CDN 302 to an inline MP4 makes the
+  // browser play the file instead of saving it — measured with fbcdn on
+  // 2026-12-25, where the visitor got 3.2 MB/s direct but no download began.
+  // So this threshold stays high and never redirects a small Facebook file.
   if (!isPartial && contentLength !== null && contentLength >= DIRECT_HANDOFF_BYTES) {
     await upstream.body.cancel().catch(() => undefined);
     return verifiedBinaryHandoff(upstreamFinalUrl, platform, kind, request);
@@ -964,6 +993,38 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
 
   if (isPartial && contentRange) headers.set("Content-Range", contentRange);
 
+  const expectedBytes = toByteCount(length);
+  const resumeSuffix: SuffixResume | undefined =
+    validator && !isPartial && !range && expectedBytes && expectedBytes > 0
+      ? async (offset) => {
+          if (abort.signal.aborted) throw new Error("Client disconnected");
+          const retryHeaders = upstreamHeadersFor(platform, upstreamFinalUrl);
+          retryHeaders.Range = `bytes=${offset}-`;
+          if (tag) retryHeaders["If-Range"] = tag;
+          const deadline = setTimeout(() => abort.abort(), HEADER_TIMEOUT_MS);
+          try {
+            const next = await mediaRequest(new URL(upstreamFinalUrl), retryHeaders, abort.signal);
+            const nextType = next.headers.get("content-type") ?? "";
+            const nextEncoding = next.headers.get("content-encoding") ?? "";
+            const safe =
+              next.status === 206 &&
+              next.body !== null &&
+              next.headers.get("etag") === tag &&
+              nextType === upstreamType &&
+              ["", "identity"].includes(nextEncoding) &&
+              next.headers.get("content-range") === `bytes ${offset}-${expectedBytes - 1}/${expectedBytes}` &&
+              matchesRange(retryHeaders.Range, next);
+            if (!safe) {
+              await next.body?.cancel().catch(() => undefined);
+              throw new Error("Unsafe media resume");
+            }
+            return next.body as ReadableStream<Uint8Array>;
+          } finally {
+            clearTimeout(deadline);
+          }
+        }
+      : undefined;
+
   const releaseSlot = tryAcquireTransferSlot();
   if (!releaseSlot) {
     await stream.cancel().catch(() => undefined);
@@ -982,6 +1043,8 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
         attempt,
       },
       releaseSlot,
+      () => request.signal.aborted,
+      resumeSuffix,
     ),
     { status: upstream.status, headers },
   );

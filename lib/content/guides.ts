@@ -710,154 +710,68 @@ export const GUIDES: Guide[] = [
     ],
   },
   {
-    slug: "save-tiktok-on-iphone",
-    title: "How to Save a TikTok Video on iPhone — From Files to Photos",
-    metaTitle: "Save TikTok on iPhone (Files to Photos)",
-    description:
-      "The complete iPhone workflow: paste a TikTok link in Safari, save the MP4 to Files, then move it into Photos. Why the file lands in Files not Photos, and how to fix common save problems.",
-    updatedAt: "2026-12-25",
-    shortAnswer:
-      "Open Safari, paste the TikTok link into LAMP TIK, tap Download. Safari saves the MP4 to Files → On My iPhone → Downloads. To move it to Photos, long-press the file, tap Share, then Save to Video. Photos is not a downloads folder — Apple keeps it a curated library.",
-    sections: [
-      {
-        heading: "The complete iPhone workflow",
-        list: [
-          "Open Safari — not TikTok's in-app browser, which cannot write to Files.",
-          "Go to lamptik.online and paste the TikTok link.",
-          "Tap Download HD MP4 (No Watermark).",
-          "Safari saves the file to Files → On My iPhone → Downloads.",
-          "Open Files, find the video, long-press it.",
-          "Tap Share → Save to Video to move it into Photos.",
-        ],
-        paragraphs: [
-          "The whole flow takes under a minute. Nothing is installed and no account is created.",
-        ],
-      },
-      {
-        heading: "Why the file is in Files, not Photos",
-        paragraphs: [
-          "Photos is not a downloads folder. Apple keeps it a curated library: only media that arrives through the camera, a share-sheet action, AirDrop, iCloud or the Photos API is written there. Safari's download manager has no permission to add to it, so a downloaded MP4 stays in Files until you hand it over explicitly.",
-          "That is a deliberate boundary, not a bug. It is why \"the download worked but the video isn't in my gallery\" is the most common iPhone complaint about any downloader.",
-        ],
-      },
-      {
-        heading: "Save to Photos is missing — four causes",
-        list: [
-          "The download has not finished: a partial file cannot be imported.",
-          "The format is not one Photos accepts: MP4 H.264/HEVC and MOV are fine; WebM, MKV and audio files are not.",
-          "The phone has no room for a second copy.",
-          "The share sheet was opened from a preview player instead of a long-press on the file.",
-        ],
-        paragraphs: [],
-      },
-      {
-        heading: "Common iPhone download problems",
-        list: [
-          "In-app browser: TikTok's built-in browser cannot write to Files. Open Safari instead.",
-          "VPN or Private Relay: signed media URLs are tied to your IP. A mid-transfer IP change invalidates them. Pause VPN for the download.",
-          "Low Power Mode: suspends background transfers when the screen locks. Turn it off before downloading.",
-          "Stalled at 99%: leave the tab open for a minute — Safari resumes a dropped transfer rather than restarting from zero.",
-        ],
-        paragraphs: [],
-      },
-      {
-        heading: "Audio files on iPhone",
-        paragraphs: [
-          "An MP3 or M4A file will never appear in Photos, because Photos does not hold audio. It stays in Files → Downloads. To use it as a ringtone, open GarageBand, create an audio project, drag the file in, trim under 30 seconds, then Share → Ringtone → Export.",
-        ],
-      },
-    ],
-    startHere: {
-      money: [
-        { href: "/", label: "TikTok video downloader" },
-        { href: "/instagram-reels-downloader", label: "Instagram Reels downloader" },
-      ],
-      tools: [
-        { href: "/tiktok-video-download-iphone", label: "TikTok download for iPhone" },
-        { href: "/tiktok-mp3-downloader", label: "TikTok MP3 downloader" },
-      ],
-    },
-    faqs: [
-      {
-        question: "Where does a downloaded TikTok go on iPhone?",
-        answer:
-          "Safari saves it to Files → On My iPhone → Downloads. To move it to Photos, long-press the file and choose Share → Save to Video.",
-      },
-      {
-        question: "Why is my TikTok download not in Photos?",
-        answer:
-          "Photos is a curated library, not a downloads folder. Safari cannot write there directly. Use Files → Share → Save to Video to bridge the gap.",
-      },
-      {
-        question: "Can I download TikTok on iPhone without an app?",
-        answer:
-          "Yes. Use Safari to open lamptik.online, paste the link, and download. No app install needed.",
-      },
-      {
-        question: "Why does my download get stuck at 99%?",
-        answer:
-          "Low Power Mode or a VPN can interrupt the transfer. Turn off Low Power Mode, pause VPN, and leave the tab open — Safari resumes dropped transfers.",
-      },
-    ],
-    related: [
-      "download-tiktok-video-without-watermark",
-      "download-tiktok-audio-as-mp3",
-      "is-downloading-tiktok-videos-legal",
-    ],
-  },
-  {
     slug: "instagram-reels-audio-download",
-    title: "How to Download Audio from an Instagram Reel by Link",
-    metaTitle: "Download Instagram Reels Audio",
+    title: "How to Get Audio from an Instagram Reel: Save and Convert",
+    metaTitle: "Instagram Reel Audio: Save Reel, Make MP3",
     description:
-      "Extract the sound track from any public Instagram Reel: paste the link, choose M4A or MP3, and save the audio file. What you get, what you don't, and how to use it.",
+      "Save a public Instagram Reel with its original sound, then make an MP3 on your device. Why Instagram has no audio-only Reel stream, and the free offline steps that work.",
     updatedAt: "2026-12-25",
     shortAnswer:
-      "Copy the Reel's link from Instagram's share menu, paste it into LAMP TIK's Instagram Reels Audio page, and choose Download Audio (M4A) or Download Audio (MP3). You get the Reel's sound track only, at the bitrate Instagram published — typically 128 kbps AAC.",
+      "Instagram does not publish a Reel as an audio-only file: the sound is an AAC track inside the Reel's MP4. Paste the Reel link into LAMP TIK's Instagram Reels Audio page to save that MP4 with its original sound, then make the MP3 on your own device with VLC or ffmpeg.",
     sections: [
       {
         heading: "Step by step",
         list: [
           "In Instagram, tap the share icon on the Reel, then Copy Link.",
           "Open lamptik.online/instagram-reels-audio in your browser.",
-          "Paste the link and tap Resolve.",
-          "In the result panel, choose Download Audio (M4A) for the original track or Download Audio (MP3) for a converted file.",
-          "On iPhone the file lands in Files → Downloads. On Android it goes to Downloads.",
+          "Paste the link and let the page resolve the public Reel.",
+          "Tap Download Video to save the Reel MP4 with its original AAC audio.",
+          "To get a separate audio file, convert that MP4 on your own device with the steps below.",
         ],
         paragraphs: [
-          "The tool probes the Reel's media and shows you the available rendition before anything downloads. No account or login is needed.",
+          "The page saves the Reel itself. It does not offer a separate M4A or MP3 button, because Instagram exposes no audio-only stream for a normal Reel. No account or login is needed to save a public post.",
         ],
       },
       {
         heading: "What you actually get",
         paragraphs: [
-          "Instagram Reels are typically served as 720p-class MP4 files with AAC audio at around 128 kbps. The audio extraction pulls that track without re-encoding when you choose M4A. The MP3 option converts it through ffmpeg for players that refuse AAC.",
-          "You get the Reel's sound — the original sound, a licensed track, or both mixed together. You do not get separate stems or higher quality than the platform published.",
+          "Instagram serves Reels as MP4 files with H.264 video and AAC audio mixed into one stream. Saving that file keeps the AAC track unchanged, so no extra lossy generation is added.",
+          "You get the Reel's full sound mix: the original sound, a licensed track, or both, exactly as the post plays. You do not get separate stems, a higher bitrate than Instagram published, or an audio-only container.",
         ],
       },
       {
-        heading: "M4A vs MP3 for Reels audio",
+        heading: "Make an MP3 from the saved Reel",
+        list: [
+          "VLC: open Media, choose Convert/Save, add the MP4, select Audio - MP3 as the profile, then press Start.",
+          "ffmpeg: run ffmpeg -i reel.mp4 -vn -c:a libmp3lame -q:a 2 sound.mp3 in a terminal.",
+          "Both steps run offline on your computer or phone, and the media never goes to another server.",
+        ],
         paragraphs: [
-          "M4A is the original AAC track: no second lossy generation, best quality the platform offers. MP3 is a real conversion for compatibility with older players and sample packs. Choose M4A unless you need MP3 specifically.",
-          "Neither option improves on the source. If Instagram served 128 kbps AAC, that is the ceiling — no tool can invent detail that was not published.",
+          "The MP3 is a second lossy encode of the AAC track, so it cannot sound better than the source. Keep the saved MP4 as the master and make the MP3 only when a player or editor needs it.",
+        ],
+      },
+      {
+        heading: "Why there is no one-click Reels MP3",
+        paragraphs: [
+          "Some websites advertise a one-click Instagram Reels MP3. To produce one, they either transcode the video on their server or serve a different file than they claim. Instagram's public response for a Reel contains one progressive MP4 with the audio muxed in, not a separate audio URL.",
         ],
       },
       {
         heading: "Common problems",
         list: [
           "Private Reels: only public Reels have resolvable streams. If the link opens a login screen, no downloader can fetch it.",
-          "Deleted or expired Reels: if the creator removed it, the stream no longer exists.",
+          "Deleted or expired Reels: if the creator removed the post, the stream no longer exists.",
           "Region-locked audio: some licensed tracks are only available in certain countries.",
-          "Silent Reels: if the Reel has no audio track, there is nothing to extract.",
+          "Silent Reels and photo posts: if the post has no audio track, there is nothing to save.",
         ],
         paragraphs: [
-          "If the link works in Instagram but fails here, retry after a minute. Instagram rate-limits aggressively during traffic spikes.",
+          "If the link plays in Instagram but fails here, retry after a minute. Instagram rate-limits anonymous requests during traffic spikes.",
         ],
       },
       {
         heading: "Using Reels audio responsibly",
         paragraphs: [
-          "Downloading for personal listening, offline playback or reference is generally tolerated. Re-publishing someone else's audio as your own, or using licensed music in monetized content, can infringe copyright. Credit the creator and keep commercial use to tracks you have licensed.",
+          "Saving a public Reel for personal listening, offline playback or reference is generally tolerated. Re-publishing someone else's audio as your own, or using licensed music in monetized content, can infringe copyright. Credit the creator and keep commercial use to tracks you have licensed.",
         ],
       },
     ],
@@ -873,14 +787,14 @@ export const GUIDES: Guide[] = [
     },
     faqs: [
       {
-        question: "Can I download audio from an Instagram Reel?",
+        question: "Can I download just the audio as an MP3 from a Reel?",
         answer:
-          "Yes. Paste the Reel's public link into LAMP TIK's Instagram Reels Audio page and choose M4A or MP3.",
+          "Not directly from Instagram, because there is no audio-only stream to fetch. Save the Reel MP4 with this page, then convert that file to MP3 on your own device with VLC or ffmpeg.",
       },
       {
         question: "What format is Instagram Reels audio?",
         answer:
-          "Instagram typically serves AAC audio at around 128 kbps. M4A preserves the original; MP3 converts it for compatibility.",
+          "Instagram typically serves AAC audio inside the Reel's MP4. Saving the Reel keeps that track untouched; an MP3 made afterwards is a second lossy encode for compatibility.",
       },
       {
         question: "Can I download audio from a private Reel?",
@@ -888,9 +802,9 @@ export const GUIDES: Guide[] = [
           "No. Only public Reels expose a resolvable stream. If the link opens a login screen, no downloader can fetch it.",
       },
       {
-        question: "Where does the audio file go on iPhone?",
+        question: "Where does the saved file go on iPhone?",
         answer:
-          "Files → Downloads. Audio never appears in Photos. For a ringtone, use GarageBand to trim and export.",
+          "Safari saves the MP4 to Files then Downloads. Audio files never appear in Photos; convert the MP4 with an app or a computer if you need an MP3.",
       },
     ],
     related: [
