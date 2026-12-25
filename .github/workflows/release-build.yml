@@ -22,6 +22,7 @@ on:
       - codex/cloud-production-recovery
       - freebuff/live-downloader-repair
       - antigravity/lamptik-production-recovery
+      - codex/commercial-growth-phase-2026-12-23
 
 permissions:
   contents: read
