@@ -19,6 +19,8 @@ import { DIRECT_MP4, directMedia } from "@/lib/direct-media";
  */
 
 import { execFile } from "node:child_process";
+import { accessSync, constants } from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 
 import {
@@ -32,6 +34,30 @@ import { noteResolve, type ResolveEngine } from "@/lib/resolve-telemetry";
 import { isPublicMediaUrl } from "@/lib/security";
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * Absolute path to the yt-dlp executable, or the bare name so PATH lookup
+ * still applies on hosts where it is installed globally.
+ *
+ * Self-hosted systemd services ship a minimal PATH (`/opt/lamptik-node/bin:
+ * /usr/bin:/bin`) and run as a nologin user, so a binary that lives in an
+ * isolated virtualenv (for example `/opt/lamptik-bridge/venv/bin/yt-dlp`) is
+ * invisible to `execFile("yt-dlp")` even though it works for the account
+ * interactively. `YTDLP_BIN` names that trusted executable explicitly. Only
+ * an absolute path to an existing executable file is accepted, so a typo or
+ * a non-executable path falls back to the original PATH lookup instead of
+ * spawning an unintended file.
+ */
+export function ytdlpExecutable(): string {
+  const raw = process.env.YTDLP_BIN?.trim();
+  if (!raw || !path.isAbsolute(raw)) return "yt-dlp";
+  try {
+    accessSync(raw, constants.X_OK);
+    return raw;
+  } catch {
+    return "yt-dlp";
+  }
+}
 
 /** One resolved yt-dlp hit — progressive MP4 with audio, real duration. */
 export interface YtdlpHit {
@@ -359,7 +385,7 @@ export async function binaryAvailable(): Promise<boolean> {
 async function probeLocalBinary(): Promise<boolean> {
   let available = false;
   try {
-    await execFileAsync("yt-dlp", ["--ignore-config", "--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
+    await execFileAsync(ytdlpExecutable(), ["--ignore-config", "--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
     available = true;
   } catch {
     available = false; // not on PATH / blocked runtime — waterfall continues
@@ -373,7 +399,7 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
   // never as an unhandled rejection that a route turns into a 500.
   let stdout: string;
   try {
-    ({ stdout } = await execFileAsync("yt-dlp", [...YTDLP_ARGS, canonicalUrl], {
+    ({ stdout } = await execFileAsync(ytdlpExecutable(), [...YTDLP_ARGS, canonicalUrl], {
       timeout: EXTRACTION_TIMEOUT_MS,
       maxBuffer: 4 * 1024 * 1024,
       windowsHide: true,

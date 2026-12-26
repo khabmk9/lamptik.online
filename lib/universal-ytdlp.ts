@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 
 import { AppError } from "@/lib/errors";
 import { isPublicMediaUrl } from "@/lib/security";
-import { binaryAvailable, ytdlpBridgeUrl } from "@/lib/youtube-ytdlp";
+import { binaryAvailable, ytdlpBridgeUrl, ytdlpExecutable } from "@/lib/youtube-ytdlp";
 
 const execFileAsync = promisify(execFile);
 
@@ -173,7 +173,7 @@ async function binaryExtract(
   let stdout: string;
   try {
     ({ stdout } = await execFileAsync(
-      "yt-dlp",
+      ytdlpExecutable(),
       ["--ignore-config", "--no-playlist", "--no-warnings", ...platformExtractorArgs(platform), "-f", DIRECT_MP4, "-j", "--", canonicalUrl],
       {
         timeout: BINARY_TIMEOUT_MS,
