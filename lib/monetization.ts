@@ -140,6 +140,7 @@ export const ADSTERRA_LEADERBOARD = {
  * Reserve the assigned rectangle or leaderboard size before the loader runs.
  */
 export const AD_FORMATS = {
+  native: { width: 300, height: 250, label: "Native" },
   rectangle: { width: 300, height: 250, label: "300×250" },
   leaderboard: { width: 728, height: 90, label: "728×90" },
 } as const;

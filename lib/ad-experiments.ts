@@ -8,6 +8,7 @@
  *
  * Switches are independent so one placement can be evaluated without
  * enabling the others:
+ *   NEXT_PUBLIC_AD_EXPERIMENT_NATIVE=1 (replaces the downloader rectangle)
  *   NEXT_PUBLIC_AD_EXPERIMENT_RESULT=1
  *   NEXT_PUBLIC_AD_EXPERIMENT_MOBILE_STICKY=1
  *   NEXT_PUBLIC_AD_EXPERIMENT_GUIDE_CONTEXTUAL=1
@@ -23,6 +24,7 @@
  */
 export const AD_EXPERIMENTS = [
   "off",
+  "native",
   "result",
   "mobile-sticky",
   "guide-contextual",
@@ -40,6 +42,7 @@ type ExperimentId = Exclude<AdExperiment, "off">;
 // Every env read is a static NEXT_PUBLIC_* member expression so Next.js can
 // inline it in the client bundle.
 const FLAGS: Record<ExperimentId, string | undefined> = {
+  native: process.env.NEXT_PUBLIC_AD_EXPERIMENT_NATIVE,
   result: process.env.NEXT_PUBLIC_AD_EXPERIMENT_RESULT,
   "mobile-sticky": process.env.NEXT_PUBLIC_AD_EXPERIMENT_MOBILE_STICKY,
   "guide-contextual": process.env.NEXT_PUBLIC_AD_EXPERIMENT_GUIDE_CONTEXTUAL,
@@ -83,6 +86,7 @@ export function adExperimentEnabled(id: ExperimentId): boolean {
 /** True only on localhost or the explicitly configured private staging host. */
 export function isStagingHost(hostname: string, configuredHost: string = stagingHost): boolean {
   const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || ["lamptik.online", "www.lamptik.online"].includes(host.replace(/\.$/, ""))) return false;
   if (host === "localhost" || host === "127.0.0.1" || host === "::1") return true;
   const allowed = configuredHost.replace(/^\[|\]$/g, "");
   return Boolean(allowed) && host === allowed;

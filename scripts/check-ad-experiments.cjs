@@ -11,8 +11,9 @@ function load(name) {
   return mod;
 }
 
-const ids = ["result", "mobile-sticky", "guide-contextual", "sponsor-section", "youtube-mobile", "twitter-inline", "tools-contextual", "leaderboard-reliability"];
+const ids = ["native", "result", "mobile-sticky", "guide-contextual", "sponsor-section", "youtube-mobile", "twitter-inline", "tools-contextual", "leaderboard-reliability"];
 const switches = {
+  native: "NEXT_PUBLIC_AD_EXPERIMENT_NATIVE",
   "result": "NEXT_PUBLIC_AD_EXPERIMENT_RESULT",
   "mobile-sticky": "NEXT_PUBLIC_AD_EXPERIMENT_MOBILE_STICKY",
   "guide-contextual": "NEXT_PUBLIC_AD_EXPERIMENT_GUIDE_CONTEXTUAL",
@@ -84,6 +85,26 @@ try {
   mod = load("lib/ad-experiments");
   assert.equal(mod.isStagingHost("staging.example.net"), true);
   assert.equal(mod.isStagingHost("www.lamptik.online"), false);
+
+  // Exercise the real native route without contacting the ad network.
+  clear();
+  const native = (domain, dest = "iframe", site = "same-origin") =>
+    load("app/ad-frame/route").GET(new Request("https://localhost/ad-frame?unit=native", {
+      headers: { host: domain, "sec-fetch-dest": dest, "sec-fetch-site": site },
+    })).status;
+  assert.equal(native("localhost"), 404);
+  process.env[switches.native] = "1";
+  for (const domain of ["www.lamptik.online", "lamptik.online", "www.lamptik.online."]) {
+    process.env[host] = domain;
+    assert.equal(native(domain), 404);
+  }
+  process.env[host] = "private.example.org";
+  assert.equal(native("private.example.org:443"), 200);
+  assert.equal(native("localhost:3400"), 200);
+  assert.equal(native("[::1]:3400"), 200);
+  assert.equal(native("unknown.example.org"), 404);
+  assert.equal(native("localhost", "document"), 404);
+  assert.equal(native("localhost", "iframe", "cross-site"), 404);
 
   // New placement components are mounted on their intended pages.
   for (const [file, marker] of [

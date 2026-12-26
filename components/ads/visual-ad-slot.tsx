@@ -114,15 +114,21 @@ export function DesktopLeaderboard() {
 export function VisualAdSlot({
   variant,
   className = "",
+  nativeCandidate = false,
 }: {
   variant: VisualAdVariant;
+  nativeCandidate?: boolean;
   className?: string;
 }) {
 
-  const format = formatFor(variant);
+  // Decide before the first consented mount so the two loaders never race.
+  const [nativeHost, setNativeHost] = useState(false);
+  const format = nativeCandidate && nativeHost && variant === "under-tool"
+    ? "native" : formatFor(variant);
   /** True when the full creative fits inside the reserved box. */
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
+    setNativeHost(adExperimentEnabled("native") && isStagingHost(window.location.hostname));
     const check = () => setAllowed(allowAds());
     check();
     window.addEventListener(CONSENT_EVENT, check);
@@ -271,7 +277,10 @@ export function VisualAdSlot({
       const doc = frame.contentDocument;
       if (!doc) return;
       const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
-      const visible = candidates.some((node) => {
+      const fitsFrame = format !== "native" ||
+        (doc.documentElement.scrollHeight <= frame.clientHeight &&
+         doc.documentElement.scrollWidth <= frame.clientWidth);
+      const visible = fitsFrame && candidates.some((node) => {
         resize?.observe(node);
         // Empty wrappers and blank child frames often survive a blocked loader.
         if (node.tagName === "IFRAME") {
@@ -321,6 +330,7 @@ export function VisualAdSlot({
     window.addEventListener(CONSENT_EVENT, report);
     frame.addEventListener("load", onLoad);
     frame.src =
+      format === "native" ? "/ad-frame?unit=native" :
       format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
     host.appendChild(frame);

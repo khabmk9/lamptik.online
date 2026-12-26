@@ -1300,7 +1300,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         ad link must never be counted as one of them. In flow on every page that
         mounts the downloader (home, platform, locale, sub-tool). */}
     {status === "success" && video && media ? null : (
-      <VisualAdSlot variant="under-tool" className="mt-3" />
+      <VisualAdSlot nativeCandidate variant="under-tool" className="mt-3" />
     )}
 
     </>

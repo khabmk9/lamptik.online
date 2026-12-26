@@ -1,3 +1,4 @@
+import { adExperimentEnabled, isStagingHost } from "@/lib/ad-experiments";
 import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
 
 /**
@@ -36,8 +37,27 @@ export const dynamic = "force-dynamic";
 
 /** A dev-only CSP nonce is not needed: the site allows inline scripts. */
 export function GET(request: Request) {
+  const requested = new URL(request.url).searchParams.get("unit");
+  if (requested === "native") {
+    const host = request.headers.get("host")?.replace(/:\d+$/, "") ?? "";
+    const headers = { "cache-control": "no-store", "x-robots-tag": "noindex" };
+    if (!adExperimentEnabled("native") || !isStagingHost(host) ||
+        request.headers.get("sec-fetch-dest") !== "iframe" ||
+        request.headers.get("sec-fetch-site") !== "same-origin") {
+      return new Response(null, { status: 404, headers });
+    }
+    // A native widget needs its own container, without display atOptions or retries.
+    return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>Sponsored</title><style>
+body{margin:0;color:#888;font:12px/20px system-ui;text-align:center}
+</style></head><body>
+<div>Sponsored</div>
+<div id="container-0ad863ed76820bcd6aa0f486b39bd714"></div>
+<script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/0ad863ed76820bcd6aa0f486b39bd714"></script>
+</body></html>`, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
+  }
   const unit =
-    new URL(request.url).searchParams.get("unit") === "leaderboard"
+    requested === "leaderboard"
       ? ADSTERRA_LEADERBOARD
       : ADSTERRA_BANNER;
 
