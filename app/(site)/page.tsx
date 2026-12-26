@@ -183,7 +183,7 @@ export default function HomePage() {
                   Paste a public link for MP4 or MP3.
                 </p>
 
-                <div className="mt-7 hidden flex-wrap items-center gap-x-5 gap-y-3 lg:flex">
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
                   <Link
                     href="#tool"
                     className="btn btn-primary group h-12 gap-2 px-6 text-base"

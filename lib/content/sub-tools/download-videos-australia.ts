@@ -16,9 +16,9 @@ export const entry: SubTool = {
   slug: "download-videos-australia",
   platform: "tiktok",
   title: "Download Videos in Australia - TikTok MP4 or MP3, No App",
-  socialTitle: "Download Videos in Australia - TikTok, Reels, YouTube and Facebook",
+  socialTitle: "Download TikTok Videos in Australia - MP4 or MP3, No App",
   description:
-    "Save TikTok videos as MP4 or MP3 in Australia. Reels, YouTube and Facebook links save the file each platform serves, with audio. No app, no login.",
+    "Save TikTok videos as MP4 or MP3 in Australia. Paste a public link; the file the platform serves downloads directly. No app, no login.",
   keywords: [
     "download tiktok video australia",
     "tiktok downloader australia mp4",
@@ -32,7 +32,7 @@ export const entry: SubTool = {
   h1Lead: "Downloading videos",
   h1Accent: "in Australia.",
   lede:
-    "TikTok first — this page mounts the TikTok downloader, because short links and photo posts are where Australian links most often fail — with Reels, YouTube and Facebook one tap below. Paste a public link and the MP4 arrives with its audio already inside it; no app, no account, and no login form asking for a password it has no business holding.",
+    "TikTok first — this page mounts the TikTok downloader, because short links and photo posts are where Australian links most often fail. Reels, YouTube and Facebook are available from the same site when their platforms expose a public stream. Paste a public link to download the file the platform serves; no app, no account, and no login form asking for a password it has no business holding.",
   chips: ["Australian English", "MP4 or MP3", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act 1968 (Cth)"],
@@ -73,7 +73,7 @@ export const entry: SubTool = {
     {
       question: "How do I download a TikTok video in Australia?",
       answer:
-        "Copy the post link from TikTok, paste it above and choose an available file. The MP4 arrives with AAC audio already inside it, so it plays with sound in QuickTime, VLC or Photos without a second track to merge.",
+        "Copy the post link from TikTok, paste it above and choose an available file. When the platform serves a file with audio, it plays with sound in QuickTime, VLC or Photos without a second track to merge.",
     },
     {
       question: "Why does a short link fail?",
@@ -98,11 +98,11 @@ export const entry: SubTool = {
   ],
   appName: "LAMP TIK - Video Downloader for Australia",
   features: [
-    "TikTok MP4 with audio verified before the button appears",
+    "TikTok MP4 when the platform exposes a public stream",
     "Short link support (vt.tiktok.com, vm.tiktok.com)",
-    "Photo mode and slideshow downloads",
-    "MP3 extraction from the same link",
-    "Instagram, YouTube and Facebook from the same page",
+    "Photo mode and slideshow downloads where the platform serves them",
+    "MP3 extraction when the platform offers an audio track",
+    "Reels, YouTube and Facebook from the same site when available",
     "Free, no account, no app",
   ],
   related: [

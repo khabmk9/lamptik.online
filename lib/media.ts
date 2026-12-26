@@ -388,8 +388,21 @@ async function resolveFacebookPlatform(
     if (signal?.aborted) break;
     if (attempt > 0) {
       // Honour the upstream Retry-After when the previous attempt captured
-      // one; otherwise fall back to the historical 1_200 ms budget.
+      // one; otherwise fall back to the historical 1_200 ms budget. If the
+      // requested delay exceeds the retry budget, skip the retry entirely
+      // (never retry earlier than the provider permits) and return an
+      // accurate temporary rate-limit response.
       const retryDelay = retryDelayFromHeader(retryAfter, 1_200);
+      if (retryDelay === null) {
+        const rateLimited = new AppError(
+          "RATE_LIMITED",
+          "Facebook is temporarily rate-limiting requests.",
+          "Please try again after the Retry-After period.",
+        );
+        if (retryAfter) (rateLimited as { retryAfter?: string | null }).retryAfter = retryAfter;
+        lastError = rateLimited;
+        break;
+      }
       try {
         await cancellableDelay(retryDelay, signal);
       } catch {
@@ -426,7 +439,19 @@ async function resolveFacebookPlatform(
       }
       // The extractor already retried internally; do not nest another retry.
       if (usedExtractor) {
-        lastError = error;
+        // If the upstream Retry-After exceeded the budget, surface an
+        // accurate temporary rate-limit response instead of the generic error.
+        if (retryAfter && retryDelayFromHeader(retryAfter, 1_200) === null) {
+          const rateLimited = new AppError(
+            "RATE_LIMITED",
+            "Facebook is temporarily rate-limiting requests.",
+            "Please try again after the Retry-After period.",
+          );
+          (rateLimited as { retryAfter?: string | null }).retryAfter = retryAfter;
+          lastError = rateLimited;
+        } else {
+          lastError = error;
+        }
         break;
       }
       lastError = error;

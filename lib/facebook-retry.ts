@@ -35,23 +35,30 @@ export function isRecoverableFacebookError(error: unknown): boolean {
 }
 
 /**
- * Parse a Retry-After header (seconds or HTTP date) into a bounded delay.
+ * Parse a Retry-After header (seconds or HTTP date) into a retry delay.
+ *
+ * Returns `null` when the requested delay exceeds the available retry budget
+ * (MAX_FACEBOOK_RETRY_DELAY_MS): the caller must NOT retry earlier than the
+ * provider permits, so it skips the automatic retry and surfaces the upstream
+ * rate limit instead. Returns the fallback for a missing/invalid header.
  */
-export function retryDelayFromHeader(value: string | null, fallbackMs: number): number {
+export function retryDelayFromHeader(value: string | null, fallbackMs: number): number | null {
   if (!value) return fallbackMs;
   const trimmed = value.trim();
   const seconds = Number(trimmed);
+  let delayMs: number | null = null;
   if (Number.isFinite(seconds) && seconds >= 0) {
-    return Math.min(Math.max(Math.round(seconds * 1000), 0), MAX_FACEBOOK_RETRY_DELAY_MS);
-  }
-  const dateMs = Date.parse(trimmed);
-  if (Number.isFinite(dateMs)) {
-    const delta = dateMs - Date.now();
-    if (delta >= 0) {
-      return Math.min(Math.max(delta, 0), MAX_FACEBOOK_RETRY_DELAY_MS);
+    delayMs = Math.max(0, Math.round(seconds * 1000));
+  } else {
+    const dateMs = Date.parse(trimmed);
+    if (Number.isFinite(dateMs)) {
+      const delta = dateMs - Date.now();
+      if (delta >= 0) delayMs = Math.max(0, delta);
     }
   }
-  return fallbackMs;
+  if (delayMs === null) return fallbackMs;
+  if (delayMs > MAX_FACEBOOK_RETRY_DELAY_MS) return null;
+  return delayMs;
 }
 
 /**

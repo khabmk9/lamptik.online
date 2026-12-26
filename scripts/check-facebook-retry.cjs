@@ -51,7 +51,9 @@ const retry = load("lib/facebook-retry");
   assert.equal(retry.retryDelayFromHeader(null, 1200), 1200, "null keeps fallback");
   assert.equal(retry.retryDelayFromHeader("3", 1200), 3000, "seconds parsed");
   assert.equal(retry.retryDelayFromHeader("0", 1200), 0, "zero allowed");
-  assert.equal(retry.retryDelayFromHeader("999", 1200), 5000, "bounded at max");
+  assert.equal(retry.retryDelayFromHeader("999", 1200), null, "exceeds retry budget");
+  assert.equal(retry.retryDelayFromHeader("60", 1200), null, "60s exceeds retry budget");
+  assert.equal(retry.retryDelayFromHeader("5", 1200), 5000, "5s stays within budget");
   assert.equal(retry.retryDelayFromHeader("not-a-number", 1200), 1200, "garbage keeps fallback");
   console.log("2. Retry-After parsing passed");
 

@@ -20,6 +20,8 @@ export class AppError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly hint?: string;
+  /** Optional upstream Retry-After value (seconds or HTTP date). */
+  retryAfter?: string | null;
 
   constructor(code: ErrorCode, message: string = FALLBACK_MESSAGE, hint?: string) {
     super(message);
@@ -61,6 +63,8 @@ export function errorResponse(
     console.error("[lamptik] upstream error", appError.code);
   }
 
+  const retryAfterHeader =
+    appError.retryAfter != null ? String(appError.retryAfter) : undefined;
   return NextResponse.json(
     {
       ok: false,
@@ -68,12 +72,14 @@ export function errorResponse(
         code: appError.code,
         message: appError.message,
         ...(appError.hint ? { hint: appError.hint } : {}),
+        ...(retryAfterHeader ? { retryAfter: retryAfterHeader } : {}),
       },
     },
     {
       status: statusOverride ?? appError.status,
       headers: {
         "Cache-Control": "no-store",
+        ...(retryAfterHeader ? { "Retry-After": retryAfterHeader } : {}),
         ...(extraHeaders as Record<string, string> | undefined),
       },
     },

@@ -54,6 +54,7 @@ async function fetchWithTransientRetry(
 ): Promise<Response & { retryAfter: string | null }> {
   const attempt = () => timedFetch(url, { ...init, signal }, timeoutMs);
   let retryAfter: string | null = null;
+  let firstResponse: (Response & { retryAfter: string | null }) | null = null;
   try {
     const first = await attempt();
     if (first.status !== 400 && first.status !== 429) {
@@ -62,10 +63,22 @@ async function fetchWithTransientRetry(
     }
     retryAfter = first.headers.get("retry-after");
     await first.body?.cancel().catch(() => undefined);
+    firstResponse = first as Response & { retryAfter: string | null };
   } catch (error) {
     if (signal.aborted) throw error;
   }
+  if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
   const delay = retryDelayFromHeader(retryAfter, TRANSIENT_RETRY_DELAY_MS);
+  // If the provider's Retry-After exceeds the retry budget, do not retry
+  // earlier than permitted: skip the automatic retry and return the original
+  // (rate-limited) response with its Retry-After intact.
+  if (delay === null) {
+    if (firstResponse) {
+      firstResponse.retryAfter = retryAfter;
+      return firstResponse;
+    }
+    throw new AppError("RATE_LIMITED", "Facebook is temporarily rate-limiting requests.");
+  }
   try {
     await cancellableDelay(delay, signal);
   } catch {
