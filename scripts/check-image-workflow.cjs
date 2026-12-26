@@ -247,6 +247,32 @@ async function main() {
   assert.ok(!carousel.items.some((item) => item.url === AVATAR), "avatar excluded");
   assert.ok(!carousel.items.some((item) => item.url === GENERIC_OG), "og:image excluded");
 
+  // Real embed pages carry the JSON inside a JS string literal.
+  const jsEscaped = JSON.stringify({
+    media: {
+      owner: { username: "author_name", profile_pic_url: AVATAR },
+      edge_sidecar_to_children: {
+        edges: [
+          { node: { display_url: IMG_A, is_video: false } },
+          { node: { display_url: IMG_B, is_video: false } },
+        ],
+      },
+      display_url: IMG_A,
+    },
+  })
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/\//g, "\\/");
+  const jsCarousel = photoMod.extractInstagramPhoto(
+    `<html><body><script>window.__ctx = "${jsEscaped}";</script></body></html>`,
+  );
+  assert.equal(jsCarousel.fromSidecar, true, "JS-escaped sidecar parsed");
+  assert.deepEqual(
+    jsCarousel.items.map((item) => item.url),
+    [IMG_A, IMG_B],
+    "JS-escaped carousel keeps slide order",
+  );
+
   const single = photoMod.extractInstagramPhoto(singlePhotoHtml());
   assert.deepEqual(
     single.items.map((item) => item.url),

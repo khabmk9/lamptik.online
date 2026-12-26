@@ -37,6 +37,38 @@ function decodeEntities(html: string): string {
     .replace(/&amp;/gi, "&");
 }
 
+/**
+ * Decode one level of JS string escaping. Instagram embeds its media JSON
+ * inside a script string (`\"display_url\":\"https:\/\/…\"`); decoding
+ * the escape layer yields the valid JSON text again while keeping inner
+ * JSON string escapes intact (`\\\"` → `\"`).
+ */
+function jsUnescape(input: string): string {
+  return input.replace(/\\(u[0-9a-fA-F]{4}|["\\/bfnrt])/g, (match, code: string) => {
+    if (code[0] === "u") return String.fromCharCode(parseInt(code.slice(1), 16));
+    switch (code) {
+      case '"':
+        return '"';
+      case "\\":
+        return "\\";
+      case "/":
+        return "/";
+      case "b":
+        return "\b";
+      case "f":
+        return "\f";
+      case "n":
+        return "\n";
+      case "r":
+        return "\r";
+      case "t":
+        return "\t";
+      default:
+        return match;
+    }
+  });
+}
+
 /** Unescape JSON string escapes used in URL values without touching quotes. */
 function unescapeJsonStrings(input: string): string {
   return input
@@ -193,8 +225,18 @@ export interface ExtractedInstagramPhoto {
  */
 export function extractInstagramPhoto(html: string): ExtractedInstagramPhoto {
   const entityDecoded = decodeEntities(html);
-  const items = sidecarItems(entityDecoded);
+  const jsDecoded = jsUnescape(entityDecoded);
+
+  // Carousel JSON appears either as HTML-escaped attributes or as a JS string
+  // literal; both forms reduce to valid JSON after the matching decode.
+  let items = sidecarItems(entityDecoded);
+  if (items.length === 0 && jsDecoded !== entityDecoded) {
+    items = sidecarItems(jsDecoded);
+  }
+
   const hasVideoMarker =
+    /"video_url"\s*:\s*"https:/.test(jsDecoded) ||
+    /"is_video"\s*:\s*true/.test(jsDecoded) ||
     /"video_url"\s*:\s*"https:/.test(entityDecoded) ||
     /"is_video"\s*:\s*true/.test(entityDecoded);
 
@@ -204,7 +246,7 @@ export function extractInstagramPhoto(html: string): ExtractedInstagramPhoto {
 
   // Strip profile picture values before scanning so their CDN URLs can
   // never be mistaken for post media.
-  const flat = unescapeJsonStrings(entityDecoded).replace(
+  const flat = unescapeJsonStrings(jsDecoded).replace(
     /"(?:profile_pic_url(?:_hd)?|user_profile_pic_url)"\s*:\s*"[^"]*"/g,
     '""',
   );
@@ -222,7 +264,7 @@ export function extractInstagramPhoto(html: string): ExtractedInstagramPhoto {
   }
 
   if (images.length === 0) {
-    const fallback = ogImage(entityDecoded);
+    const fallback = ogImage(entityDecoded) ?? ogImage(jsDecoded);
     if (fallback) images.push({ kind: "image", url: fallback, width: null, height: null });
   }
 
