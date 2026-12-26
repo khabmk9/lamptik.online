@@ -6,6 +6,7 @@ import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
+import { InstagramPhotoDownloader } from "@/components/instagram-photo-downloader";
 import { PlatformBento } from "@/components/platform-bento";
 import { PlatformIcon } from "@/components/platform-icons";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
@@ -229,7 +230,8 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                 {paused(platform) ? <p role="status">{notice(platform)}</p> : <Downloader platform={platform} />}
                 <CreatorToolkitBar className="mt-3" />
                 {platform === "facebook" && <p className="mt-3 text-sm text-[var(--text-2)]">For a live broadcast, wait for the replay. Copy the public video link from Share once the replay plays from the beginning.</p>}
-                {platform === "instagram" && <p className="mt-3 text-sm text-[var(--text-2)]">Copy the link from the Reel itself. A profile link or a carousel of photos does not identify a single video.</p>}
+                {platform === "instagram" && <p className="mt-3 text-sm text-[var(--text-2)]">Copy the link from the Reel itself. A profile link is not a post. For a photo post or carousel, use the photo saver below.</p>}
+                {platform === "instagram" && !paused("instagram") && <div className="mt-4"><InstagramPhotoDownloader /></div>}
               </div>
             </div>
 

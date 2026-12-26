@@ -22,6 +22,7 @@
     "check:metadata": "node scripts/check-metadata.mjs",
     "check:claims": "node scripts/check-claims.mjs",
     "check:facebook-retry": "node scripts/check-facebook-retry.cjs",
+    "check:image-workflow": "node scripts/check-image-workflow.cjs",
     "check:claims:measure": "node scripts/check-claims.mjs --measure",
     "check:claims:measure:update": "node scripts/check-claims.mjs --measure=update",
     "check:claims:live": "node scripts/check-claims.mjs --live",

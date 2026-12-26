@@ -11,8 +11,24 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 30;
 
+/** Same-origin attachment proxy for one carousel photo (see /api/image). */
 function imageDownload(url: string, id: string, index: number): string {
-  return `/api/image?${new URLSearchParams({ u: url, id, i: String(index) }).toString()}`;
+  return `/api/image?${new URLSearchParams({
+    p: "instagram",
+    u: url,
+    id,
+    i: String(index),
+  }).toString()}`;
+}
+
+/** Mixed-media carousel videos ride the existing media proxy. */
+function videoDownload(url: string, id: string): string {
+  return `/api/download?${new URLSearchParams({
+    kind: "video",
+    u: url,
+    id,
+    platform: "instagram",
+  }).toString()}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -64,16 +80,41 @@ export async function POST(request: NextRequest) {
   try {
     const post = await fetchInstagramPhotoPost(url);
 
+    // Slide numbers count photos only, so the attachment filename and the ZIP
+    // entry name for the same photo always agree.
+    let imageOrdinal = 0;
+
     return NextResponse.json(
       {
         ok: true,
         post: {
-          ...post,
-          images: post.images.map((image, index) => ({
-            index: index + 1,
-            url: image,
-            download: imageDownload(image, post.id, index + 1),
-          })),
+          id: post.id,
+          title: post.title,
+          author: post.author,
+          thumbnail: post.thumbnail,
+          canonicalUrl: post.canonicalUrl,
+          isCarousel: post.isCarousel,
+          items: post.items.map((item, index) => {
+            if (item.kind === "image") {
+              imageOrdinal += 1;
+              return {
+                index: index + 1,
+                kind: item.kind,
+                url: item.url,
+                download: imageDownload(item.url, post.id, imageOrdinal),
+                width: item.width,
+                height: item.height,
+              };
+            }
+            return {
+              index: index + 1,
+              kind: item.kind,
+              url: item.url,
+              download: videoDownload(item.url, post.id),
+              width: item.width,
+              height: item.height,
+            };
+          }),
         },
       },
       {

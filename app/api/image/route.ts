@@ -1,91 +1,80 @@
-import { mediaRequest } from "@/lib/relay-policy";
+import { mediaOwner, mediaRequest } from "@/lib/relay-policy";
+import {
+  imageFilename,
+  imageUpstreamHeaders,
+  MAX_IMAGE_BYTES,
+  parseImagePlatform,
+  parseImageTarget,
+  type ImagePlatform,
+} from "@/lib/image-policy";
 import { rateLimit } from "@/lib/rate-limit";
 import { getClientIp } from "@/lib/request";
 import { paused, pauseResponse } from "@/lib/provider-status";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { AppError, errorResponse } from "@/lib/errors";
-import { isBlockedHost } from "@/lib/security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/**
- * Only TikTok's own image CDNs (and TikWM's proxy of them) may be streamed
- * here. The endpoint exists to force a real attachment download for
- * slideshow photos, not to be a general-purpose open image proxy.
- */
-const ALLOWED_IMAGE_HOSTS = [
-  "tiktokcdn.com",
-  "tiktokcdn-us.com",
-  "tiktokcdn-eu.com",
-  "tiktokcdn-asia.com",
-  "tikwm.com",
-  "ibytedtos.com",
-  "byteoversea.com",
-];
-
 const MAX_REDIRECTS = 3;
 
-function isAllowedImageHost(hostname: string): boolean {
-  const host = hostname.toLowerCase().replace(/\.$/, "");
-  return ALLOWED_IMAGE_HOSTS.some(
-    (base) => host === base || host.endsWith(`.${base}`),
-  );
-}
-
-/** https-only, no credentials, public host — checked on every redirect hop. */
-function parseTarget(raw: string | null): URL {
-  if (!raw) {
-    throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
-  }
-
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
-  }
-
-  if (url.protocol !== "https:" || url.username || url.password) {
-    throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
-  }
-
-  if (url.port || url.hash || raw.length > 4096 || !isAllowedImageHost(url.hostname) || isBlockedHost(url.hostname)) {
-    throw new AppError("BAD_REQUEST", "That image source isn't allowed.");
-  }
-
-  return url;
-}
-
-function extensionFor(contentType: string): string {
-  if (contentType.includes("png")) return "png";
-  if (contentType.includes("gif")) return "gif";
-  if (contentType.includes("webp")) return "webp";
-  if (contentType.includes("avif")) return "avif";
-  return "jpg";
-}
-
-function safePart(value: string | null, fallback: string): string {
-  const cleaned = (value ?? "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
-  return cleaned || fallback;
+/** Stop the stream when a CDN sends more bytes than the declared image cap. */
+function boundedBody(
+  body: ReadableStream<Uint8Array>,
+  limit: number,
+): ReadableStream<Uint8Array> {
+  const reader = body.getReader();
+  let total = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel().catch(() => undefined);
+        controller.error(new Error("Image exceeds size limit"));
+        return;
+      }
+      controller.enqueue(value);
+    },
+    cancel(reason) {
+      return reader.cancel(reason).catch(() => undefined);
+    },
+  });
 }
 
 /**
- * GET /api/image?u=<cdn>&id=<post>&i=<slide>
+ * GET /api/image?p=<platform>&u=<cdn>&id=<post>&i=<slide>
  *
- * Streams one slideshow photo as an attachment. Redirects are followed by
- * hand so every hop passes the same public-host + TikTok-CDN gate, and the
- * bytes are piped straight through — nothing is buffered in memory.
+ * Streams one slideshow / carousel photo as an attachment. `p` selects the
+ * platform allowlist and pause state (`tiktok` or `instagram`; a missing `p`
+ * keeps the original TikTok behaviour). Redirects are followed by hand so
+ * every hop passes the same public-host + platform-CDN gate, and the bytes
+ * are piped straight through — nothing is buffered in memory.
  */
 export async function GET(request: NextRequest) {
-  if (paused("tiktok")) return pauseResponse("tiktok");
-  if (request.url.length > 16384) return new Response(null,{status:414});
-  if (!rateLimit("image:"+getClientIp(request.headers), 90, 60000).ok) return new Response(null,{status:429});
+  if (request.url.length > 16384) return new Response(null, { status: 414 });
+
+  let platform: ImagePlatform;
+  try {
+    platform = parseImagePlatform(request.nextUrl.searchParams.get("p"));
+  } catch (error) {
+    return errorResponse(error);
+  }
+
+  if (paused(platform)) return pauseResponse(platform);
+  if (!rateLimit("image:" + getClientIp(request.headers), 90, 60000).ok) {
+    return new Response(null, { status: 429 });
+  }
+
   let target: URL;
   try {
-    target = parseTarget(request.nextUrl.searchParams.get("u"));
+    target = parseImageTarget(platform, request.nextUrl.searchParams.get("u"));
   } catch (error) {
     return errorResponse(error);
   }
@@ -100,13 +89,11 @@ export async function GET(request: NextRequest) {
   let upstream: Response | null = null;
   try {
     for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      const response = await mediaRequest(target, {
-          "Accept-Encoding": "identity",
-          Accept: "image/avif,image/webp,image/png,image/*;q=0.8",
-          Referer: "https://www.tikwm.com/",
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-      }, abort.signal);
+      const response = await mediaRequest(
+        target,
+        imageUpstreamHeaders(platform),
+        abort.signal,
+      );
 
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
@@ -115,7 +102,7 @@ export async function GET(request: NextRequest) {
 
         // Relative Location is resolved against the hop we just asked for.
         const next = new URL(location, target);
-        target = parseTarget(next.href);
+        target = parseImageTarget(platform, next.href);
         continue;
       }
 
@@ -145,7 +132,9 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!isAllowedImageHost(target.hostname)) {
+  // The final hop must belong to the requested platform — a TikTok link can
+  // never be served through the Instagram gate and the reverse.
+  if (mediaOwner(target) !== platform) {
     await upstream.body.cancel().catch(() => undefined);
     return errorResponse(
       new AppError("BAD_REQUEST", "That image source isn't allowed."),
@@ -164,14 +153,27 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const id = safePart(request.nextUrl.searchParams.get("id"), "tiktok");
-  const slide = safePart(request.nextUrl.searchParams.get("i"), "1");
-  // WebP slides stay WebP: re-encoding would need a codec we deliberately do
-  // not ship, and every phone gallery opens WebP fine.
-  const filename = `lamptik-tiktok-${id}-${slide}.${extensionFor(contentType)}`;
+  const declared = Number(upstream.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > MAX_IMAGE_BYTES) {
+    await upstream.body.cancel().catch(() => undefined);
+    return errorResponse(
+      new AppError(
+        "UPSTREAM_ERROR",
+        "That slide is too large to save.",
+        "Refresh the post and try again.",
+      ),
+    );
+  }
+
+  const filename = imageFilename(
+    platform,
+    request.nextUrl.searchParams.get("id"),
+    request.nextUrl.searchParams.get("i"),
+    contentType,
+  );
   const length = upstream.headers.get("content-length");
 
-  return new NextResponse(upstream.body, {
+  return new NextResponse(boundedBody(upstream.body, MAX_IMAGE_BYTES), {
     status: 200,
     headers: {
       "Content-Type": contentType,
