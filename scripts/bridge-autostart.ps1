@@ -476,7 +476,7 @@ for ($i = 0; $i -lt 12; $i++) {
         $health = Invoke-RestMethod -Uri "$publicBase/api/health" -TimeoutSec 15
         $bridge = $health.youtube.ytdlp.bridges | Select-Object -First 1
         if ($bridge -and $bridge.reachable -and $health.youtube.ytdlp.bridgeSecretConfigured) {
-            Log "production verified: $publicBase/api/health sees $($bridge.url)"
+            Log "production verified: $publicBase/api/health reports the primary bridge reachable"
             exit 0
         }
     } catch {

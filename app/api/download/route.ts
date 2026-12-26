@@ -562,9 +562,16 @@ async function verifiedBinaryHandoff(
 }
 
 function toByteCount(value: string | null): number | null {
-  if (!value) return null;
+  if (!value || !/^\d+$/.test(value)) return null;
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+  return Number.isSafeInteger(parsed) ? parsed : null;
+}
+
+// A bounded 206 still has a known payload size when the complete object
+// length is unknown. matchesRange already validated both inclusive offsets.
+function rangePayloadLength(contentRange: string | null): string | null {
+  const match = contentRange?.match(/^bytes (\d+)-(\d+)\/(?:\d+|\*)$/i);
+  return match ? String(Number(match[2]) - Number(match[1]) + 1) : null;
 }
 
 function mediaSize(headers: Headers, status: number): number | null {
@@ -717,7 +724,7 @@ function matchesRange(range: string, response: Response): boolean {
   if (![start, end, end - start + 1].every(Number.isSafeInteger) || start > end ||
       (total !== null && (!Number.isSafeInteger(total) || end >= total))) return false;
   const length = response.headers.get("content-length");
-  if (length !== null && Number(length) !== end - start + 1) return false;
+  if (length !== null && toByteCount(length) !== end - start + 1) return false;
   if (!request[1]) return total !== null && start === Math.max(0, total - Number(request[2])) && end === total - 1;
   if (start !== Number(request[1])) return false;
   // An open range ending early is not a complete download. Never advertise
@@ -985,14 +992,8 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   // length from a complete, internally consistent Content-Range.
   const encoding = upstream.headers.get("content-encoding");
   let length = encoding && encoding !== "identity" ? null : upstream.headers.get("content-length");
-  if (!length && isPartial && (!encoding || encoding === "identity")) {
-    const match = contentRange?.match(/^bytes (\d+)-(\d+)\/(\d+)$/i);
-    if (match) {
-      const [start, end, total] = match.slice(1).map(Number);
-      if ([start, end, total].every(Number.isSafeInteger) && start <= end && end < total) {
-        length = String(end - start + 1);
-      }
-    }
+  if (length === null && isPartial && (!encoding || encoding === "identity")) {
+    length = rangePayloadLength(contentRange);
   }
   if (length !== null) {
     const expected = toByteCount(length);

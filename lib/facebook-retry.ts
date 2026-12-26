@@ -25,7 +25,8 @@ export function isRecoverableFacebookError(error: unknown): boolean {
   if (!(error instanceof Error) || !("code" in error)) return true;
 
   const code = String((error as { code?: unknown }).code ?? "");
-  if (code === "INVALID_URL" || code === "BAD_REQUEST") return false;
+  if (["INVALID_URL", "BAD_REQUEST", "VIDEO_PRIVATE", "VIDEO_NOT_FOUND", "UNSUPPORTED_URL",
+    "RATE_LIMITED"].includes(code)) return false;
 
   const message = `${(error as { message?: unknown }).message ?? ""} ${(error as { hint?: unknown }).hint ?? ""}`.toLowerCase();
   if (/login page|must log in|authentication required|private video|deleted|not found|age-restricted|friends-only/.test(message)) {
@@ -45,11 +46,10 @@ export function isRecoverableFacebookError(error: unknown): boolean {
 export function retryDelayFromHeader(value: string | null, fallbackMs: number): number | null {
   if (!value) return fallbackMs;
   const trimmed = value.trim();
-  const seconds = Number(trimmed);
   let delayMs: number | null = null;
-  if (Number.isFinite(seconds) && seconds >= 0) {
-    delayMs = Math.max(0, Math.round(seconds * 1000));
-  } else {
+  if (/^\d+$/.test(trimmed)) {
+    delayMs = Number(trimmed) * 1000;
+  } else if (/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/i.test(trimmed)) {
     const dateMs = Date.parse(trimmed);
     if (Number.isFinite(dateMs)) {
       const delta = dateMs - Date.now();

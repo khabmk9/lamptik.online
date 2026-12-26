@@ -37,6 +37,24 @@ const MAX_REDIRECT_HOPS = 5;
 /** Backoff before the single transient-throttle retry (see below). */
 const TRANSIENT_RETRY_DELAY_MS = 1_200;
 
+function retryAfterHeader(response: Response): string | null {
+  const value = response.headers.get("retry-after")?.trim();
+  if (!value) return null;
+  if (/^\d+$/.test(value)) return value;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toUTCString() === value ? value : null;
+}
+
+function rateLimitError(retryAfter: string | null): AppError {
+  const error = new AppError(
+    "RATE_LIMITED",
+    "Facebook is temporarily rate-limiting requests.",
+    "Wait before trying again.",
+  );
+  error.retryAfter = retryAfter;
+  return error;
+}
+
 /**
  * Transient-throttle tolerance: Facebook answers bot-like TLS stacks with
  * `400`/`429` in bursts, then serves the identical request seconds later
@@ -61,7 +79,7 @@ async function fetchWithTransientRetry(
       (first as Response & { retryAfter: string | null }).retryAfter = null;
       return first as Response & { retryAfter: string | null };
     }
-    retryAfter = first.headers.get("retry-after");
+    retryAfter = retryAfterHeader(first);
     await first.body?.cancel().catch(() => undefined);
     firstResponse = first as Response & { retryAfter: string | null };
   } catch (error) {
@@ -73,6 +91,7 @@ async function fetchWithTransientRetry(
   // earlier than permitted: skip the automatic retry and return the original
   // (rate-limited) response with its Retry-After intact.
   if (delay === null) {
+    if (firstResponse?.status === 429) throw rateLimitError(retryAfter);
     if (firstResponse) {
       firstResponse.retryAfter = retryAfter;
       return firstResponse;
@@ -86,8 +105,12 @@ async function fetchWithTransientRetry(
   }
   if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
   const second = await attempt();
+  if (second.status === 429) {
+    await second.body?.cancel().catch(() => undefined);
+    throw rateLimitError(retryAfterHeader(second));
+  }
   (second as Response & { retryAfter: string | null }).retryAfter =
-    second.headers.get("retry-after") ?? retryAfter;
+    second.ok ? null : retryAfterHeader(second);
   return second as Response & { retryAfter: string | null };
 }
 
@@ -543,7 +566,8 @@ async function fetchPage(target: PageAttempt, signal: AbortSignal, onRetryAfter?
       return null;
     }
     return await response.text();
-  } catch {
+  } catch (error) {
+    if (error instanceof AppError && error.code === "RATE_LIMITED") throw error;
     return null;
   }
 }
@@ -649,7 +673,10 @@ export async function extractFacebook(
             }),
         },
       ]);
-    } catch {
+    } catch (error) {
+      // Mirrors belong to the same provider. A terminal 429 ends the
+      // whole ladder, including when no Retry-After header was supplied.
+      if (error instanceof AppError && error.code === "RATE_LIMITED") throw error;
       continue;
     }
     if (!page) continue;

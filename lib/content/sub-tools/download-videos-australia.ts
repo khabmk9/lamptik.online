@@ -15,10 +15,10 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-australia",
   platform: "tiktok",
-  title: "Download Videos in Australia - TikTok MP4 or MP3, No App",
-  socialTitle: "Download TikTok Videos in Australia - MP4 or MP3, No App",
+  title: "Download Videos in Australia - TikTok MP4 or audio, No App",
+  socialTitle: "Download TikTok Videos in Australia - MP4 or audio, No App",
   description:
-    "Save TikTok videos as MP4 or MP3 in Australia. Paste a public link; the file the platform serves downloads directly. No app, no login.",
+    "Save TikTok videos as MP4 or audio in Australia. Paste a public link; the file the platform serves downloads directly. No app, no login.",
   keywords: [
     "download tiktok video australia",
     "tiktok downloader australia mp4",
@@ -33,7 +33,7 @@ export const entry: SubTool = {
   h1Accent: "in Australia.",
   lede:
     "TikTok first — this page mounts the TikTok downloader, because short links and photo posts are where Australian links most often fail. Reels, YouTube and Facebook are available from the same site when their platforms expose a public stream. Paste a public link to download the file the platform serves; no app, no account, and no login form asking for a password it has no business holding.",
-  chips: ["Australian English", "MP4 or MP3", "No app"],
+  chips: ["Australian English", "MP4 or audio", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act 1968 (Cth)"],
     ["Fair dealing", "Specific purposes only"],
@@ -47,9 +47,9 @@ export const entry: SubTool = {
         "A vt.tiktok.com or vm.tiktok.com short link redirects to the post. If the redirect fails, open the link in your browser and copy the full tiktok.com/@creator/video/… address. Check that the post is still public.",
     },
     {
-      title: "Choose MP4 or MP3, not a renamed file",
+      title: "Choose video or source audio",
       body:
-        "Choose MP4 to keep the video and its sound. Choose MP3 for sound alone when the post offers an audio file. Renaming an MP4 to .mp3 does not convert it.",
+        "Choose MP4 to keep the video and its sound. Choose Audio when a separate track is available. The file keeps its original format. Renaming an MP4 to .mp3 does not convert it.",
     },
   ],
   notes: [
@@ -93,7 +93,7 @@ export const entry: SubTool = {
     {
       question: "Can I get the audio only?",
       answer:
-        "Yes. The MP3 route takes the audio track from the same link, so a clip you only want to listen to does not need the video downloaded first. On iPhone the audio lands in Files rather than Photos, because Photos does not index music.",
+        "If the post provides a separate audio track, choose Audio. On iPhone, look in the Downloads folder in Files.",
     },
   ],
   appName: "LAMP TIK - Video Downloader for Australia",
@@ -101,7 +101,7 @@ export const entry: SubTool = {
     "TikTok MP4 when the platform exposes a public stream",
     "Short link support (vt.tiktok.com, vm.tiktok.com)",
     "Photo mode and slideshow downloads where the platform serves them",
-    "MP3 extraction when the platform offers an audio track",
+    "Source audio when available",
     "Reels, YouTube and Facebook from the same site when available",
     "Free, no account, no app",
   ],

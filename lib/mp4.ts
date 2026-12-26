@@ -210,6 +210,60 @@ async function readWindow(
   }
 }
 
+/** Inspect track handlers only. A caption like "original sound" contains
+ * the literal "soun" without indicating an audio track. */
+function trackAudio(bytes: Uint8Array, moovIndex: number): boolean | null {
+  if (moovIndex < 4) return null;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+  function box(start: number, limit: number) {
+    if (start + 8 > Math.min(limit, bytes.length)) return null;
+    const size = view.getUint32(start);
+    const header = size === 1 ? 16 : 8;
+    if (start + header > Math.min(limit, bytes.length)) return null;
+    const length = size === 1 ? Number(view.getBigUint64(start + 8)) : size;
+    if (length < header || start + length > limit) return null;
+    return { payload: start + header, end: start + length };
+  }
+
+  const moov = box(moovIndex - 4, Number.MAX_SAFE_INTEGER);
+  if (!moov) return null;
+  let video = false;
+  let uncertain = moov.end > bytes.length;
+  let handlers = 0;
+  // Only follow moov/trak/mdia/hdlr. A partial track may still expose its
+  // handler, but a partial movie cannot establish absence of audio.
+  function walk(start: number, end: number, level: number): boolean {
+    for (let offset = start; offset < end;) {
+      const child = box(offset, end);
+      if (!child) {
+        uncertain = true;
+        break;
+      }
+      const tag = offset + 4;
+      if ((level === 0 && asciiAt(bytes, tag, "trak")) ||
+          (level === 1 && asciiAt(bytes, tag, "mdia"))) {
+        const before = handlers;
+        if (walk(child.payload, child.end, level + 1)) return true;
+        if (before === handlers) uncertain = true;
+      } else if (level === 2 && asciiAt(bytes, tag, "hdlr")) {
+        // FullBox version/flags and pre_defined precede handler_type.
+        const type = child.payload + 8;
+        if (type + 4 > Math.min(child.end, bytes.length)) {
+          uncertain = true;
+        } else {
+          handlers++;
+          if (asciiAt(bytes, type, "soun")) return true;
+          if (asciiAt(bytes, type, "vide")) video = true;
+        }
+      }
+      offset = child.end;
+    }
+    return false;
+  }
+  if (walk(moov.payload, moov.end, 0)) return true;
+  return video && !uncertain ? false : null;
+}
+
 function inspectWindow(bytes: Uint8Array, baseOffset: number): WindowInspection {
   const moovIndex = asciiIndex(bytes, "moov");
   const mdatIndex = asciiIndex(bytes, "mdat");
@@ -255,22 +309,7 @@ function inspectWindow(bytes: Uint8Array, baseOffset: number): WindowInspection 
   else if (vp9) codec = "vp9";
   else if (vp8) codec = "vp8";
 
-  // A 192 KiB prefix can end inside a large moov before the audio track.
-  // Only a complete metadata box can establish absence. Never scan mdat
-  // for sound markers (the compressed bytes can contain arbitrary text).
-  let hasAudio: boolean | null = null;
-  if (moovIndex >= 4) {
-    const size = new DataView(bytes.buffer, bytes.byteOffset, bytes.length).getUint32(moovIndex - 4);
-    if (size >= 8) {
-      const end = moovIndex - 4 + size;
-      const metadata = bytes.subarray(moovIndex + 4, end);
-      if (["soun", "mp4a", "ac-3", "ec-3", "Opus"].some(key => asciiIndex(metadata, key) >= 0)) {
-        hasAudio = true;
-      } else if (end <= bytes.length && asciiIndex(metadata, "vide") >= 0) {
-        hasAudio = false;
-      }
-    }
-  }
+  const hasAudio = trackAudio(bytes, moovIndex);
 
   return {
     moov: moovIndex >= 0 ? baseOffset + moovIndex : -1,

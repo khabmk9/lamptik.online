@@ -87,6 +87,49 @@ const retry = load("lib/facebook-retry");
   assert.ok(fb.includes("cancellableDelay"), "cancellable delay used");
   console.log("6. fetchWithTransientRetry wiring verified");
 
+
+  // Exercise the real page and share-link ladders, replacing only HTTP and the clock.
+  const errors = load("lib/errors");
+  const waits = [];
+  let requests = 0;
+  let header;
+  const fbResolver = load("lib/facebook", {
+    "@/lib/errors": errors,
+    "@/lib/mp4": {},
+    "@/lib/facebook-retry": {
+      ...retry,
+      cancellableDelay: async ms => { waits.push(ms); },
+    },
+    "@/lib/http": {
+      ...load("lib/http"),
+      timedFetch: async () => {
+        requests++;
+        return new Response("back off", { status: 429, headers: header ? { "Retry-After": header } : {} });
+      },
+    },
+  });
+  const future = new Date(Date.now() + 60_000).toUTCString();
+  for (const [value, delays] of [["2", [2000]], ["60", []], [future, []], ["bad", [1200]], [null, [1200]]]) {
+    for (const url of ["https://www.facebook.com/reel/1234567890/", "https://fb.watch/abcd123/"]) {
+      requests = 0;
+      waits.length = 0;
+      header = value;
+      let failure;
+      try { await fbResolver.extractFacebook(url); } catch (error) { failure = error; }
+      assert.equal(failure?.code, "RATE_LIMITED", String(failure));
+      assert.equal(retry.isRecoverableFacebookError(failure), false);
+      const response = errors.errorResponse(failure);
+      assert.equal(response.status, 429);
+      assert.equal(response.headers.get("retry-after"), value === "bad" ? null : value);
+      assert.equal((await response.json()).error.code, "RATE_LIMITED");
+      assert.deepEqual(waits, delays);
+      assert.equal(requests, delays.length + 1, "no mirror requests after a final 429");
+    }
+  }
+  for (const value of [" ", "1.5", "0x2", "2e0"]) {
+    assert.equal(retry.retryDelayFromHeader(value, 1200), 1200);
+  }
+  console.log("7. Facebook 429 through extraction and error serialization passed");
   console.log("Facebook retry: all checks passed");
 })().catch((error) => {
   console.error(error);

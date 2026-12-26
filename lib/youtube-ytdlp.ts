@@ -340,6 +340,7 @@ const EXTRACTION_TIMEOUT_MS = 12_000;
 /** Probe result cached 10 minutes — resolve paths never pay for it twice. */
 const AVAILABILITY_TTL_MS = 10 * 60_000;
 
+let pendingProbe: Promise<boolean> | undefined;
 let binaryProbe: { available: boolean; expiresAt: number } | null = null;
 
 /**
@@ -350,6 +351,12 @@ export async function binaryAvailable(): Promise<boolean> {
   if (hostingBlocksBinary()) return false;
   const now = Date.now();
   if (binaryProbe && binaryProbe.expiresAt > now) return binaryProbe.available;
+  // Health checks and concurrent resolutions share one bounded process.
+  pendingProbe ??= probeLocalBinary().finally(() => { pendingProbe = undefined; });
+  return pendingProbe;
+}
+
+async function probeLocalBinary(): Promise<boolean> {
   let available = false;
   try {
     await execFileAsync("yt-dlp", ["--ignore-config", "--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
@@ -357,7 +364,7 @@ export async function binaryAvailable(): Promise<boolean> {
   } catch {
     available = false; // not on PATH / blocked runtime — waterfall continues
   }
-  binaryProbe = { available, expiresAt: now + AVAILABILITY_TTL_MS };
+  binaryProbe = { available, expiresAt: Date.now() + AVAILABILITY_TTL_MS };
   return available;
 }
 
@@ -584,7 +591,10 @@ async function bridgeExtractWithFailover(canonicalUrl: string): Promise<YtdlpHit
  * instead of a single ambiguous boolean.
  */
 export async function ytdlpEngineHealth(): Promise<YtdlpEngineHealth> {
-  const bridges = await bridgeEndpoints();
+  const [bridges, localBinary] = await Promise.all([
+    bridgeEndpoints(),
+    hostingBlocksBinary() ? null : binaryAvailable(),
+  ]);
   // Both come from the same cached read, so this costs no extra request.
   const source = await bridgeEndpointSource();
   const runtimeConfigured = bridgeRuntimeConfigured();
@@ -592,7 +602,7 @@ export async function ytdlpEngineHealth(): Promise<YtdlpEngineHealth> {
     return {
       bridge: { configured: false, reachable: null, source, runtimeConfigured },
       bridges: [],
-      binaryAvailable: null,
+      binaryAvailable: localBinary,
     };
   }
 
@@ -606,6 +616,6 @@ export async function ytdlpEngineHealth(): Promise<YtdlpEngineHealth> {
   return {
     bridge: { configured: true, reachable: statuses[0]?.reachable ?? null, source, runtimeConfigured },
     bridges: statuses,
-    binaryAvailable: binaryProbe ? binaryProbe.available : null,
+    binaryAvailable: localBinary,
   };
 }

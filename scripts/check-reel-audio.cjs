@@ -18,13 +18,21 @@ const box=(name,payload)=>{
   return Buffer.concat([head,data]);
 };
 const media=(tracks)=>Buffer.concat([box("ftyp","isom0000isom"),box("moov",tracks),box("mdat","mp4a")]);
+const track=(type,codec)=>box("trak",box("mdia",Buffer.concat([
+  box("hdlr",Buffer.concat([Buffer.alloc(8),Buffer.from(type),Buffer.alloc(12)])),
+  box("minf",codec),
+])));
+const video=track("vide","avc1"),audio=track("soun","mp4a");
 const samples={
-  silent:media("vide avc1"),voice:media("vide avc1 soun mp4a"),
-  uncertain:media("vide avc1"+"X".repeat(230000)+"soun mp4a"),
-  unsupported:media("vide hvc1 soun mp4a"),
+  silent:media(video),voice:media(Buffer.concat([video,audio])),
+  misleading:media(Buffer.concat([video,box("udta","original sound mp4a Opus")])),
+  malformed:media(Buffer.concat([video,box("trak","soun")])),
+  uncertain:media(Buffer.concat([video,box("free",Buffer.alloc(230000)),audio])),
+  unsupported:media(Buffer.concat([track("vide","hvc1"),audio])),
 };
 const realFetch=global.fetch;
 async function run(){
+  if(process.argv[2] && !process.argv[3]) samples.voice=fs.readFileSync(process.argv[2]);
   if(process.argv[2] && process.argv[3]){
     samples.silent=fs.readFileSync(process.argv[2]);
     samples.voice=fs.readFileSync(process.argv[3]);
@@ -42,6 +50,8 @@ async function run(){
     return new Response(bytes.subarray(start,end),{status:206,headers:{
       "Content-Type":"video/mp4","Content-Range":"bytes "+start+"-"+(end-1)+"/"+bytes.length}});
   };
+  assert.equal((await probeMp4(cdn+"misleading")).hasAudio,false);
+  assert.equal((await probeMp4(cdn+"malformed")).hasAudio,null);
   const opts={cacheKey:"same-slot"};
   assert.equal((await probeMp4(cdn+"silent",opts)).hasAudio,false);
   assert.equal((await probeMp4(cdn+"voice",opts)).hasAudio,true);

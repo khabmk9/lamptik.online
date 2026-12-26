@@ -109,6 +109,8 @@ function makeWritable(file, behavior = {}) {
   assert.equal(canSegment(goodProbe), true);
   const badProbe = { ...goodProbe, etag: "weak" };
   assert.equal(canSegment(badProbe), false);
+  assert.equal(canSegment({ ...goodProbe, contentEncoding: "gzip" }), false);
+  assert.equal(canSegment({ ...goodProbe, contentLength: "1024" }), false);
   console.log("2. canSegment passed");
 
   const size = 64 * 1024;
@@ -138,7 +140,10 @@ function makeWritable(file, behavior = {}) {
     const file = tmpFile("ok.bin");
     const { handle, abortCalls } = makeWritable(file);
     global.fetch = makeRangeResponse(buf);
-    global.window = { showSaveFilePicker: async () => handle };
+    global.window = { async showSaveFilePicker() {
+      assert.equal(this, global.window, "native picker must retain the Window receiver");
+      return handle;
+    } };
     const probe = await probeRange("http://example.test/file");
     assert.equal(canSegment(probe), true);
     const res = await segmentedDownload("http://example.test/file", probe);
@@ -226,6 +231,37 @@ function makeWritable(file, behavior = {}) {
     console.log("7. final-write cancellation passed");
   }
 
+  // Reject inconsistent ranges before writing any bytes to the destination.
+  for (const [name, status, headers, length] of [
+    ["ignored", 200, {}, 1024],
+    ["etag", 206, { ETag: '"new-version"' }, 1024],
+    ["type", 206, { "Content-Type": "text/html" }, 1024],
+    ["encoding", 206, { "Content-Encoding": "gzip" }, 1024],
+    ["total", 206, { "Content-Range": "bytes 0-1023/1025" }, 1024],
+    ["length", 206, { "Content-Length": "1023" }, 1024],
+    ["short", 206, {}, 512],
+    ["long", 206, {}, 1025],
+  ]) {
+    const file = tmpFile(name + ".bin");
+    const { handle, abortCalls } = makeWritable(file);
+    global.window = { showSaveFilePicker: async () => handle };
+    global.fetch = async (_url, init) => {
+      assert.equal(init.headers["If-Range"], goodProbe.etag);
+      return new Response(buf.subarray(0, length), {
+        status, headers: {
+          "Content-Type": goodProbe.contentType, "Content-Range": "bytes 0-1023/1024",
+          ETag: goodProbe.etag, ...headers,
+        },
+      });
+    };
+    await assert.rejects(segmentedDownload("https://example.test/file", goodProbe), /segment/);
+    assert.equal(abortCalls.count, 1);
+    assert.equal(fs.existsSync(file), false);
+  }
+  global.window = {};
+  assert.equal((await segmentedDownload("https://example.test/file", goodProbe)).fallback, true);
+  global.window = { async showSaveFilePicker() { throw new DOMException("Cancelled", "AbortError"); } };
+  await assert.rejects(segmentedDownload("https://example.test/file", goodProbe), { name: "AbortError" });
   console.log("Segmented download: all behavioral checks passed");
 })().catch((error) => {
   console.error(error);

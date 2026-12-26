@@ -22,6 +22,8 @@ export interface ProbeResult {
   status: number;
   etag: string | null;
   contentType: string | null;
+  contentEncoding?: string | null;
+  contentLength?: string | null;
   contentRange: string | null;
   acceptRanges: string | null;
   total: number | null;
@@ -52,6 +54,8 @@ export function canSegment(probe: ProbeResult): boolean {
   return (
     probe.status === 206 &&
     probe.acceptRanges === "bytes" &&
+    (!probe.contentEncoding || probe.contentEncoding.toLowerCase() === "identity") &&
+    (probe.contentLength == null || probe.contentLength === "1") &&
     typeof etag === "string" &&
     /^"[^"\r\n]{8,512}"$/.test(etag) &&
     Number.isSafeInteger(total) &&
@@ -70,6 +74,8 @@ export async function probeRange(url: string, signal?: AbortSignal): Promise<Pro
     status: res.status,
     etag: res.headers.get("etag"),
     contentType: res.headers.get("content-type"),
+    contentEncoding: res.headers.get("content-encoding"),
+    contentLength: res.headers.get("content-length"),
     contentRange,
     acceptRanges: res.headers.get("accept-ranges"),
     total,
@@ -154,7 +160,7 @@ export async function segmentedDownload(
 
   let writable: WritableStreamLike | undefined;
   try {
-    const handle = await picker({ suggestedName: "download" });
+    const handle = await picker.call(window, { suggestedName: "download" });
     if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
 
     writable = await handle.createWritable();
@@ -185,7 +191,8 @@ export async function segmentedDownload(
           cr !== expectedRange ||
           bodyEtag !== etag ||
           type !== probe.contentType ||
-          (len !== null && Number(len) !== to - from + 1)
+          (res.headers.get("content-encoding") ?? "identity").toLowerCase() !== "identity" ||
+          (len !== null && len !== String(to - from + 1))
         ) {
           await res.body?.cancel().catch(() => undefined);
           throw new Error(`segment validation failed: status=${res.status}`);
