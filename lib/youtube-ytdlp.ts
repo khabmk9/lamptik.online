@@ -19,7 +19,7 @@ import { DIRECT_MP4, directMedia } from "@/lib/direct-media";
  */
 
 import { execFile } from "node:child_process";
-import { accessSync, constants } from "node:fs";
+import { accessSync, constants, statSync } from "node:fs";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -52,11 +52,26 @@ export function ytdlpExecutable(): string {
   const raw = process.env.YTDLP_BIN?.trim();
   if (!raw || !path.isAbsolute(raw)) return "yt-dlp";
   try {
+    const stat = statSync(raw);
+    if (!stat.isFile()) return "yt-dlp";
     accessSync(raw, constants.X_OK);
     return raw;
   } catch {
     return "yt-dlp";
   }
+}
+
+/** Sanitized classification of an execFile failure (no paths or URLs). */
+export function classifyYtdlpError(error: unknown): string {
+  if (error instanceof Error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === "ENOENT") return "not_found";
+    if (code === "EACCES" || code === "EPERM") return "permission_denied";
+    if (code === "ETIMEDOUT" || code === "ESIGTERM" || code === "ERR_CHILD_PROCESS_TIMEOUT") return "timeout";
+    if (error.name === "AbortError") return "aborted";
+    return code ?? "unknown";
+  }
+  return "unknown";
 }
 
 /** One resolved yt-dlp hit — progressive MP4 with audio, real duration. */
@@ -389,7 +404,7 @@ async function probeLocalBinary(): Promise<boolean> {
     available = true;
   } catch (error) {
     available = false; // not on PATH / blocked runtime — waterfall continues
-    console.error("[yt-dlp probe failed]", ytdlpExecutable(), error instanceof Error ? `${error.name}: ${error.message}` : String(error));
+    console.error("[yt-dlp probe failed]", { reason: classifyYtdlpError(error) });
   }
   binaryProbe = { available, expiresAt: Date.now() + AVAILABILITY_TTL_MS };
   return available;
@@ -405,7 +420,8 @@ async function binaryExtract(canonicalUrl: string): Promise<YtdlpHit> {
       maxBuffer: 4 * 1024 * 1024,
       windowsHide: true,
     }));
-  } catch {
+  } catch (error) {
+    console.error("[yt-dlp extract failed]", { reason: classifyYtdlpError(error) });
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "The local yt-dlp engine is unavailable on this runtime.",

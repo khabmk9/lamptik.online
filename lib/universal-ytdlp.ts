@@ -4,7 +4,7 @@ import { promisify } from "node:util";
 
 import { AppError } from "@/lib/errors";
 import { isPublicMediaUrl } from "@/lib/security";
-import { binaryAvailable, ytdlpBridgeUrl, ytdlpExecutable } from "@/lib/youtube-ytdlp";
+import { binaryAvailable, classifyYtdlpError, ytdlpBridgeUrl, ytdlpExecutable } from "@/lib/youtube-ytdlp";
 
 const execFileAsync = promisify(execFile);
 
@@ -182,7 +182,8 @@ async function binaryExtract(
         ...(signal ? { signal } : {}),
       },
     ));
-  } catch {
+  } catch (error) {
+    console.error("[yt-dlp extract failed]", { reason: classifyYtdlpError(error) });
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "The local yt-dlp engine is unavailable on this runtime.",
