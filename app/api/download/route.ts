@@ -719,7 +719,11 @@ function matchesRange(range: string, response: Response): boolean {
   const length = response.headers.get("content-length");
   if (length !== null && Number(length) !== end - start + 1) return false;
   if (!request[1]) return total !== null && start === Math.max(0, total - Number(request[2])) && end === total - 1;
-  return start === Number(request[1]) && (!request[2] || end <= Number(request[2]));
+  if (start !== Number(request[1])) return false;
+  // An open range ending early is not a complete download. Never advertise
+  // the CDN's first segment as the entire movie.
+  if (total === null) return !!request[2] && end === Number(request[2]);
+  return end === (request[2] ? Math.min(Number(request[2]), total - 1) : total - 1);
 }
 
 function parseRequest(request: NextRequest): ParsedRequest | AppError {
@@ -822,6 +826,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
       return unsatisfied(cr);
     }
   } catch {
+    if (platform === "tiktok") return failDownload("upstream_unavailable");
     // Network refusal / timeout toward THIS hop: keep the visitor moving.
     return recoverFromFailure(request, args, allowHeal);
   } finally {
@@ -830,6 +835,9 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
 
   if (upstream.status !== 200 && upstream.status !== 206) {
     await upstream.body?.cancel().catch(() => undefined);
+    if (platform === "tiktok" && ![403, 404, 410].includes(upstream.status)) {
+      return failDownload(upstream.status === 429 ? "rate_limited" : "upstream_unavailable");
+    }
     return recoverFromFailure(request, args, allowHeal);
   }
 
@@ -1002,12 +1010,19 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
   // Never retry after the visitor cancels. Pin the same URL, strong ETag,
   // content type, identity encoding and exact byte interval before replaying.
   const expectedBytes = toByteCount(length);
+  // Googlevideo commonly answers the initial bytes=0- request with a
+  // full 206. Offsets reported by the reader are relative to this response.
+  const interval = isPartial ? contentRange?.match(/^bytes (\d+)-(\d+)\/(\d+)$/i) : null;
+  const firstByte = interval ? Number(interval[1]) : 0;
+  const totalBytes = interval ? Number(interval[3]) : expectedBytes;
+  const lastByte = interval ? Number(interval[2]) : (expectedBytes ?? 0) - 1;
   const resumeSuffix: SuffixResume | undefined =
-    validator && !isPartial && !range && expectedBytes !== null && expectedBytes > 0
+    validator && (!isPartial || interval) && expectedBytes !== null && expectedBytes > 0
       ? async (offset) => {
           if (abort.signal.aborted) throw new Error("Client disconnected");
           const retryHeaders = upstreamHeadersFor(platform, upstreamFinalUrl);
-          retryHeaders.Range = `bytes=${offset}-`;
+          const nextByte = firstByte + offset;
+          retryHeaders.Range = `bytes=${nextByte}-${lastByte === Number(totalBytes) - 1 ? "" : lastByte}`;
           if (tag) retryHeaders["If-Range"] = tag;
           const deadline = setTimeout(() => abort.abort(), HEADER_TIMEOUT_MS);
           try {
@@ -1020,7 +1035,7 @@ async function attemptMedia(request: NextRequest, args: AttemptArgs, allowHeal: 
               next.headers.get("etag") === tag &&
               nextType === upstreamType &&
               ["", "identity"].includes(nextEncoding) &&
-              next.headers.get("content-range") === `bytes ${offset}-${expectedBytes - 1}/${expectedBytes}` &&
+              next.headers.get("content-range") === `bytes ${nextByte}-${lastByte}/${totalBytes}` &&
               matchesRange(retryHeaders.Range, next);
             if (!safe) {
               await next.body?.cancel().catch(() => undefined);
@@ -1084,13 +1099,16 @@ async function recoverFromFailure(request: NextRequest, args: AttemptArgs, allow
     const freshUrl = args.kind === "video" ? healed.video : healed.audio;
     if (freshUrl && freshUrl !== args.upstreamUrl) {
       const healedResponse = await attemptMedia(request, { ...args, upstreamUrl: freshUrl }, false);
-      if (healedResponse.status !== 422) return healedResponse;
+      if (healedResponse.status !== 422 || ["rate_limited", "upstream_unavailable"].includes(
+        healedResponse.headers.get("X-Lamptik-Error") ?? "",
+      )) return healedResponse;
       noteDownloadFailure(request, args.platform, args.kind, "tiktok_stream_expired");
       return failDownload("tiktok_stream_expired");
     }
     noteDownloadFailure(request, args.platform, args.kind, "tiktok_stream_expired");
     return failDownload("tiktok_stream_expired");
   }
+  if (args.platform === "tiktok") return failDownload("tiktok_stream_expired");
   const handoff = await verifiedBinaryHandoff(args.upstreamUrl, args.platform, args.kind, request);
   return handoff;
 }
@@ -1181,17 +1199,13 @@ export async function HEAD(request: NextRequest) {
     const { response: upstream } = await fetchAllowedMedia(upstreamUrl, headers, abort.signal);
     await upstream.body?.cancel().catch(() => undefined);
 
-    const failStatus = platform === "tiktok" ? "tiktok_stream_expired" : "upstream_unavailable";
-    if (upstream.status !== 200 && upstream.status !== 206) {
-      return new Response(null, { status: 422, headers: { "Cache-Control": "no-store", "X-Lamptik-Error": failStatus } });
+    if (upstream.status === 429) {
+      return new Response(null, { status: 429, headers: { "Cache-Control": "no-store" } });
     }
-
+    if (platform === "tiktok" && upstream.status === 410) return failDownload("tiktok_stream_expired");
+    if (upstream.status !== 200 && upstream.status !== 206) return failDownload("upstream_unavailable");
     const contentType = upstream.headers.get("content-type") ?? "";
-    if (!isAcceptableType(contentType, kind)) {
-      return new Response(null, { status: 422, headers: { "Cache-Control": "no-store", "X-Lamptik-Error": failStatus } });
-    }
-
-    if (isUndersizedMedia(upstream)) return failDownload(failStatus);
+    if (!isAcceptableType(contentType, kind) || isUndersizedMedia(upstream)) return failDownload("upstream_unavailable");
     const size = mediaSize(upstream.headers, upstream.status);
     const mediaType = baseMediaType(contentType, kind);
 
@@ -1209,7 +1223,7 @@ export async function HEAD(request: NextRequest) {
       status: 422,
       headers: {
         "Cache-Control": "no-store",
-        "X-Lamptik-Error": platform === "tiktok" ? "tiktok_stream_expired" : "upstream_unavailable",
+        "X-Lamptik-Error": "upstream_unavailable",
       },
     });
   } finally {

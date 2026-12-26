@@ -25,6 +25,7 @@ on:
       - codex/commercial-growth-phase-2026-12-23
       - codex/lamptik-media-recovery-2638033
       - codex/lamptik-unified-production-recovery
+      - codex/lamptik-transfer-consistency
 
 permissions:
   contents: read

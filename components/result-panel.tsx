@@ -106,8 +106,12 @@ export function ResultPanel({
   const [previewFailed, setPreviewFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
-  /** Actionable failure shown when the TikTok HEAD probe reports a 422. */
-  const [handoffError, setHandoffError] = useState<{ kind: string; reason: string } | null>(null);
+  const [handoffError, setHandoffError] = useState<string | null>(null);
+  const handoffToken = useRef(0);
+  useEffect(() => {
+    setHandoffError(null);
+    handoffToken.current += 1;
+  }, [media.canonicalUrl, attemptId]);
   /**
    * Same-file guard: a double tap (or a second tap on the same format after
    * the confirmation line appears) starts ONE transfer. The previous 1.5 s
@@ -124,36 +128,6 @@ export function ResultPanel({
     if (handoffLocksRef.current.has(href)) return true;
     handoffLocksRef.current.set(href, now);
     return false;
-  };
-  /** Bounded TikTok failure probe: one HEAD, one optional re-resolve per href. */
-  const probeTokenRef = useRef(0);
-  const autoHealedRef = useRef(new Set<string>());
-  const staleHandoffRef = useRef(new Set<string>());
-  const probeHandoff = (href: string, label: string) => {
-    if (platform !== "tiktok" || sample || !href.startsWith("/api/download")) return;
-    const token = ++probeTokenRef.current;
-    window.setTimeout(() => {
-      if (token !== probeTokenRef.current) return;
-      fetch(href, { method: "HEAD", cache: "no-store", credentials: "same-origin" })
-        .then((response) => {
-          if (token !== probeTokenRef.current || response.ok) return;
-          staleHandoffRef.current.add(href);
-          const reason = response.headers.get("X-Lamptik-Error") ?? `http_${response.status}`;
-          setHandoffError({ kind: label, reason });
-          onNotify({
-            kind: "error",
-            title: "TikTok stream link expired",
-            description: "Resolving a fresh link once. Tap Download again when it appears.",
-          });
-          if (onReresolve && !autoHealedRef.current.has(href)) {
-            autoHealedRef.current.add(href);
-            onReresolve(media.canonicalUrl);
-          }
-        })
-        .catch(() => {
-          // Network blip on the probe: the download itself is unaffected.
-        });
-    }, 1200);
   };
   const platform = media.platform;
   const viewed = useRef<string | undefined>(undefined);
@@ -329,21 +303,6 @@ export function ResultPanel({
   ) {
     if (!href) return;
     if (rejectKnownYouTubeInterstitial(rawUpstreamOf(href))) return;
-    // Never replay a signed TikTok link that the HEAD probe just proved stale.
-    // Refreshing is bounded to one request per stale href; the visitor retries
-    // with the newly resolved href after the result panel updates.
-    if (staleHandoffRef.current.has(href)) {
-      onNotify({
-        kind: "info",
-        title: "Refreshing TikTok link",
-        description: "This signed link expired. Resolve the fresh link, then tap Download again.",
-      });
-      if (onReresolve && !autoHealedRef.current.has(href)) {
-        autoHealedRef.current.add(href);
-        onReresolve(media.canonicalUrl);
-      }
-      return;
-    }
     // A duplicate click on the same file inside 5s is one hand-off, not two
     // downloads. A different format/server has a different href and still
     // starts immediately.
@@ -373,15 +332,20 @@ export function ResultPanel({
       // manager; an HTML ad response is dead on arrival here.
       "allow-downloads allow-same-origin",
     );
+    // A successful attachment leaves the frame without a new document.
+    // A load event is advisory only. Never re-probe the original signed URL
+    // after the GET may already have recovered it using a replacement.
+    const token = ++handoffToken.current;
+    if (platform === "tiktok" && !sample && href.startsWith("/api/download")) {
+      frame.addEventListener("load", () => {
+        if (token === handoffToken.current && frame.isConnected) setHandoffError(kind);
+      }, { once: true });
+    }
     frame.src = href;
     document.body.appendChild(frame);
     // Live until the proxied stream has had its full 300s window — removing
     // the frame earlier aborts a still-streaming download.
     window.setTimeout(() => frame.remove(), 300_000);
-    // TikTok only: one cheap HEAD probe surfaces an expired stream link with
-    // an actionable message and one bounded re-resolve. Other platforms keep
-    // the zero-extra-request hand-off.
-    probeHandoff(href, kind);
     if (!sample)
       trackEvent("download_handoff", {
         platform,
@@ -549,9 +513,7 @@ export function ResultPanel({
             </p>
             {handoffError ? (
               <p role="alert" className="mt-1.5 text-xs leading-relaxed text-[var(--warn)]">
-                The {handoffError.kind} link expired before the download started
-                {handoffError.reason === "tiktok_stream_expired" ? " (TikTok stream unavailable)" : ""}.
-                {" "}We resolved a fresh link once — tap Download again. If it still fails, wait a minute and paste the TikTok link again.
+                Check your browser’s downloads. If the {handoffError} did not start, wait a moment and refresh the link below.
               </p>
             ) : null}
           </div>
@@ -587,7 +549,7 @@ export function ResultPanel({
                   onClick={() => onReresolve(media.canonicalUrl)}
                   className="text-[var(--text-3)] underline-offset-4 hover:underline"
                 >
-                  Stream expired? Re-resolve a fresh CDN link
+                  Refresh download link
                 </button>
               </p>
             ) : null}

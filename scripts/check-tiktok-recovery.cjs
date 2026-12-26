@@ -6,7 +6,7 @@
  *   - one fresh resolution (cache bypass) and one retry on a stale/expired URL;
  *   - a resolved fresh URL is never reused when it equals the stale URL;
  *   - a failed fresh retry returns bodyless 422 and never loops;
- *   - the client can never replay a signed TIKTOK href that just failed HEAD.
+ *   - transient failures never trigger an expiry retry.
  */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -139,13 +139,21 @@ const query = `platform=tiktok&kind=video&u=${encodeURIComponent(OLD)}&id=${ID}&
   assert.deepEqual(fetchLog, [OLD]);
   console.log("4. unavailable fresh resolver returns bodyless 422");
 
-  // 5. Client cannot replay a stale TikTok href and refreshes at most once.
-  const panel = fs.readFileSync("components/result-panel.tsx", "utf8");
-  assert.ok(panel.includes("staleHandoffRef.current.add(href)"), "failed HEAD must mark href stale");
-  assert.ok(panel.includes("staleHandoffRef.current.has(href)"), "click must reject stale href");
-  assert.ok(panel.includes("autoHealedRef.current.has(href)"), "auto refresh must be one-shot");
-  console.log("5. client stale-href guard and one-shot refresh assertions passed");
-
+  // 5. Test the handlers, including a network failure, without live requests.
+  for (const status of [429, 500, 503, 0]) {
+    resolveCalls = 0;
+    relay.mediaRequest = async () => {
+      if (!status) throw new Error("offline");
+      return new Response(null, { status });
+    };
+    const get = await request(query);
+    assert.equal(get.headers.get("X-Lamptik-Error"),status === 429 ? "rate_limited" : "upstream_unavailable");
+    const head = await route.HEAD(new NextRequest("http://127.0.0.1/api/download?"+query,{method:"HEAD"}));
+    assert.notEqual(head.headers.get("X-Lamptik-Error"),"tiktok_stream_expired");
+    if(status===429)assert.equal(head.status,429);
+    assert.equal(resolveCalls,0);
+  }
+  console.log("5. rate limits, outages and disconnects do not mark links expired");
   // 6. Route source uses the full fresh resolver, not a cached/direct reuse path.
   const source = fs.readFileSync("app/api/download/route.ts", "utf8");
   assert.ok(source.includes("resolveVideo(canonical, { fresh: true, signal: controller.signal })"));

@@ -10,10 +10,17 @@ async function test(engine) {
     const ctx = await browser.newContext({serviceWorkers:"block",ignoreHTTPSErrors:true});
     let calls = 0;
     let success = false;
+    const mediaMethods=[];
+    const payload=Buffer.alloc(8192,42);
     await ctx.route("**/*", r => {
       const u = new URL(r.request().url());
       if(u.origin !== origin) return r.abort();
       if(u.pathname.startsWith("/ad-frame")) return r.fulfill({contentType:"text/html",body:"<html></html>"});
+      if(u.pathname==="/api/download"){
+        mediaMethods.push(r.request().method());
+        if(r.request().method()==="HEAD")return r.fulfill({status:429});
+        return r.fulfill({status:200,contentType:"video/mp4",headers:{"Content-Disposition":"attachment; filename=test.mp4"},body:payload});
+      }
       if(u.pathname.startsWith("/api/")) {
         calls++;
         if (success) {
@@ -73,6 +80,20 @@ async function test(engine) {
         await field.press("Enter");
         const restore=p.getByLabel(/Restore this link/);
         await restore.waitFor();
+        if(engine==="chromium"){
+          const baseline=calls;
+          const [saved]=await Promise.all([
+            p.waitForEvent("download",{timeout:10000}),
+            p.getByRole("button",{name:/Server 01/}).first().click()
+          ]);
+          assert.equal(await saved.failure(),null);
+          assert.deepEqual(require("node:fs").readFileSync(await saved.path()),payload);
+          await p.waitForTimeout(1800);
+          assert.deepEqual(mediaMethods,["GET"]);
+          assert.equal(calls,baseline,"an attachment must not trigger a second resolution");
+          assert.equal(await p.getByText(/TikTok stream link expired|If the Server 01 did not start/).count(),0);
+          console.log("TikTok browser saved exact bytes with a single GET and no stale-link refresh");
+        }
         const remembered=()=>p.evaluate(()=>!!sessionStorage.getItem("lamptik_last_result_/"));
         assert.equal(await remembered(),false);
         await restore.check();

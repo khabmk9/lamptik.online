@@ -24,9 +24,9 @@ async function serve(req,res){
   const [path,mode]=req.url.slice(1).split("/");
   if(mode==="redirect")return res.writeHead(302,{Location:"https://outside.example/video"}).end();
   if(mode==="timeout")return;
-  const flaky=["broken","changed","never","wrongstart"].includes(mode);
+  const flaky=["brokenrange","broken","changed","never","wrongstart"].includes(mode);
   if(mode==="tagged"||flaky)res.setHeader("ETag",mode==="changed"&&req.headers.range?'"origin-v2"':'"origin-v1"');
-  if(flaky&&req.headers.range)assert.equal(req.headers["if-range"],'"origin-v1"');
+  if(flaky&&req.headers.range&&(mode!=="brokenrange"||req.headers["if-range"]))assert.equal(req.headers["if-range"],'"origin-v1"');
   const size=Number(path);
   let from=0,to=size-1;
   const match=req.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
@@ -34,6 +34,7 @@ async function serve(req,res){
     from=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
     to=match[1]&&match[2]?Math.min(to,Number(match[2])):to;
     if(from>to){res.writeHead(416,{"Content-Range":"bytes */"+size}).end();return}
+    if(mode==="short206")to=Math.min(to,524287);
     if(mode==="wrongstart") from--;
     res.statusCode=206;
     res.setHeader("Content-Range","bytes "+from+"-"+to+"/"+size);
@@ -48,7 +49,7 @@ async function serve(req,res){
       function done(){res.off("drain",done);res.off("close",done);resolve()}
       res.once("drain",done);res.once("close",done);
     });
-    if(flaky && (!match || mode==="never") && i-from>=262144){
+    if(flaky && (!match || mode==="never" || (mode==="brokenrange"&&!req.headers["if-range"])) && i-from>=262144){
       await delay(60);res.destroy();return;
     }
     if(mode==="slow")await delay(10);
@@ -101,7 +102,7 @@ async function run(){
   const https=require("node:https"),original=https.request;
   let unexpected=0;
   https.request=function(url,opts,cb){
-    if(url.origin===host)return http.request(local+url.pathname,{headers:opts.headers,signal:opts.signal},cb);
+    if(url.origin===host || url.origin==="https://fixture.googlevideo.com")return http.request(local+url.pathname,{headers:opts.headers,signal:opts.signal},cb);
     if(process.argv.includes("--archive") && /(^|\.)archive\.org$/.test(url.hostname))return original(url,opts,cb);
     unexpected++;
     throw Error("Unexpected outbound");
@@ -148,6 +149,16 @@ async function run(){
         assert.ok(result.received<2000000);assert.ok(result.error);
       }
     }
+    for (const [range,start,end] of [["bytes=0-",0,1999999],["bytes=500000-1500000",500000,1500000],["bytes=-800000",1200000,1999999]]){
+      const before=hits;
+      const row=await measure("recover206",target("2000000/brokenrange"),range);
+      assert.equal(row.status,206);
+      assert.equal(row.cr,"bytes "+start+"-"+end+"/2000000");
+      assert.equal(hits-before,2);
+      assert.equal(row.sha,expected(end-start+1,start));
+    }
+    const short=await measure("short206",target("2000000/short206"),"bytes=0-");
+    assert.equal(short.status,422);assert.equal(short.received,0);
     const ignored=await measure("ignored",target("1000000/ignored"),"bytes=100-");
     assert.equal(ignored.status,416);assert.equal(ignored.received,0);
     const unknown=await measure("unknown",target("1000000/unknown"));
@@ -210,6 +221,14 @@ async function run(){
             assert.notEqual(parsed?.error?.code,"PROVIDER_PAUSED",path+" must not pause active/degraded YouTube");
           }
         }
+      }
+      if(!ytPaused){
+        const before=hits;
+        const videoUrl=relay.replace("platform=tiktok","platform=youtube")+encodeURIComponent("https://fixture.googlevideo.com/2000000/brokenrange");
+        const recovered=await measure("youtube206",videoUrl);
+        assert.equal(recovered.status,206);
+        assert.equal(recovered.sha,expected(2000000));
+        assert.equal(hits-before,2);
       }
       const blockedBefore=unexpected;
       const blocked=await fetch(relay.replace("platform=tiktok","platform=youtube")+encodeURIComponent("https://x.googlevideo.com/video"),{signal:AbortSignal.timeout(15000)});
