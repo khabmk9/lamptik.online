@@ -1,6 +1,7 @@
 import { notice, paused } from "@/lib/provider-status";
 import type { SubTool } from "@/lib/content/sub-tool-types";
 
+import { entry as australia } from "./download-videos-australia";
 import { entry as canada } from "./download-videos-canada";
 import { entry as germany } from "./download-videos-germany";
 import { entry as unitedKingdom } from "./download-videos-united-kingdom";
@@ -77,6 +78,9 @@ const entries: readonly SubTool[] = [
   unitedKingdom,
   canada,
   germany,
+  // Australia: TikTok-first market, added for international acquisition in a
+  // primary market not previously covered.
+  australia,
   // Batch six: one archival intent, not a format one. A finished Facebook
   // Live is an ordinary video object, and the replay question ("after it
   // ends") is the only live-stream phrasing that can be answered truthfully.

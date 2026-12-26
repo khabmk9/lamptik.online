@@ -109,6 +109,7 @@ export const entry: SubTool = {
     "download-videos-united-states",
     "download-videos-united-kingdom",
     "download-videos-germany",
+    "download-videos-australia",
   ],
   relatedHeading: "The same page for another country",
   guides: [

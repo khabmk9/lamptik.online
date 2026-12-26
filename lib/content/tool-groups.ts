@@ -79,6 +79,7 @@ export const TOOL_GROUPS: readonly ToolGroup[] = [
       "download-videos-united-kingdom",
       "download-videos-canada",
       "download-videos-germany",
+      "download-videos-australia",
     ],
   },
   {

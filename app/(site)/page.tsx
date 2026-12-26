@@ -259,6 +259,13 @@ export default function HomePage() {
                     TikTok photo posts
                     <Glyph name="arrow-up-right" className="size-3" />
                   </Link>
+                  <Link
+                    href="/download-videos-australia"
+                    className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
+                  >
+                    Australia downloader
+                    <Glyph name="arrow-up-right" className="size-3" />
+                  </Link>
                 </div>
               </div>
             </div>
@@ -299,6 +306,18 @@ export default function HomePage() {
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
                 Downloader für Deutschland
+              </Link>
+              <Link
+                href="/download-videos-canada"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
+              >
+                Canada video downloader
+              </Link>
+              <Link
+                href="/download-videos-australia"
+                className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
+              >
+                Australia video downloader
               </Link>
             </nav>
 

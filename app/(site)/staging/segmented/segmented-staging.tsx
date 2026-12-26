@@ -9,6 +9,7 @@ export function SegmentedStaging() {
   const [status, setStatus] = useState<string>("");
   const [progress, setProgress] = useState(0);
   const [controller, setController] = useState<AbortController | null>(null);
+  const [probeController, setProbeController] = useState<AbortController | null>(null);
   const [sequentialUrl, setSequentialUrl] = useState<string | null>(null);
 
   function triggerSequentialDownload(targetUrl: string) {
@@ -22,11 +23,22 @@ export function SegmentedStaging() {
   }
 
   async function doProbe() {
+    probeController?.abort();
+    const ac = new AbortController();
+    setProbeController(ac);
     setStatus("probing…");
     setSequentialUrl(null);
-    const p = await probeRange(url);
-    setProbe(p);
-    setStatus(canSegment(p) ? "segmentable" : "fallback (not segmentable)");
+    try {
+      const p = await probeRange(url, ac.signal);
+      if (ac.signal.aborted) return;
+      setProbe(p);
+      setStatus(canSegment(p) ? "segmentable" : "fallback (not segmentable)");
+    } catch (e) {
+      if (ac.signal.aborted) return;
+      setStatus(`error: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setProbeController((current) => (current === ac ? null : current));
+    }
   }
 
   async function doDownload() {
@@ -71,6 +83,8 @@ export function SegmentedStaging() {
         placeholder="https://…/file.mp4"
         value={url}
         onChange={(e) => {
+          probeController?.abort();
+          setProbeController(null);
           setUrl(e.target.value);
           setProbe(null);
           setStatus("");

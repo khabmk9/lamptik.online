@@ -378,16 +378,18 @@ async function resolveFacebookPlatform(
   // never retry.
   let chosen: { source: FacebookSource; primary: string } | null = null;
   let lastError: unknown = null;
+  // Captured upstream Retry-After so the single retry honours the server's
+  // rate limit instead of a fixed guess.
+  let retryAfter: string | null = null;
   // Server-side retry budget: exactly one retry per resolve, regardless of
   // how many times the browser re-requests. runOnce (in resolveMedia) already
   // de-duplicates concurrent resolves of the same link.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (signal?.aborted) break;
     if (attempt > 0) {
-      // No HTTP response is available in this path, so the helper falls back
-      // to the same 1_200 ms budget used before (equivalent to the previous
-      // fixed cancellableDelay(1_200, signal)).
-      const retryDelay = retryDelayFromHeader(null, 1_200);
+      // Honour the upstream Retry-After when the previous attempt captured
+      // one; otherwise fall back to the historical 1_200 ms budget.
+      const retryDelay = retryDelayFromHeader(retryAfter, 1_200);
       try {
         await cancellableDelay(retryDelay, signal);
       } catch {
@@ -396,6 +398,10 @@ async function resolveFacebookPlatform(
       if (signal?.aborted) break;
     }
     let source: FacebookSource;
+    // Tracks whether the extractor (which already performs its own transient
+    // retry inside fetchWithTransientRetry) was invoked, so we do not stack a
+    // second retry on top of an already-retried path.
+    let usedExtractor = false;
     try {
       try {
         source = await universalFacebookSource(url, signal);
@@ -404,12 +410,22 @@ async function resolveFacebookPlatform(
         // Definitive failures (private/deleted/unsupported/auth) propagate
         // immediately — never retry them.
         if (!isRecoverableFacebookError(error)) throw error;
+        const header = (error as { retryAfter?: string | null })?.retryAfter;
+        if (header) retryAfter = header;
+        usedExtractor = true;
         source = await extractFacebook(url, signal);
       }
     } catch (error) {
       if (signal?.aborted) throw error;
+      const header = (error as { retryAfter?: string | null })?.retryAfter;
+      if (header) retryAfter = header;
       // A definitive failure from either tier ends the attempt budget.
       if (!isRecoverableFacebookError(error)) {
+        lastError = error;
+        break;
+      }
+      // The extractor already retried internally; do not nest another retry.
+      if (usedExtractor) {
         lastError = error;
         break;
       }
@@ -420,11 +436,13 @@ async function resolveFacebookPlatform(
     if (!primary) {
       // No stream could be a throttle; one retry is allowed. A login wall
       // would have thrown above, so reaching here means "recoverable".
-      lastError = new AppError(
+      const noStreamError = new AppError(
         "PROVIDER_UNAVAILABLE",
         "Facebook didn't expose a downloadable stream for this video.",
         "Long videos sometimes need a second try — retry in a moment.",
       );
+      if (retryAfter) (noStreamError as { retryAfter?: string | null }).retryAfter = retryAfter;
+      lastError = noStreamError;
       continue;
     }
     chosen = { source, primary };

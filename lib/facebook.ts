@@ -51,12 +51,15 @@ async function fetchWithTransientRetry(
   init: RequestInit,
   timeoutMs: number,
   signal: AbortSignal,
-): Promise<Response> {
+): Promise<Response & { retryAfter: string | null }> {
   const attempt = () => timedFetch(url, { ...init, signal }, timeoutMs);
   let retryAfter: string | null = null;
   try {
     const first = await attempt();
-    if (first.status !== 400 && first.status !== 429) return first;
+    if (first.status !== 400 && first.status !== 429) {
+      (first as Response & { retryAfter: string | null }).retryAfter = null;
+      return first as Response & { retryAfter: string | null };
+    }
     retryAfter = first.headers.get("retry-after");
     await first.body?.cancel().catch(() => undefined);
   } catch (error) {
@@ -69,7 +72,10 @@ async function fetchWithTransientRetry(
     if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
   }
   if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
-  return attempt();
+  const second = await attempt();
+  (second as Response & { retryAfter: string | null }).retryAfter =
+    second.headers.get("retry-after") ?? retryAfter;
+  return second as Response & { retryAfter: string | null };
 }
 
 export interface FacebookSource {
@@ -339,7 +345,7 @@ async function canonicalTargetFromHtml(response: Response, base: URL): Promise<U
   return null;
 }
 
-async function resolveRedirects(startUrl: string, signal: AbortSignal): Promise<string> {
+async function resolveRedirects(startUrl: string, signal: AbortSignal, onRetryAfter?: (value: string | null) => void): Promise<string> {
   let current = new URL(startUrl);
   // Share-link host ladder: `www.facebook.com/share/…` answers bot-like TLS
   // stacks (undici, HTTP/1.1) with a bare 400 on every attempt, while the
@@ -385,6 +391,7 @@ async function resolveRedirects(startUrl: string, signal: AbortSignal): Promise<
       10_000,
       signal,
     );
+    onRetryAfter?.(response.retryAfter ?? null);
 
     const location = response.headers.get("location");
 
@@ -499,7 +506,7 @@ function buildAttempts(finalUrl: string): PageAttempt[] {
   ];
 }
 
-async function fetchPage(target: PageAttempt, signal: AbortSignal): Promise<string | null> {
+async function fetchPage(target: PageAttempt, signal: AbortSignal, onRetryAfter?: (value: string | null) => void): Promise<string | null> {
   try {
     // Same no-fetch-metadata rule as the redirect hops (see above):
     // `Sec-Fetch-*` over undici HTTP/1.1 earns a bare 400.
@@ -517,6 +524,7 @@ async function fetchPage(target: PageAttempt, signal: AbortSignal): Promise<stri
       12_000,
       signal,
     );
+    onRetryAfter?.(response.retryAfter ?? null);
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       return null;
@@ -580,12 +588,18 @@ export async function extractFacebook(
   const PAGE_TIMEOUT_MS = 12_000;
   const signal = withTimeoutSignal(externalSignal, 24_000);
 
+  // Captured from upstream responses so the resolver can honour the real
+  // Retry-After instead of a fixed guess.
+  let retryAfter: string | null = null;
+
   // Resolve short links first so parsing runs against the canonical page.
   let finalUrl = parsed.canonicalUrl;
   if (parsed.isShort) {
     if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
     try {
-      const resolvedFinalUrl = await resolveRedirects(parsed.canonicalUrl, signal);
+      const resolvedFinalUrl = await resolveRedirects(parsed.canonicalUrl, signal, (value) => {
+        if (value) retryAfter = value;
+      });
       finalUrl = resolvedFinalUrl;
     } catch (error) {
       if (error instanceof AppError) throw error;
@@ -616,7 +630,10 @@ export async function extractFacebook(
         {
           name: `fb:page:${new URL(attempt.url).hostname}`,
           timeoutMs: PAGE_TIMEOUT_MS,
-          fn: (tierSignal) => fetchPage(attempt, AbortSignal.any([signal, tierSignal])),
+          fn: (tierSignal) =>
+            fetchPage(attempt, AbortSignal.any([signal, tierSignal]), (value) => {
+              if (value) retryAfter = value;
+            }),
         },
       ]);
     } catch {
@@ -633,11 +650,13 @@ export async function extractFacebook(
   html = html ?? fallbackHtml;
 
   if (!html) {
-    throw new AppError(
+    const err = new AppError(
       "PROVIDER_UNAVAILABLE",
       "Facebook didn't serve the video page.",
       "Long videos sometimes need a retry — try again in a moment.",
     );
+    if (retryAfter) (err as { retryAfter?: string | null }).retryAfter = retryAfter;
+    throw err;
   }
 
   const decoded = decodeEscapes(html);
@@ -752,17 +771,21 @@ export async function extractFacebook(
 
   if (!videoHd && !videoSd) {
     if (/login|must.?log.?in/i.test(title) || /content="Log in/i.test(html)) {
-      throw new AppError(
+      const err = new AppError(
         "PROVIDER_UNAVAILABLE",
         "Facebook returned a login page instead of a video.",
         "Try the public video link. For your own restricted videos, use Facebook’s account export.",
       );
+      if (retryAfter) (err as { retryAfter?: string | null }).retryAfter = retryAfter;
+      throw err;
     }
-    throw new AppError(
+    const err = new AppError(
       "PROVIDER_UNAVAILABLE",
       "Facebook didn't expose a downloadable stream for this video.",
       "Age-restricted or friends-only videos can't be resolved — retry once in case of rate limiting.",
     );
+    if (retryAfter) (err as { retryAfter?: string | null }).retryAfter = retryAfter;
+    throw err;
   }
 
   return {
