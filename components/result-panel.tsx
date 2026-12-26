@@ -601,7 +601,7 @@ export function ResultPanel({
                   : t.downloadVideo}
               </span>
               <span className="text-xs font-normal text-white/75">
-                Server 01 — Fast{directUpstream ? " direct CDN" : ""}
+                {media.archive ? "Internet Archive · MP4" : directUpstream ? "Server 01 — Direct CDN" : "Server 01"}
               </span>
             </span>
             {size ? <span className="shrink-0 font-mono text-xs tabular-nums text-white/85">{size}</span> : null}

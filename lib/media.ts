@@ -323,7 +323,7 @@ export function assembleYouTubeMedia(
     source: "youtube",
     createdAt: null,
     musicTitle: null,
-    byteSize: null,
+    byteSize: streams.archive?.byteSize ?? null,
     byteSizeSd: null,
     codec: "h264",
     downloads,
@@ -487,7 +487,9 @@ export async function resolveMedia(
           "Please try again in a moment.",
         );
       }
-      if (writer.current()) cacheSet(cacheKey, result, MEDIA_TTL_MS);
+      // Like /api/youtube, recheck public availability and license on the
+      // next request rather than persisting an archive verdict in /api/fetch.
+      if (writer.current() && !result.media.archive) cacheSet(cacheKey, result, MEDIA_TTL_MS);
       return result;
     } catch (error) {
       if (resolveSignal.aborted) {

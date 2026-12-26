@@ -2,6 +2,7 @@ import { isPublicMediaUrl } from "@/lib/security";
 
 export interface ArchiveCredit {
   height: number;
+  byteSize: number;
   license: "3.0" | "4.0";
 }
 
@@ -66,12 +67,43 @@ async function checkFile(start: string, size: number, signal: AbortSignal) {
   throw new Error("No verifiable archive MP4");
 }
 
-export async function archiveVideo(id: string) {
+/**
+ * A slow secondary resolver must not hold an eligible public copy hostage.
+ * Only a non-definitive primary failure starts the lookup. A miss does not
+ * end the ordinary race. The caller reuses that lookup in later fallback.
+ */
+export function withEarlyArchive<T>(
+  primary: Promise<T>,
+  scheduled: Promise<T>,
+  lookup: () => Promise<T>,
+  canCheck: (reason: unknown) => boolean,
+): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let settled = false;
+    scheduled.then(
+      result => { settled = true; resolve(result); },
+      error => { settled = true; reject(error); },
+    );
+    primary.catch(reason => {
+      if (!settled && canCheck(reason)) {
+        lookup().then(resolve, () => undefined);
+      }
+    });
+  });
+}
+
+export async function archiveVideo(id: string, parent?: AbortSignal) {
   if (!/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error("Invalid ID");
-  const signal = AbortSignal.timeout(10000);
+  // The public record and the file probe can involve four sequential
+  // requests. A valid 64 MB sample took 13.9 s before the first 32 bytes.
+  // The caller's race and disconnect can always end this earlier.
+  const deadline = AbortSignal.timeout(22_000);
+  const signal = parent ? AbortSignal.any([parent, deadline]) : deadline;
+  signal.throwIfAborted();
   const item = "youtube-" + id;
   const canonical = "https://www.youtube.com/watch?v=" + id;
   const source = await readRecord("https://www.youtube.com/oembed?url=" + encodeURIComponent(canonical) + "&format=json", signal);
+  signal.throwIfAborted();
   const record = await readRecord("https://archive.org/metadata/" + item, signal);
   const meta = record.metadata as Record<string, unknown> | undefined;
   const license = meta?.licenseurl === "https://creativecommons.org/licenses/by/3.0/" ? "3.0"
@@ -90,8 +122,10 @@ export async function archiveVideo(id: string) {
       !Number.isSafeInteger(size) || size < 1024 || !Number.isInteger(height) || height <= 0 ||
       !Number.isFinite(duration) || duration <= 0) throw new Error("No matching MP4");
   const video = "https://archive.org/download/" + item + "/" + id + ".mp4";
+  signal.throwIfAborted();
   await checkFile(video, size, signal);
-  const archive: ArchiveCredit = { height, license };
+  signal.throwIfAborted();
+  const archive: ArchiveCredit = { height, license, byteSize: size };
   return { id, title: meta.title, author: meta.creator, duration: Math.round(duration),
     thumbnail: "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg",
     streams: { video, videoSd: null, audio: null, archive } };

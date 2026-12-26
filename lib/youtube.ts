@@ -1,4 +1,4 @@
-import { archiveVideo, type ArchiveCredit } from "@/lib/archive-video";
+import { archiveVideo, withEarlyArchive, type ArchiveCredit } from "@/lib/archive-video";
 import ytdl from "@distube/ytdl-core";
 
 import { isPublicMediaUrl } from "@/lib/security";
@@ -1941,9 +1941,18 @@ async function resolveYouTubeStreams(
   );
   void primaryTask.catch(() => undefined);
 
+  // The primary and fallback phases share one license check per request.
+  let publicCopy: Promise<TierHit> | undefined;
+  const archiveOnce = () => publicCopy ??= traced(
+    "youtube:archive", archiveVideo(id, requestController.signal),
+  );
+
   try {
     const winner = bridgePrimaryTask
-      ? await firstDefinitiveHit(bridgePrimaryTask, primaryTask)
+      ? await withEarlyArchive(
+          primaryTask, firstDefinitiveHit(bridgePrimaryTask, primaryTask), archiveOnce,
+          error => !requestController.signal.aborted && !isDefinitiveVideoError(error),
+        )
       : await primaryTask;
     primaryController.abort();
     const primary = requireStreams(winner);
@@ -1980,7 +1989,7 @@ async function resolveYouTubeStreams(
   // Innertube spoofs → ytdl-core → yt-dlp bridge → Invidious. They race in
   // parallel, so a dead mirror can never delay the winner.
   const chains: Array<Promise<TierHit>> = [
-    traced("youtube:archive", archiveVideo(id)),
+    archiveOnce(),
     ...(COBALT_APIS.length > 0
       ? [
           traced(
@@ -2099,7 +2108,7 @@ async function resolveYouTubeStreams(
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "YouTube is limiting downloads on this server network right now.",
-      "Retry in a moment — the browser fallback also tries your own connection.",
+      "No supported file was found. For your own uploads, try YouTube Studio.",
     );
   } finally {
     if (fallbackTimer) {
@@ -2229,7 +2238,7 @@ export async function startYouTubeResolution(
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "YouTube is limiting downloads on this server network right now.",
-      "Retry in a moment — the browser fallback also tries your own connection.",
+      "No supported file was found. For your own uploads, try YouTube Studio.",
     );
   }
 }
@@ -2286,7 +2295,7 @@ export async function extractYouTube(
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "YouTube is limiting downloads on this server network right now.",
-      "Retry in a moment — the browser fallback also tries your own connection.",
+      "No supported file was found. For your own uploads, try YouTube Studio.",
     );
   }
 }
