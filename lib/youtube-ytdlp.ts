@@ -387,8 +387,9 @@ async function probeLocalBinary(): Promise<boolean> {
   try {
     await execFileAsync(ytdlpExecutable(), ["--ignore-config", "--version"], { timeout: PROBE_TIMEOUT_MS, windowsHide: true });
     available = true;
-  } catch {
+  } catch (error) {
     available = false; // not on PATH / blocked runtime — waterfall continues
+    console.error("[yt-dlp probe failed]", ytdlpExecutable(), error instanceof Error ? `${error.name}: ${error.message}` : String(error));
   }
   binaryProbe = { available, expiresAt: Date.now() + AVAILABILITY_TTL_MS };
   return available;
