@@ -370,22 +370,55 @@ async function resolveFacebookPlatform(
   url: string,
   signal?: AbortSignal,
 ): Promise<{ media: MediaPayload; video: VideoInfo }> {
-  let source: FacebookSource;
-  try {
-    source = await universalFacebookSource(url, signal);
-  } catch (error) {
-    if (signal?.aborted) throw error;
-    source = await extractFacebook(url, signal);
+  // Facebook's page/CDN answers in bursts: a 400/429 or an empty page on the
+  // first try often becomes a 200 with a stream a second or two later. One
+  // bounded retry on a genuine provider failure or a no-stream result keeps
+  // those intermittent failures from reaching the visitor. Aborted requests
+  // never retry.
+  let chosen: { source: FacebookSource; primary: string } | null = null;
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    if (signal?.aborted) break;
+    if (attempt > 0) {
+      await new Promise<void>((resolve) => setTimeout(resolve, 1_200));
+      if (signal?.aborted) break;
+    }
+    let source: FacebookSource;
+    try {
+      try {
+        source = await universalFacebookSource(url, signal);
+      } catch (error) {
+        if (signal?.aborted) throw error;
+        source = await extractFacebook(url, signal);
+      }
+    } catch (error) {
+      lastError = error;
+      if (signal?.aborted) throw error;
+      continue;
+    }
+    const primary = source.videoHd ?? source.videoSd;
+    if (!primary) {
+      lastError = new AppError(
+        "PROVIDER_UNAVAILABLE",
+        "Facebook didn't expose a downloadable stream for this video.",
+        "Long videos sometimes need a second try — retry in a moment.",
+      );
+      continue;
+    }
+    chosen = { source, primary };
+    break;
   }
-  const primary = source.videoHd ?? source.videoSd;
 
-  if (!primary) {
+  if (!chosen) {
+    if (lastError instanceof AppError) throw lastError;
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "Facebook didn't expose a downloadable stream for this video.",
       "Long videos sometimes need a second try — retry in a moment.",
     );
   }
+
+  const { source, primary } = chosen;
 
   const downloads = buildDownloadLinks(
     {

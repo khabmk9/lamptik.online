@@ -252,6 +252,13 @@ export default function HomePage() {
                     X / Twitter video
                     <Glyph name="arrow-up-right" className="size-3" />
                   </Link>
+                  <Link
+                    href="/tiktok-photo-downloader"
+                    className="lift inline-flex items-center gap-1.5 rounded-full border border-[var(--glass-border)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:border-[var(--glass-border-hover)] hover:text-[var(--text)]"
+                  >
+                    TikTok photo posts
+                    <Glyph name="arrow-up-right" className="size-3" />
+                  </Link>
                 </div>
               </div>
             </div>
