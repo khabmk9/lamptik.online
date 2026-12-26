@@ -7,7 +7,7 @@ import { extractFacebook, type FacebookSource } from "@/lib/facebook";
 import { extractInstagram, type InstagramSource } from "@/lib/instagram";
 import { extractYouTube } from "@/lib/youtube";
 import { universalYtdlpHit } from "@/lib/universal-ytdlp";
-import { cancellableDelay, isRecoverableFacebookError } from "@/lib/facebook-retry";
+import { cancellableDelay, isRecoverableFacebookError, retryDelayFromHeader } from "@/lib/facebook-retry";
 import { resolveVideo } from "@/lib/tiktok";
 import { buildDownloadLinks, proxyDownloadLink } from "@/lib/tiktok/links";
 import { isConverterAttachmentUrl, isInvidiousDirectUrl, isKnownLoaderInterstitialUrl } from "@/lib/youtube-stream-url";
@@ -384,8 +384,12 @@ async function resolveFacebookPlatform(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (signal?.aborted) break;
     if (attempt > 0) {
+      // No HTTP response is available in this path, so the helper falls back
+      // to the same 1_200 ms budget used before (equivalent to the previous
+      // fixed cancellableDelay(1_200, signal)).
+      const retryDelay = retryDelayFromHeader(null, 1_200);
       try {
-        await cancellableDelay(1_200, signal);
+        await cancellableDelay(retryDelay, signal);
       } catch {
         if (signal?.aborted) break;
       }

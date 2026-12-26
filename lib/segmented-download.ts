@@ -125,6 +125,19 @@ export async function segmentedDownload(
   const segments = Math.min(MAX_SEGMENTS, Math.max(1, Math.ceil(total / (256 * 1024))));
   const bounds = splitBounds(total, segments);
 
+  const externalSignal = options.signal;
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(externalSignal?.reason ?? new Error("cancelled"));
+  if (externalSignal) {
+    if (externalSignal.aborted) controller.abort(externalSignal.reason);
+    else externalSignal.addEventListener("abort", onAbort, { once: true });
+  }
+
+  if (controller.signal.aborted) {
+    if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
+    throw (controller.signal.reason ?? new Error("cancelled"));
+  }
+
   type WritableStreamLike = {
     truncate: (size: number) => Promise<void>;
     write: (data: { type: "write"; position: number; data: Uint8Array }) => Promise<void>;
@@ -132,28 +145,31 @@ export async function segmentedDownload(
     abort: () => Promise<void>;
   };
   type FileHandleLike = { createWritable: () => Promise<WritableStreamLike> };
-  const picker = (window as { showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<FileHandleLike> }).showSaveFilePicker;
+  const picker = (window as { showSaveFilePicker?: (options?: { suggestedName?: string }) => Promise<FileHandleLike> })
+    .showSaveFilePicker;
   if (!picker) {
+    if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
     return { fallback: true, reason: "no-file-system-access-api" };
   }
-  const handle = await picker({ suggestedName: "download" });
-  const writable = await handle.createWritable();
-  // Pre-size the file so writes land at offsets without growing.
-  await writable.truncate(total);
 
-  const controller = new AbortController();
-  const signal = options.signal;
-  const onAbort = () => controller.abort(signal?.reason ?? new Error("cancelled"));
-  if (signal) {
-    if (signal.aborted) controller.abort(signal.reason);
-    else signal.addEventListener("abort", onAbort, { once: true });
-  }
-
-  const seen: Array<{ from: number; to: number; bytes: number }> = [];
-  let received = 0;
+  let writable: WritableStreamLike | undefined;
   try {
+    const handle = await picker({ suggestedName: "download" });
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
+    writable = await handle.createWritable();
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
+    const seen: Array<{ from: number; to: number; bytes: number }> = [];
+    let received = 0;
+
+    await writable.truncate(total);
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
     await Promise.all(
       bounds.map(async ({ start: from, end: to }) => {
+        if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
         const expectedRange = `bytes ${from}-${to}/${total}`;
         const res = await fetch(url, {
           headers: { Range: `bytes=${from}-${to}`, "If-Range": etag },
@@ -179,23 +195,27 @@ export async function segmentedDownload(
         let written = 0;
         const chunkSize = to - from + 1;
         for (;;) {
+          if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
           const { value, done } = await reader.read();
           if (done) break;
           written += value.byteLength;
           if (written > chunkSize) {
             throw new Error("segment produced excess bytes");
           }
-          // Write at offset directly.
-          await writable.write({ type: "write", position: from + (written - value.byteLength), data: value });
+          if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+          await writable!.write({ type: "write", position: from + (written - value.byteLength), data: value });
+          if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
           received += value.byteLength;
           options.onProgress?.(received, total);
         }
+        if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
         if (written !== chunkSize) throw new Error(`segment byte count mismatch ${written}/${chunkSize}`);
         seen.push({ from, to, bytes: written });
       }),
     );
 
-    // Coverage check.
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
     seen.sort((a, b) => a.from - b.from);
     let cursor = 0;
     for (const seg of seen) {
@@ -204,13 +224,25 @@ export async function segmentedDownload(
     }
     if (cursor !== total) throw new Error("incomplete segmented file");
 
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
     await writable.close();
+    writable = undefined;
+    if (controller.signal.aborted) throw (controller.signal.reason ?? new Error("cancelled"));
+
     return { fallback: false, bytes: total, segments, intervals: seen.map((s) => [s.from, s.to]) };
   } catch (error) {
     controller.abort(error);
-    try { await writable.abort(); } catch { /* ignore */ }
+    if (writable) {
+      try {
+        await writable.abort();
+      } catch {
+        // ignore
+      }
+      writable = undefined;
+    }
     throw error;
   } finally {
-    if (signal) signal.removeEventListener("abort", onAbort);
+    if (externalSignal) externalSignal.removeEventListener("abort", onAbort);
   }
 }

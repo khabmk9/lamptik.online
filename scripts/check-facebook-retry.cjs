@@ -73,7 +73,8 @@ const retry = load("lib/facebook-retry");
   // 5. Static checks on resolveFacebookPlatform.
   const src = fs.readFileSync("lib/media.ts", "utf8");
   assert.ok(src.includes("isRecoverableFacebookError"), "uses classifier");
-  assert.ok(src.includes("cancellableDelay(1_200, signal)"), "cancellable delay used");
+  assert.ok(src.includes("retryDelayFromHeader"), "Retry-After helper used");
+  assert.ok(src.includes("cancellableDelay(retryDelay, signal)"), "cancellable delay used");
   assert.ok(/for \(let attempt = 0; attempt < 2/.test(src), "bounded to one retry");
   assert.ok(!/setTimeout\(resolve, 1_200\)/.test(src), "no uncancellable delay");
   console.log("5. resolveFacebookPlatform wiring verified");
