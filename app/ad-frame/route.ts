@@ -1,5 +1,5 @@
 import { adExperimentEnabled, isStagingHost } from "@/lib/ad-experiments";
-import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD } from "@/lib/monetization";
+import { ADSTERRA_BANNER, ADSTERRA_LEADERBOARD, ADSTERRA_NATIVE } from "@/lib/monetization";
 
 /**
  * The document Adsterra's 300×250 and 728×90 invoke loaders run in.
@@ -47,13 +47,27 @@ export function GET(request: Request) {
       return new Response(null, { status: 404, headers });
     }
     // A native widget needs its own container, without display atOptions or retries.
+    // The consent check lives inside the frame as well as in the parent slot.
     return new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Sponsored</title><style>
 body{margin:0;color:#888;font:12px/20px system-ui;text-align:center}
 </style></head><body>
 <div>Sponsored</div>
-<div id="container-0ad863ed76820bcd6aa0f486b39bd714"></div>
-<script async fetchpriority="high" data-cfasync="false" src="https://bellnewyork.org/21/0ad863ed76820bcd6aa0f486b39bd714"></script>
+<div id="container-${ADSTERRA_NATIVE.key}"></div>
+<script>
+(function () {
+  try {
+    if (window.parent === window) return;
+    if (localStorage.getItem("lamptik-ad-choice-v2") !== "granted") return;
+  } catch (e) { return; }
+  var tag = document.createElement("script");
+  tag.async = true;
+  tag.setAttribute("fetchpriority", "high");
+  tag.setAttribute("data-cfasync", "false");
+  tag.src = ${JSON.stringify(ADSTERRA_NATIVE.loader)};
+  document.body.appendChild(tag);
+})();
+</script>
 </body></html>`, { headers: { ...headers, "content-type": "text/html; charset=utf-8" } });
   }
   const unit =

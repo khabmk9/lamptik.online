@@ -6,7 +6,8 @@ const origin = "http://127.0.0.1:3400";
 const key = "0ad863ed76820bcd6aa0f486b39bd714";
 
 async function check(browser, width) {
-  const ctx = await browser.newContext({ viewport: { width, height: 920 }, serviceWorkers: "block" });
+  const ctx = await browser.newContext({ viewport: { width, height: 920 }, serviceWorkers: "block", userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36", extraHTTPHeaders: { "sec-ch-ua": '"Google Chrome";v="143", "Chromium";v="143", "Not A(Brand";v="24"', "sec-ch-ua-mobile": width === 390 ? "?1" : "?0", "sec-ch-ua-platform": width === 390 ? '"Android"' : '"Windows"' } });
+  await ctx.addInitScript(() => { Object.defineProperty(navigator, "webdriver", { get: () => undefined }); });
   let native = 0, rectangles = 0;
   if (width === 1366) await ctx.addInitScript(() => {
     if (window !== window.top) return;
@@ -43,10 +44,21 @@ async function check(browser, width) {
   await slot.and(page.locator('[data-ad-state="filled"]')).waitFor();
   await consent("granted");
   const frame = slot.frameLocator("iframe");
-  assert.equal(await frame.locator("script").count(), 1);
+  assert.equal(await frame.locator('script[src="https://bellnewyork.org/21/' + key + '"]').count(), 1);
   assert.equal(await frame.locator("#container-" + key).count(), 1);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-  await frame.locator("canvas").evaluate(c => { c.height = 500; });
+  // Native delivery stacks four cards and measures about 1148px tall at 300px.
+  const boxBefore = await slot.boundingBox();
+  assert.ok(boxBefore.height < 300, "native box starts at the 300×250 size");
+  assert.ok(await frame.locator("#container-" + key).innerHTML().then(h => h.includes("canvas")), "creative painted");
+  await frame.locator("canvas").evaluate(c => { c.style.display = "block"; c.style.width = "300px"; c.style.height = "1128px"; });
+  await slot.and(page.locator('[data-ad-state="filled"]')).waitFor();
+  await page.waitForFunction(sel => (document.querySelector(sel)?.getBoundingClientRect().height ?? 0) >= 1140, '[data-ad-slot="under-tool"][data-ad-format="Native"]');
+  const boxAfter = await slot.boundingBox();
+  assert.ok(boxAfter.height >= 1140, "native slot grows to fit the creative");
+  assert.ok(boxAfter.height <= 1600, "native slot stays within its height cap");
+  // A widget above the cap is rejected rather than clipped.
+  await frame.locator("canvas").evaluate(c => { c.style.height = "1700px"; });
   await slot.and(page.locator('[data-ad-state="pending"]')).waitFor();
   await consent("denied");
   await slot.locator("iframe").waitFor({ state: "detached" });

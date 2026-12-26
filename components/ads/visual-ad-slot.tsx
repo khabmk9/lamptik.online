@@ -9,6 +9,7 @@ import { trackEvent } from "@/lib/analytics";
 import {
   AD_FORMATS,
   ADSTERRA_LEADERBOARD,
+  NATIVE_MAX_HEIGHT,
   adAspect,
   smartlinkUrl,
   type AdFormatId,
@@ -139,6 +140,8 @@ export function VisualAdSlot({
   const [guardVisible, setGuardVisible] = useState(true);
   /** True once Adsterra's creative exists in the reserved box. */
   const [filled, setFilled] = useState(false);
+  /** Measured native height; 0 keeps the 300×250 starting box. */
+  const [nativeHeight, setNativeHeight] = useState(0);
   const adHostRef = useRef<HTMLDivElement | null>(null);
   const reported = useRef(false);
 
@@ -196,6 +199,7 @@ export function VisualAdSlot({
     if (!host) return;
     reported.current = false;
     setFilled(false);
+    setNativeHeight(0);
 
     // Adsterra's loader reads `atOptions` from the window of the document it
     // runs in, then writes the creative into that same document. The
@@ -276,10 +280,26 @@ export function VisualAdSlot({
     const lookForCreative = () => {
       const doc = frame.contentDocument;
       if (!doc) return;
-      const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
-      const fitsFrame = format !== "native" ||
-        (doc.documentElement.scrollHeight <= frame.clientHeight &&
-         doc.documentElement.scrollWidth <= frame.clientWidth);
+      const isNative = format === "native";
+      // The native widget renders cards as links with background images, not
+      // <img> tags, so anchors are candidates too. Its delivered height is
+      // about 1148px at 300px wide: the slot grows to fit it after it paints.
+      const candidates = Array.from(doc.querySelectorAll(
+        isNative ? "a[href], iframe, img, video, canvas, object, embed"
+          : "iframe, img, video, canvas, object, embed",
+      ));
+      let fitsFrame = true;
+      if (isNative) {
+        const root = doc.documentElement;
+        const measured = Math.max(
+          root.scrollHeight, AD_FORMATS.native.height, doc.body?.scrollHeight ?? 0,
+        );
+        fitsFrame = measured <= NATIVE_MAX_HEIGHT &&
+          root.scrollWidth <= frame.clientWidth + 1;
+        if (fitsFrame) {
+          setNativeHeight((current) => Math.abs(current - measured) > 1 ? measured : current);
+        }
+      }
       const visible = fitsFrame && candidates.some((node) => {
         resize?.observe(node);
         // Empty wrappers and blank child frames often survive a blocked loader.
@@ -447,6 +467,10 @@ export function VisualAdSlot({
   }
 
 
+  const slotAspect = format === "native" && nativeHeight > 0
+    ? `${AD_FORMATS.native.width} / ${nativeHeight}`
+    : adAspect(format);
+
   return (
     <div
       data-ad-slot={variant}
@@ -456,8 +480,8 @@ export function VisualAdSlot({
       data-ad-format={AD_FORMATS[format].label}
       style={
         {
-          "--ad-ratio": adAspect(format),
-          "--ad-ratio-mobile": adAspect(format),
+          "--ad-ratio": slotAspect,
+          "--ad-ratio-mobile": slotAspect,
         } as React.CSSProperties
       }
       className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] ${

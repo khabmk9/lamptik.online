@@ -135,6 +135,23 @@ export const ADSTERRA_LEADERBOARD = {
 } as const;
 
 /**
+ * Adsterra native banner (staging experiment).
+ *
+ * Live measurement 2026-12-26: the delivered widget stacks four sponsored
+ * cards, about 1148px tall at 300px wide. That is far taller than the
+ * 300×250 rectangle, so the native slot starts at the rectangle size and
+ * grows to the creative's measured height after it paints. It is rejected
+ * above NATIVE_MAX_HEIGHT instead of clipping the widget.
+ */
+export const ADSTERRA_NATIVE = {
+  key: "0ad863ed76820bcd6aa0f486b39bd714",
+  loader: "https://bellnewyork.org/21/0ad863ed76820bcd6aa0f486b39bd714",
+} as const;
+
+/** Upper bound for the measured native creative height. */
+export const NATIVE_MAX_HEIGHT = 1600;
+
+/**
  * Reserved creative formats, as one source of truth.
  *
  * Reserve the assigned rectangle or leaderboard size before the loader runs.
