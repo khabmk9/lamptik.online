@@ -264,7 +264,7 @@ async function main() {
 
   // ---- 3. Resolver: carousel happy path + Reel rejection -------------------
   let fixture = carouselHtml();
-  const resolverHttp = {
+    const resolverHttp = {
     ...httpMock,
     timedFetch: async () => new Response(fixture, { status: 200 }),
   };
@@ -295,6 +295,13 @@ async function main() {
     photoResolver.fetchInstagramPhotoPost("https://www.instagram.com/reel/DeTUk4sDSp-/"),
     (error) => error.code === "UNSUPPORTED_URL" && /video/i.test(error.message),
     "Reel rejected as a video post by the photo resolver",
+  );
+
+  fixture = "<!doctype html><html><body>login shell, no media payload</body></html>";
+  await assert.rejects(
+    photoResolver.fetchInstagramPhotoPost("https://www.instagram.com/reel/DeTUk4sDSp-/"),
+    (error) => error.code === "PROVIDER_UNAVAILABLE",
+    "an embed without media payload is reported as a transient gate",
   );
   console.log("3. Photo resolver carousel and Reel rejection passed");
 

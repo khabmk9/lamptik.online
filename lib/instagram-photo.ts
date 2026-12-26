@@ -242,6 +242,12 @@ async function fetchEmbedHtml(endpoint: string, signal: AbortSignal): Promise<st
         "User-Agent": DESKTOP_UA,
         "Accept-Language": "en-US,en;q=0.9",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        // Instagram answers the public embed with a login shell unless the
+        // request looks like a real browser navigation (measured 2026-12-26).
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Site": "none",
+        "Upgrade-Insecure-Requests": "1",
       },
       cache: "no-store",
       redirect: "manual",
@@ -305,7 +311,6 @@ export async function fetchInstagramPhotoPost(rawInput: string): Promise<Instagr
 
   let html = "";
   let failure: AppError | null = null;
-  let sawRateLimit = false;
   for (const endpoint of endpoints) {
     if (signal.aborted) break;
     try {
@@ -314,7 +319,6 @@ export async function fetchInstagramPhotoPost(rawInput: string): Promise<Instagr
     } catch (error) {
       if (error instanceof AppError) {
         if (error.code === "VIDEO_NOT_FOUND") throw error;
-        if (error.code === "PROVIDER_UNAVAILABLE") sawRateLimit = true;
         failure ??= error;
       } else if (!failure) {
         failure = new AppError(
@@ -337,19 +341,23 @@ export async function fetchInstagramPhotoPost(rawInput: string): Promise<Instagr
     );
   }
 
-  if (sawRateLimit) {
-    // Both embeds answered, so the failure was transient upstream gating on
-    // the first try and the second one succeeded — nothing to report.
-  }
-
   const entityDecoded = decodeEntities(html);
   const extracted = extractInstagramPhoto(html);
 
   if (extracted.items.length === 0) {
+    if (extracted.hasVideoMarker) {
+      throw new AppError(
+        "UNSUPPORTED_URL",
+        "That Instagram post is a video, not a photo post.",
+        "Paste the link in the video downloader above to save the MP4.",
+      );
+    }
+    // Every Instagram post carries media; an embed without any media payload
+    // is a temporary gate (login shell / rate limit), not an empty post.
     throw new AppError(
-      "UNSUPPORTED_URL",
-      "That Instagram post has no downloadable photos.",
-      "Video posts, Reels, and IGTV links download normally.",
+      "PROVIDER_UNAVAILABLE",
+      "Instagram didn't return the photos for this post.",
+      "This happens when Instagram rate-limits anonymous requests — wait a minute and try again.",
     );
   }
 
