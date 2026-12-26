@@ -7,6 +7,7 @@ import { extractFacebook, type FacebookSource } from "@/lib/facebook";
 import { extractInstagram, type InstagramSource } from "@/lib/instagram";
 import { extractYouTube } from "@/lib/youtube";
 import { universalYtdlpHit } from "@/lib/universal-ytdlp";
+import { cancellableDelay, isRecoverableFacebookError } from "@/lib/facebook-retry";
 import { resolveVideo } from "@/lib/tiktok";
 import { buildDownloadLinks, proxyDownloadLink } from "@/lib/tiktok/links";
 import { isConverterAttachmentUrl, isInvidiousDirectUrl, isKnownLoaderInterstitialUrl } from "@/lib/youtube-stream-url";
@@ -377,10 +378,17 @@ async function resolveFacebookPlatform(
   // never retry.
   let chosen: { source: FacebookSource; primary: string } | null = null;
   let lastError: unknown = null;
+  // Server-side retry budget: exactly one retry per resolve, regardless of
+  // how many times the browser re-requests. runOnce (in resolveMedia) already
+  // de-duplicates concurrent resolves of the same link.
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (signal?.aborted) break;
     if (attempt > 0) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 1_200));
+      try {
+        await cancellableDelay(1_200, signal);
+      } catch {
+        if (signal?.aborted) break;
+      }
       if (signal?.aborted) break;
     }
     let source: FacebookSource;
@@ -389,15 +397,25 @@ async function resolveFacebookPlatform(
         source = await universalFacebookSource(url, signal);
       } catch (error) {
         if (signal?.aborted) throw error;
+        // Definitive failures (private/deleted/unsupported/auth) propagate
+        // immediately — never retry them.
+        if (!isRecoverableFacebookError(error)) throw error;
         source = await extractFacebook(url, signal);
       }
     } catch (error) {
-      lastError = error;
       if (signal?.aborted) throw error;
+      // A definitive failure from either tier ends the attempt budget.
+      if (!isRecoverableFacebookError(error)) {
+        lastError = error;
+        break;
+      }
+      lastError = error;
       continue;
     }
     const primary = source.videoHd ?? source.videoSd;
     if (!primary) {
+      // No stream could be a throttle; one retry is allowed. A login wall
+      // would have thrown above, so reaching here means "recoverable".
       lastError = new AppError(
         "PROVIDER_UNAVAILABLE",
         "Facebook didn't expose a downloadable stream for this video.",

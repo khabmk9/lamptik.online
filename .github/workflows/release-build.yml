@@ -26,6 +26,7 @@ on:
       - codex/lamptik-media-recovery-2638033
       - codex/lamptik-unified-production-recovery
       - codex/lamptik-transfer-consistency
+      - engineering/lamptik-commercial-completion
 
 permissions:
   contents: read

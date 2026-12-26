@@ -1,4 +1,5 @@
 import { AppError } from "@/lib/errors";
+import { cancellableDelay, retryDelayFromHeader } from "@/lib/facebook-retry";
 import { runWaterfall } from "@/lib/load-balancer";
 import {
   cleanCaption,
@@ -52,19 +53,21 @@ async function fetchWithTransientRetry(
   signal: AbortSignal,
 ): Promise<Response> {
   const attempt = () => timedFetch(url, { ...init, signal }, timeoutMs);
+  let retryAfter: string | null = null;
   try {
     const first = await attempt();
     if (first.status !== 400 && first.status !== 429) return first;
+    retryAfter = first.headers.get("retry-after");
     await first.body?.cancel().catch(() => undefined);
   } catch (error) {
     if (signal.aborted) throw error;
   }
-  // NOTE: this timer must stay ref'd (no `unref`) — the backoff sleep is the
-  // actual work here, and an unref'd timer lets the runtime exit (or recycle
-  // the handler) before the retry fires.
-  await new Promise<void>((resolve) => {
-    setTimeout(resolve, TRANSIENT_RETRY_DELAY_MS);
-  });
+  const delay = retryDelayFromHeader(retryAfter, TRANSIENT_RETRY_DELAY_MS);
+  try {
+    await cancellableDelay(delay, signal);
+  } catch {
+    if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
+  }
   if (signal.aborted) throw new AppError("PROVIDER_UNAVAILABLE", "Request cancelled.");
   return attempt();
 }
