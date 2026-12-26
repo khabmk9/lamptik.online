@@ -12,7 +12,8 @@ export function mediaOwner(url: URL) {
   if (matches("tiktokcdn.com","tiktokcdn-us.com","tiktokcdn-eu.com","tiktokcdn-asia.com",
     "muscdn.com","tiktokv.com","tiktokv.us","byteoversea.com","ibytedtos.com") ||
     (matches("tikwm.com") && /^\/(?:video|music|picture|photo|images|aweme|static)\//.test(url.pathname)) ||
-    (matches("tiktok.com") && url.pathname.startsWith("/aweme/v1/play/"))) return "tiktok";
+    (matches("tiktok.com") && url.pathname.startsWith("/aweme/v1/play/")) ||
+    (matches("tiktok.com") && url.pathname.startsWith("/video/tos/"))) return "tiktok";
   if (matches("cdninstagram.com")) return "instagram";
   if (matches("fbcdn.net","fbsbx.com")) return "facebook";
   if (matches("twimg.com")) return "twitter";

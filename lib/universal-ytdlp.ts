@@ -183,10 +183,15 @@ async function binaryExtract(
       },
     ));
   } catch (error) {
-    console.error("[yt-dlp extract failed]", { reason: classifyYtdlpError(error) });
+    const reason = classifyYtdlpError(error);
+    console.error("[yt-dlp extract failed]", { reason });
+    // Propagate a classified hint where the reason is actionable, while
+    // keeping the public code stable (PROVIDER_UNAVAILABLE) so callers and
+    // the UI never see an unhandled provider-specific failure.
     throw new AppError(
       "PROVIDER_UNAVAILABLE",
       "The local yt-dlp engine is unavailable on this runtime.",
+      reason,
     );
   }
   // `yt-dlp -j` prints exactly one JSON object per entry; --no-playlist keeps

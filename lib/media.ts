@@ -197,7 +197,7 @@ async function universalFacebookSource(url: string, signal?: AbortSignal): Promi
     videoSd: hit.videoSd,
     videoHdBytes: null,
     videoSdBytes: null,
-    codec: "h264",
+    codec: "unknown",
   };
 }
 
