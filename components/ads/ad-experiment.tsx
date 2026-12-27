@@ -31,11 +31,39 @@ export function useStagingAdExperiment(id: ExperimentId): boolean {
   return enabled;
 }
 
-/** Experiment 3: responsive unit after a successful result, away from file buttons. */
-export function ResultAdExperiment({ className = "" }: { className?: string }) {
+/** One placement after the free tools. The staging banner replaces the card. */
+export function ResultAdExperiment({ className = "", disclosure }: {
+  className?: string;
+  disclosure: string;
+}) {
   const enabled = useStagingAdExperiment("result");
-  if (!enabled) return null;
-  return <VisualAdSlot variant="result" className={className} />;
+  if (enabled) return <VisualAdSlot variant="result" className={className} />;
+  if (!smartlinkUrl) return null;
+  return (
+    <OptionalService purpose="ads">
+      <aside
+        data-result-sponsor=""
+        aria-label={disclosure}
+        className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[var(--glass-border)] bg-[radial-gradient(ellipse_at_top_left,rgba(167,139,250,0.16),transparent_70%)] p-3 ${className}`}
+      >
+        <div className="min-w-0">
+          <p className="text-xs font-medium uppercase tracking-wider text-[var(--text-2)]">{disclosure}</p>
+          <p className="text-sm font-semibold text-[var(--text)]">Partner offer</p>
+        </div>
+        <a
+          href={smartlinkUrl}
+          target="_blank"
+          rel="sponsored nofollow noopener noreferrer"
+          onClick={() => notePartnerClick(smartlinkUrl)}
+          className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-3 text-sm font-medium text-[var(--text)] hover:underline"
+        >
+          View offer
+          <span className="sr-only"> (opens in a new tab)</span>
+          <Glyph name="arrow-up-right" aria-hidden="true" className="size-4" />
+        </a>
+      </aside>
+    </OptionalService>
+  );
 }
 
 /** Experiment: mobile-only 300×250 below the YouTube tool. */

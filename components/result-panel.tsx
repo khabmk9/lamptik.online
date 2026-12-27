@@ -1,8 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck, Zap } from "lucide-react";
-import { Glyph } from "@/components/glyph";
+import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { readConsent } from "@/components/consent-mode";
@@ -15,7 +14,6 @@ import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
 import { ResultAdExperiment } from "@/components/ads/ad-experiment";
-import { smartlinkUrl } from "@/lib/monetization";
 
 import { ENGLISH_DOWNLOADER_COPY, type DownloaderCopy } from "@/lib/i18n/ui";
 
@@ -101,8 +99,6 @@ export function ResultPanel({
   copy,
 }: ResultPanelProps) {
   const t = copy ?? ENGLISH_DOWNLOADER_COPY;
-  /** Optional sponsored link, separate from file hand-off. */
-  const sponsorUrl = smartlinkUrl;
   const [previewFailed, setPreviewFailed] = useState(false);
   const [thumbnailFailed, setThumbnailFailed] = useState(false);
   const [started, setStarted] = useState<DownloadStarted | null>(null);
@@ -705,47 +701,8 @@ export function ResultPanel({
             </div>
           ) : null}
 
-          {/* The unfilled banner already offers the same sponsor link. */}
-          <ResultAdExperiment className="peer/result mt-1" />
-
-          {sponsorUrl ? (
-            <a
-              href={sponsorUrl}
-              target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
-              className="mt-1 hidden peer-data-[ad-state=filled]/result:flex items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-left transition-colors duration-200 hover:border-amber-400/45 hover:bg-amber-500/[0.11]"
-            >
-              <Zap aria-hidden="true" className="size-4 shrink-0 text-amber-300" />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--text)]">
-                  Optional partner offer
-                  {/* Same 12px floor as the loader's disclosure — a sponsor
-                      badge nobody can read is not a disclosure. */}
-                  <span className="rounded-full border border-amber-500/30 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-amber-200/80">
-                    {t.sponsored}
-                  </span>
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-[var(--text-3)]">
-                  Opens the sponsor website in a new tab.
-                </span>
-              </span>
-              <Glyph name="arrow-up-right" aria-hidden="true" className="size-4 shrink-0 text-[var(--text-3)]" />
-            </a>
-          ) : null}
-
-          {/* Second pageview from the same visit: the creator tools sit
-              right under a visitor who has already saved a file. */}
           <CreatorToolkitBar className="mt-1" />
-
-          {/* ONE banner in this panel, above the button stack.
-
-              There used to be two 300×250s — "sandwiched" around the buttons
-              the way SnapTik does it. On a phone that put a second rectangle
-              between the save options and the partner card, so the panel read
-              as an ad page with a downloader attached. The top slice stays
-              because it sits on the line a thumb travels between "is this my
-              video?" and "save it"; the bottom one is gone and the creator
-              tools move straight up under the buttons. */}
+          <ResultAdExperiment className="mt-1" disclosure={t.sponsored} />
 
           {/* Reset — instantly clears and re-focuses the link input. */}
           <button
