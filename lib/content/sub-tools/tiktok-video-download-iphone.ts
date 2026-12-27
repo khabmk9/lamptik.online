@@ -12,13 +12,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "tiktok-video-download-iphone",
   platform: "tiktok",
-  // Search Console / Tier-1 map: «download tiktok video without username tag
-  // iphone» and «tiktok download iphone no watermark» are the same intent with
-  // two names for one overlay, so both are in the title.
-  title: "TikTok Download on iPhone — No Watermark or Username Tag",
-  socialTitle: "TikTok Video on iPhone — Clean MP4, No Watermark or Username Tag",
-  description:
-    "Save a TikTok video on iPhone without a watermark: paste the link in Safari, tap Download, then Save Video from Photos. No app, no Shortcut, no login.",
+  title: "How to Save a TikTok Video to Photos on iPhone",
+  socialTitle: "How to Save a TikTok Video to Photos on iPhone",
+  description: "Downloaded a TikTok in Safari but can’t find it in Photos? Open Downloads in Files, select the MP4 and tap Share → Save Video.",
   keywords: [
     "how to download tiktok video on iphone",
     "download tiktok video iphone",
@@ -32,8 +28,7 @@ export const entry: SubTool = {
   eyebrow: "TikTok on iPhone — watermark-free, nothing to install",
   h1Lead: "How to save a TikTok",
   h1Accent: "to your iPhone.",
-  lede:
-    "Copy the link in TikTok, paste it into Safari on this page, and tap Download Video — the MP4 TikTok serves. The file lands in Files → Downloads, because iOS does not let a browser write to the camera roll directly; Share → Save Video moves it into Photos in two taps. TikTok's own Save button is not part of this: that copy has your username stamped on it.",
+  lede: "Copy the link to a public TikTok you can save. Paste it here in Safari and choose Download Video. When the transfer finishes, open the MP4 in Files → Downloads and tap Share → Save Video to add it to Photos.",
   chips: ["Safari on iOS", "No watermark", "MP4 + MP3"],
   facts: [
     ["Best quality", "576×1024 (measured)"],
@@ -125,7 +120,7 @@ export const entry: SubTool = {
     "Works when TikTok has hidden the Save button",
     "Free, no account",
   ],
-  updatedAt: "2026-12-24",
+  updatedAt: "2026-12-27",
   related: ["tiktok-mp3-downloader", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "TikTok without the logo on iPhone and Android" },

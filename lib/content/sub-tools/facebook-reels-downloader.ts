@@ -8,10 +8,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "facebook-reels-downloader",
   platform: "facebook",
-  title: "Facebook Reels Downloader — Save FB Reels MP4 HD",
-  socialTitle: "Facebook Reels Downloader — Save FB Reels to MP4 in 1080p",
-  description:
-    "Download Facebook Reels in up to 1080p MP4 with the original audio — a reel measured 1080×1920 on 2026-11-13. Paste a reel or fb.watch link, no login.",
+  title: "Facebook Reels Downloader | Save a Public Reel as MP4",
+  socialTitle: "Facebook Reels Downloader | Save a Public Reel as MP4",
+  description: "Paste a Facebook Reel or fb.watch link and compare the available HD and SD files. See which MP4 to save for a sharper video or a smaller download.",
   keywords: [
     "facebook reels downloader",
     "download facebook reels",
@@ -23,8 +22,7 @@ export const entry: SubTool = {
   eyebrow: "Facebook · Reels · No login",
   h1Lead: "Facebook Reels.",
   h1Accent: "Straight to MP4.",
-  lede:
-    "Reels are vertical, sound-led and easy to lose in the feed. Paste a reel link or an fb.watch share link and save the original 9:16 MP4 with its audio intact.",
+  lede: "Copy the link to a public Reel you have permission to save. If you see both HD and SD, compare the file sizes before saving. HD usually keeps more detail, while SD uses less mobile data.",
   chips: ["9:16 vertical", "Original reel audio", "fb.watch links"],
   facts: [
     ["Cost", "Free"],
@@ -36,12 +34,12 @@ export const entry: SubTool = {
     {
       title: "Copy the reel, not the page",
       body:
-        "Tap Share on the reel and Copy link. Facebook hands out an fb.watch short link for reels, and that short link resolves to a reel id rather than a page video id — the resolver follows the redirect and picks the vertical rendition, not the page's 16:9 preview.",
+        "Open the Reel itself and choose Share → Copy link. If a shared link opens a profile or a feed, return to the Reel and copy its own address.",
     },
     {
-      title: "Save the reel rendition",
+      title: "Choose HD or SD based on the file size",
       body:
-        "You get the reel's own MP4: 9:16, up to 1080p, with the audio track the creator attached. There is no Facebook logo burned in, so the file drops cleanly into Shorts, Reels or TikTok if you are reposting your own content.",
+        "In our December 27 test of the same public Reel, HD was 720 × 1280 and 3.21 MB. SD was 360 × 640 and 1.00 MB. Both included AAC audio. Other Reels can offer different sizes or a single quality.",
     },
   ],
   faqs: [
@@ -63,7 +61,7 @@ export const entry: SubTool = {
     {
       question: "Is the audio kept?",
       answer:
-        "Yes. The reel is saved as its original MP4, so the creator's audio, licensed music bed and voice-over all stay in sync. Nothing is re-encoded or muted, and there is no separate audio extraction step to run.",
+        "The MP4 retains the audio included in the available stream. If a saved Reel sounds silent, check playback volume and try another offered quality. A missing audio track cannot be restored by changing the file extension.",
     },
     {
       question: "Will the file still be vertical?",
@@ -80,6 +78,8 @@ export const entry: SubTool = {
     "Works on phone, tablet and desktop browsers",
     "Free for supported public videos",
   ],
+  updatedAt: "2026-12-27",
+  guides: [{ slug: "measured-video-files-vs-1080p-labels", anchor: "What HD and 1080p labels tell you about a video file" }],
   related: [
     "instagram-reels-to-mp4",
     "instagram-reels-audio",

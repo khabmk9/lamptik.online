@@ -11,10 +11,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "tiktok-mp3-downloader",
   platform: "tiktok",
-  title: "TikTok MP3 Download Without Watermark - Original Sound",
-  socialTitle: "TikTok to MP3 Converter - Extract the Original Sound at Full Quality",
-  description:
-    "TikTok MP3 download without watermark: convert any TikTok to MP3 or M4A from the original audio track. Free, no app, no sign-up.",
+  title: "TikTok to MP3 Downloader | Save Audio from a Video Link",
+  socialTitle: "TikTok to MP3 Downloader | Save Audio from a Video Link",
+  description: "Paste a public TikTok link to check available audio formats. Choose MP3 or M4A when offered and save the sound without downloading the video.",
   keywords: [
     "tiktok mp3 download without watermark",
     "tiktok mp3 downloader",
@@ -27,9 +26,8 @@ export const entry: SubTool = {
   ],
   eyebrow: "TikTok to MP3 - free, no app required",
   h1Lead: "TikTok sounds.",
-  h1Accent: "Pulled straight from the source.",
-  lede:
-    "Paste any TikTok link and get the audio as MP3 or M4A - taken from the video's own sound track rather than re-encoded from a downloaded MP4, so nothing is added and nothing is lost on the way.",
+  h1Accent: "Save the available audio.",
+  lede: "Paste a link to a public post you have permission to save. Look for Download Audio and check the format in brackets. If you see only video options, this post has no separate audio file available here.",
   chips: ["Original audio track", "MP3 + M4A", "No watermark"],
   facts: [
     ["Output", "MP3 / M4A audio"],
@@ -47,9 +45,9 @@ export const entry: SubTool = {
         "Copy the post in TikTok (Share, then Copy link) and paste it above. Full tiktok.com URLs plus vt.tiktok.com and vm.tiktok.com short links resolve in the same request - the redirect is followed server-side, so you never have to open a browser tab just to reveal the real URL.",
     },
     {
-      title: "We take the audio, not a video conversion",
+      title: "Check the file type before saving",
       body:
-        "The resolver reads the source file TikTok's CDN serves and isolates its audio stream. That stream is handed to the encoder exactly once. Nothing is decoded from a 720p or 1080p video first, which is why the result has none of the hollow, underwater top end you hear from converters that record the video and then strip it.",
+        "Choose MP3 if your editor requires it. If you see M4A, check whether your editor accepts that format before converting it. Renaming an M4A file to .mp3 does not convert the audio.",
     },
   ],
   faqs: [
@@ -87,6 +85,8 @@ export const entry: SubTool = {
     "Works with vt.tiktok.com and vm.tiktok.com short links",
     "No watermark, no account, no app required",
   ],
+  updatedAt: "2026-12-27",
+  guides: [{ slug: "download-tiktok-audio-as-mp3", anchor: "How to choose between MP3 and M4A for a TikTok sound" }],
   related: ["tiktok-video-download-iphone", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   formatGuide: "audio",
 };
