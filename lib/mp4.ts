@@ -381,6 +381,25 @@ export async function probeMp4(
   let codec = headInspection.codec;
   let hasAudio = headInspection.hasAudio;
 
+  // On longer Reels, the audio track header can follow a large sample table.
+  // Read the complete header once, only for a bounded, partial front moov.
+  if (hasAudio === null && head.status === 206 && head.offset === 0 &&
+      headInspection.ftyp && moov >= 4 && head.totalBytes &&
+      mediaOwner(new URL(url)) === "instagram") {
+    const size = new DataView(head.bytes.buffer, head.bytes.byteOffset, head.bytes.length)
+      .getUint32(moov - 4);
+    const end = moov - 4 + size;
+    if (size >= 8 && end > head.bytes.length && end <= Math.min(512 * 1024, head.totalBytes)) {
+      const full = await readWindow(url, `bytes=0-${end - 1}`, end, {
+        referer, signal: options.signal, timeoutMs: Math.min(timeoutMs, 1500),
+      });
+      if (full?.status === 206 && full.offset === 0 && full.totalBytes === head.totalBytes &&
+          full.bytes.length === end && head.bytes.every((b, i) => full.bytes[i] === b)) {
+        hasAudio = trackAudio(full.bytes, moov);
+      }
+    }
+  }
+
   // `moov` at the tail is common for older encoders. Fetch the tail only when
   // the size is known and the head didn't contain the atom.
   if (moov < 0 && head.totalBytes && head.totalBytes > head.bytes.length) {

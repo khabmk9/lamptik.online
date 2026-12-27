@@ -27,6 +27,8 @@ const samples={
   silent:media(video),voice:media(Buffer.concat([video,audio])),
   misleading:media(Buffer.concat([video,box("udta","original sound mp4a Opus")])),
   malformed:media(Buffer.concat([video,box("trak","soun")])),
+  longReel:media(Buffer.concat([video,box("free",Buffer.alloc(230000)),audio])),
+  oversized:media(Buffer.concat([video,box("free",Buffer.alloc(530000)),audio])),
   uncertain:media(Buffer.concat([video,box("free",Buffer.alloc(230000)),audio])),
   unsupported:media(Buffer.concat([track("vide","hvc1"),audio])),
 };
@@ -46,7 +48,9 @@ async function run(){
     if(!bytes)return new Response("error",{status:404});
     const range=init.headers.Range;
     const start=range.startsWith("bytes=-")?Math.max(0,bytes.length-196608):0;
-    const end=Math.min(start+196608,bytes.length);
+    const requested = Number(range.split("-")[1]) + 1;
+    const end=Math.min(range.startsWith("bytes=-") || String(url).endsWith("/uncertain") ?
+      start+196608 : requested,bytes.length);
     return new Response(bytes.subarray(start,end),{status:206,headers:{
       "Content-Type":"video/mp4","Content-Range":"bytes "+start+"-"+(end-1)+"/"+bytes.length}});
   };
@@ -55,6 +59,8 @@ async function run(){
   const opts={cacheKey:"same-slot"};
   assert.equal((await probeMp4(cdn+"silent",opts)).hasAudio,false);
   assert.equal((await probeMp4(cdn+"voice",opts)).hasAudio,true);
+  assert.equal((await probeMp4(cdn+"longReel")).hasAudio,true);
+  assert.equal((await probeMp4(cdn+"oversized")).hasAudio,null);
   assert.equal((await probeMp4(cdn+"uncertain")).hasAudio,null);
   const pick=(...keys)=>selectUniversalMp4(keys.map(x=>cdn+x));
   assert.equal((await pick("uncertain","voice")).url,cdn+"voice");

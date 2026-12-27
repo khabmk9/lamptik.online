@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Download, Images, Loader2, X } from "lucide-react";
-import { useMemo, useRef, useState, type FormEvent } from "react";
+import { useMemo, useRef, useEffect, useId, useState, type FormEvent } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -44,8 +44,15 @@ interface PhotoErrorResponse {
  * offers a bounded ZIP of the selected photos through a plain download link
  * (the browser's own download manager handles the transfer).
  */
-export function InstagramPhotoDownloader() {
-  const [input, setInput] = useState("");
+export function InstagramPhotoDownloader({ initialUrl = "" }: { initialUrl?: string } = {}) {
+  const [input, setInput] = useState(initialUrl);
+  const fieldId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!initialUrl) return;
+    const timer = window.setTimeout(() => formRef.current?.requestSubmit(), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialUrl]);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [post, setPost] = useState<PhotoPostResponse["post"] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -137,14 +144,14 @@ export function InstagramPhotoDownloader() {
 
   return (
     <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4 sm:p-5">
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="ig-photo-url" className="text-sm font-semibold tracking-tight">
+      <form ref={formRef} onSubmit={handleSubmit}>
+        <label htmlFor={fieldId} className="text-sm font-semibold tracking-tight">
           Save Instagram photos and carousels
         </label>
         <div className="field mt-2 flex h-[54px] items-center gap-2 rounded-xl px-3">
           <Images className="size-4 shrink-0 text-[var(--text-3)]" aria-hidden="true" />
           <input
-            id="ig-photo-url"
+            id={fieldId}
             name="url"
             type="url"
             inputMode="url"
@@ -152,7 +159,7 @@ export function InstagramPhotoDownloader() {
             spellCheck={false}
             disabled={loading}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => { setInput(event.target.value); setPost(null); setError(null); setStatus("idle"); }}
             placeholder="https://www.instagram.com/p/…"
             className="h-11 min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:font-normal placeholder:text-[var(--text-3)] disabled:cursor-not-allowed disabled:opacity-50"
           />
@@ -234,6 +241,7 @@ export function InstagramPhotoDownloader() {
             </div>
           </div>
 
+          <p className="my-3 text-sm text-[var(--text-2)]">On iPhone, open the saved image in Files and tap Share → Save Image. On Android, check Files → Downloads. Photos save separately from sound.</p>
           <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {post.items.map((item) => {
               const selectedImage = item.kind === "image" && selected.includes(item.index);

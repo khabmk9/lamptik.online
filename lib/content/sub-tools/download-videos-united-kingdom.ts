@@ -29,7 +29,7 @@ export const entry: SubTool = {
   h1Lead: "Instagram Reels downloader,",
   h1Accent: "with sound when available.",
   lede: "Before importing a Reel into an editor, play the saved MP4 with the volume up. In our test, a 43.83-second Reel included AAC audio inside a 3.19 MB video. If your editor needs a separate audio file, see the sound guide below.",
-  chips: ["No watermark", "MP4, audio inside", "No login"],
+  chips: ["No watermark", "Check MP4 sound", "No login"],
   facts: [
     ["Copyright basis", "CDPA 1988 · s.30"],
     ["DRM media", "Not supported"],
@@ -45,7 +45,7 @@ export const entry: SubTool = {
     {
       title: "Confirm it plays with sound",
       body:
-        "Instagram serves Reels as one progressive MP4 — H.264 video with AAC audio muxed in — so the saved file has sound on the first play. A silent download means the tool took the video-only rendition and left the audio track behind, which is the most common silent failure in this category. Save to local Downloads rather than a synced folder: a cloud client writing into the file mid-download is the second.",
+        "Open the saved MP4 in Files before importing it into an editor. Tap the speaker icon and raise media volume. If you can hear speech but the music is missing, the saved version may exclude that song. If the file plays correctly in Files, check whether the audio track is muted in your editor. Converting a silent MP4 to MP3 cannot restore missing sound.",
     },
   ],
   notes: [
@@ -100,7 +100,7 @@ export const entry: SubTool = {
   appName: "LAMP TIK - Instagram Reels Downloader (No Watermark)",
   features: [
     "Instagram Reels, TikTok, YouTube and Facebook",
-    "Progressive MP4 with its AAC audio intact",
+    "MP4 with sound when available",
     "No login, cookie or session used",
     "Stories and highlights handled on their own pages",
     "Works in Safari, Chrome and Firefox",

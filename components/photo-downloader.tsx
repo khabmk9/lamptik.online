@@ -1,7 +1,7 @@
 "use client";
 
 import { Images, Loader2, Music2, ArrowRight } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useEffect, useId, useState, type FormEvent } from "react";
 
 import { cn } from "@/lib/cn";
 
@@ -37,8 +37,15 @@ interface PhotoErrorResponse {
  * slide with its own attachment URL — each click is one image file, not a
  * gallery tab. Nothing about the video flow changes.
  */
-export function PhotoDownloader() {
-  const [input, setInput] = useState("");
+export function PhotoDownloader({ initialUrl = "" }: { initialUrl?: string } = {}) {
+  const [input, setInput] = useState(initialUrl);
+  const fieldId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!initialUrl) return;
+    const timer = window.setTimeout(() => formRef.current?.requestSubmit(), 0);
+    return () => window.clearTimeout(timer);
+  }, [initialUrl]);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [post, setPost] = useState<PhotoPostResponse["post"] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -82,14 +89,14 @@ export function PhotoDownloader() {
 
   return (
     <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-4 sm:p-5">
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="photo-url" className="text-sm font-semibold tracking-tight">
+      <form ref={formRef} onSubmit={handleSubmit}>
+        <label htmlFor={fieldId} className="text-sm font-semibold tracking-tight">
           Paste a TikTok photo post link
         </label>
         <div className="field mt-2 flex h-[54px] items-center gap-2 rounded-xl px-3">
           <Images className="size-4 shrink-0 text-[var(--text-3)]" aria-hidden="true" />
           <input
-            id="photo-url"
+            id={fieldId}
             name="url"
             type="url"
             inputMode="url"
@@ -97,7 +104,7 @@ export function PhotoDownloader() {
             spellCheck={false}
             disabled={loading}
             value={input}
-            onChange={(event) => setInput(event.target.value)}
+            onChange={(event) => { setInput(event.target.value); setPost(null); setError(null); setStatus("idle"); }}
             placeholder="https://www.tiktok.com/@user/photo/…"
             className="h-11 min-w-0 flex-1 bg-transparent text-base font-medium outline-none placeholder:font-normal placeholder:text-[var(--text-3)] disabled:cursor-not-allowed disabled:opacity-50"
           />
@@ -160,6 +167,7 @@ export function PhotoDownloader() {
             </div>
           </div>
 
+          <p className="my-3 text-sm text-[var(--text-2)]">On iPhone, open the saved image in Files and tap Share → Save Image. On Android, check Files → Downloads. Photos save separately from sound.</p>
           <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
             {post.images.map((slide) => (
               <li key={slide.index}>

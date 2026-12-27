@@ -38,6 +38,7 @@ interface UrlFieldProps {
   /** The page's platform — the default accent until a pasted link wins. */
   platform: Platform;
   /** Valid video link (any platform) ready to resolve. */
+  onPhotos: (link: DetectedLink) => void;
   onSubmitUrl: (url: string) => void;
   /** Inline recovery after a failed resolve (skips the ad gate). */
   onRetry?: () => void;
@@ -109,6 +110,7 @@ export function UrlField({
   error,
   errorCode,
   platform,
+  onPhotos,
   onSubmitUrl,
   onRetry,
   onNotify,
@@ -161,15 +163,6 @@ export function UrlField({
   }
 
   function submitLink(link: DetectedLink) {
-    if (link.isPhoto) {
-      setLocalError("Photo posts can’t be downloaded as video.");
-      onNotify({
-        kind: "error",
-        title: "That’s a photo post",
-        description: "LAMP TIK downloads video posts only.",
-      });
-      return;
-    }
     setLocalError(null);
     onSubmitUrl(link.url);
   }
@@ -246,7 +239,7 @@ export function UrlField({
         onNotify({
           kind: "success",
           title: "Link pasted",
-          description: `Fetching the clean ${PLATFORMS[link.platform].videoNoun} stream…`,
+          description: link.isPhoto ? "Opening photos…" : `Fetching the clean ${PLATFORMS[link.platform].videoNoun} stream…`,
         });
       });
       afterPasteCommit(() => submitLink(link));
@@ -275,12 +268,12 @@ export function UrlField({
   const renderBadge = (key: string) => (
     <span key={key} className="tool-badge badge-pop">
       <PlatformIcon platform={accent} className="size-3.5" />
-      {accentConfig.detectedLabel}
+      {detected?.isPhoto ? "TikTok photos" : accentConfig.detectedLabel}
     </span>
   );
 
   /** Desktop status detail under the field (the badge lives in the bar). */
-  const statusDetail = detected && notice(detected.platform) ? notice(detected.platform) : detected
+  const statusDetail = detected?.isPhoto ? "TikTok slideshow · photos and available sound" : detected && notice(detected.platform) ? notice(detected.platform) : detected
     ? detected.platform === "tiktok" && detected.videoId
       ? `Detected TikTok ${detected.isShort ? "short link" : "video"} · id ${detected.videoId.slice(0, 8)}…`
       : `Detected ${accentConfig.videoNoun}${detected.isShort ? " short link" : " link"} · ready to fetch`
@@ -476,13 +469,21 @@ export function UrlField({
               <Zap className="size-3.5" fill="currentColor" strokeWidth={0} />
             </span>
             <span className="whitespace-nowrap">
-              <span className="sm:hidden">{t.submitShort}</span>
-              <span className="hidden sm:inline">{t.submit}</span>
+              <span className="sm:hidden">{detected?.isPhoto ? "Show photos" : t.submitShort}</span>
+              <span className="hidden sm:inline">{detected?.isPhoto ? "Show photos" : t.submit}</span>
             </span>
             <ArrowRight className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5" />
           </>
         )}
       </button>
+      {detected && deferredInput === input && !paused(detected.platform) &&
+        ((detected.platform === "instagram" && /\/p\//i.test(new URL(detected.url).pathname)) ||
+         (detected.platform === "tiktok" && detected.isShort)) && (
+        <button className="btn btn-secondary mt-2 min-h-11 w-full text-sm" type="button"
+          disabled={busy} onClick={() => onPhotos(detected)}>
+          {detected.platform === "instagram" ? "Open photos or carousel" : "Open as slideshow"}
+        </button>
+      )}
     </form>
   );
 }

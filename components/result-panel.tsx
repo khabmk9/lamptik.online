@@ -758,6 +758,15 @@ export function ResultPanel({
           </button>
       </div>
 
+      {media.videoHd && (
+        <details className="order-7 my-2 text-sm text-[var(--text-2)]">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">Video playing without sound?</summary>
+          <p>Play the saved MP4, tap the speaker icon and turn up media volume. Check whether audio is going to Bluetooth headphones.</p>
+          <p className="mt-2">{media.hasAudio === false
+            ? "This file has no audio track. Unmuting cannot restore it."
+            : "Compare it with the original post. Some versions omit music even when the original plays it."}</p>
+        </details>
+      )}
       {video.musicTitle ? (
         <p className="order-5 mt-2 flex items-center gap-1.5 text-xs text-[var(--text-3)]">
           <Music2 className="size-3 shrink-0" />
@@ -780,8 +789,9 @@ export function ResultPanel({
       >
         <ShieldCheck className="mt-px size-3.5 shrink-0 text-[var(--ok)]" />
         <span>
-          Check your browser’s Downloads for progress. On iPhone, open Files → Browse → Downloads.
-          On Android, open Files → Downloads. On Windows, press Ctrl+J.
+          Check your browser’s Downloads for progress. On iPhone, open the MP4 in Files → Downloads,
+          then tap Share → Save Video to add it to Photos. On Android, open Files → Downloads.
+          On Windows, press Ctrl+J.
         </span>
       </p>
 

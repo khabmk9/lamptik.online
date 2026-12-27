@@ -36,6 +36,7 @@ import { ResultPanel } from "@/components/result-panel";
 import { clientMirrorStreams } from "@/lib/youtube-client";
 
 import { ToastStack, type ToastItem } from "@/components/toast";
+import dynamic from "next/dynamic";
 import { UrlField } from "@/components/url-field";
 import { cn } from "@/lib/cn";
 import { PLATFORMS, PLATFORM_SAMPLE_URLS, type Platform } from "@/lib/platforms";
@@ -266,6 +267,9 @@ function LoadingConsole({ elapsedMs, copy }: { elapsedMs: number; copy: Download
  * tells a friend about — and it copies the prefix so a link can be built by
  * pasting it in front of a video address.
  */
+const TikTokPhotos = dynamic(() => import("./photo-downloader").then(m => m.PhotoDownloader));
+const InstagramPhotos = dynamic(() => import("./instagram-photo-downloader").then(m => m.InstagramPhotoDownloader));
+
 function UrlPrefixTip() {
   const PREFIX = "https://www.lamptik.online/";
   const [copied, setCopied] = useState(false);
@@ -332,6 +336,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
   const sampleUrl = PLATFORM_SAMPLE_URLS[platform];
   const platformState = providerState(platform);
   const idleStateLabel = paused(platform) || platformState === "degraded" ? modeLabel(platform) : t.ready;
+  const [photos, setPhotos] = useState<{platform: "instagram" | "tiktok"; url: string} | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [video, setVideo] = useState<VideoInfo | null>(null);
   const [media, setMedia] = useState<MediaPayload | null>(null);
@@ -640,8 +645,20 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
+  function openPhotos(link: { platform: Platform; url: string }) {
+    if ((link.platform !== "instagram" && link.platform !== "tiktok") || paused(link.platform)) return;
+    clearPanel();
+    setFailureCode(null);
+    setPhotos({platform: link.platform, url: link.url});
+  }
+
   function reset() {
-    if (!sample) trackEvent("download_another", { platform, attempt_id: attemptId });
+    if (video && !sample) trackEvent("download_another", { platform, attempt_id: attemptId });
+    clearPanel();
+  }
+
+  function clearPanel() {
+    setPhotos(null);
     setRemember(false);
     exampleInserted.current = false;
     sampleUrlRef.current = null;
@@ -833,6 +850,11 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       setFailureCode("PROVIDER_PAUSED");
       return;
     }
+    if (detectedIncoming?.isPhoto) {
+      openPhotos(detectedIncoming);
+      return;
+    }
+    setPhotos(null);
     lastSubmittedUrlRef.current = url;
     // The visitor submitted a real link: the tool is in use, so the post-intent
     // push networks may load from here on (lib/ad-intent.ts). Fires once per
@@ -928,6 +950,13 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
 
     const fail = (apiError: { code?: string; message?: string; hint?: string } | null): void => {
       recordTerminal("resolve_error", apiError?.code ?? "unknown");
+      // Only switch on the photo verdict. A private post or rate limit stays terminal.
+      if (apiError?.code === "UNSUPPORTED_URL" && detectedIncoming &&
+          (detectedIncoming.platform === "instagram" || detectedIncoming.platform === "tiktok") &&
+          /photo|carousel/i.test(apiError.message ?? "")) {
+        openPhotos(detectedIncoming);
+        return;
+      }
       const message = finalMessage(apiError);
       lastFailureRef.current = { url, at: Date.now() };
       setStatus("idle");
@@ -1148,7 +1177,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
               />
             </span>
             <span className="micro whitespace-nowrap">
-              {isLoading ? t.resolving : status === "success" ? t.streamReady : idleStateLabel}
+              {photos ? "Photos" : error ? "Check link" : isLoading ? t.resolving : status === "success" ? t.streamReady : idleStateLabel}
             </span>
           </div>
           <span className="micro hidden shrink-0 whitespace-nowrap sm:block">
@@ -1167,7 +1196,18 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
 
         {/* URL input lives in its own component so typing never re-renders
             the page, the result panel, or the toast stack. */}
+        {photos ? (
+          <div>
+            <button type="button" className="btn btn-secondary mb-2 min-h-11 px-4 text-sm" onClick={reset}>
+              Use another link
+            </button>
+            {photos.platform === "instagram"
+              ? <InstagramPhotos initialUrl={photos.url} />
+              : <TikTokPhotos initialUrl={photos.url} />}
+          </div>
+        ) : (
         <UrlField
+          onPhotos={openPhotos}
           inputRef={inputRef}
           seed={seed}
           busy={isLoading}
@@ -1189,14 +1229,15 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
           copy={t}
         />
 
-        <UrlPrefixTip />
+        )}
+        {!photos && platform === "tiktok" && <UrlPrefixTip />}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-[var(--text-2)] sm:text-sm">
           <span className="inline-flex min-w-0 items-center gap-1.5">
             <ShieldCheck className="size-3.5 shrink-0 text-[var(--ok)]" />
             <span>{t.privacy}</span>
           </span>
-          {sampleUrl && !paused(platform) && (<button
+          {!photos && sampleUrl && !paused(platform) && (<button
             type="button"
             disabled={isLoading}
             onClick={loadSample}
