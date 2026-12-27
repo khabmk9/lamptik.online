@@ -30,9 +30,9 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   // read as one page four times.
   // ---------------------------------------------------------------------
   "download-videos-united-states": {
-    query: "How do I download a video in the United States?",
+    query: "Where did my TikTok download go?",
     answer:
-      "Paste the public link into the field above — TikTok, Reels, YouTube or Facebook — and tap the download button: the MP4 goes to your browser's Downloads folder with no app and no account. US copyright still belongs to the person who made the clip; fair use under 17 U.S.C. §107 is a defence you argue afterwards, not a permission granted up front.",
+      "On iPhone, check Safari’s Downloads list, then look in Files under iCloud Drive or On My iPhone. On a Windows PC, press Ctrl + J in Chrome or Edge and choose Show in folder beside the completed file.",
     comparison: [
       {
         label: "Where the file comes from",

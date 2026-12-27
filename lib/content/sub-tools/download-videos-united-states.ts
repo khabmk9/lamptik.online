@@ -1,114 +1,85 @@
 import type { SubTool } from "@/lib/content/sub-tool-types";
 
-/**
- * Country intent, US edition.
- *
- * The query this page answers is not "tiktok downloader" — the home page owns
- * that — it is the same request written by someone in the US, where the two
- * local facts that change the answer are the DMCA/fair-use frame and an app
- * that has spent two years one deadline away from being unavailable. Both are
- * addressed directly; nothing here claims a US-only capability, because the
- * resolver has no geo check and inventing one would be a lie a visitor can
- * disprove with a VPN.
- */
 export const entry: SubTool = {
   slug: "download-videos-united-states",
   platform: "tiktok",
-  title: "Save TikTok Videos on iPhone or PC | US Guide",
-  socialTitle: "Save TikTok Videos on iPhone or PC | US Guide",
-  description: "On iPhone, open the saved MP4 in Files and use Share → Save Video to add it to Photos. Find the file on your PC or save individual slideshow photos.",
+  title: "Where TikTok Downloads Go on iPhone and PC | US Guide",
+  socialTitle: "Find a TikTok Download on iPhone or Windows",
+  description: "Saved a TikTok but can’t find it? Check Safari’s download location, move an MP4 from Files to Photos, or open the exact folder in Chrome or Edge on Windows.",
   keywords: [
-    "tiktok video downloader no watermark",
-    "tiktok downloader no watermark hd",
-    "download tiktok video no watermark hd",
-    "download tiktok video with link",
-    "tiktok video downloader online",
-    "tiktok downloader pc",
-    "tiktok mp3 download without watermark",
-    "tiktok video download 4k without watermark",
+    "where do TikTok downloads go",
+    "TikTok video in Files but not Photos",
+    "find TikTok downloads on Windows",
   ],
-  eyebrow: "United States · TikTok no watermark · HD MP4 + MP3",
-  h1Lead: "TikTok video downloader,",
-  h1Accent: "on iPhone and PC.",
-  lede: "On iPhone, open the saved MP4 in Files and use Share → Save Video to add it to Photos. On a PC, open your browser’s downloads list to find the file. If the original post is a swipeable slideshow, use the photo tool below instead.",
-  chips: ["No watermark", "HD MP4 + MP3", "No app"],
+  eyebrow: "United States · Safari, Chrome and Edge",
+  h1Lead: "Find a saved TikTok",
+  h1Accent: "on iPhone or PC.",
+  lede: "Already tapped Download? Check the browser you used before saving another copy. Safari can put the file in iCloud Drive, while Chrome or Edge can show you the exact folder on a Windows PC.",
+  chips: ["iPhone Files", "Windows Downloads", "MP4 or photos"],
   facts: [
-    ["Copyright basis", "Fair use · 17 U.S.C. §107"],
-    ["Notices", "DMCA · 17 U.S.C. §512"],
-    ["Best quality", "576×1024 (measured)"],
+    ["Video", "MP4 when available"],
+    ["iPhone", "Files → Browse"],
+    ["Windows", "Ctrl + J"],
     ["Price", "Free"],
   ],
   steps: [
     {
-      title: "Copy the link the share sheet gives you",
+      title: "Check the download status",
       body:
-        "In TikTok, Share then Copy link: a full tiktok.com/@user/video/ID URL and a vt.tiktok.com short link both work, and the short one is expanded server-side. Reels, YouTube (watch, /shorts/, youtu.be) and Facebook (fb.watch, /share/) are handled by the same pattern, so the page never needs you to dig a permalink out of page source. A profile URL is not a post — the page says so instead of guessing which video you meant.",
+        "For a new save, copy the link to a public TikTok you have permission to save, paste it above and choose an available file. If you already started a download, open Safari’s Downloads list or press Ctrl + J in Chrome or Edge on Windows. Wait for the progress indicator to finish.",
     },
     {
-      title: "Take the file out of Downloads",
+      title: "Open the finished file",
       body:
-        "Chrome and Edge on Windows and macOS write straight to Downloads; Safari on macOS does too. On an iPhone, Safari writes to Files → On My iPhone → Downloads, because iOS does not let a browser touch the camera roll — long-press the file there and choose Share → Save Video. If your Downloads folder is redirected into OneDrive or iCloud Drive, save locally first; a sync client locking the file mid-write is the one failure that looks like a broken download.",
+        "On iPhone, open the MP4 from the download list and tap Share → Save Video if offered. On Windows, choose Show in folder beside the finished download. That opens its actual location even if you chose a different folder when saving.",
     },
   ],
   notes: [
     {
-      title: "What US copyright actually covers",
+      title: "When the iPhone Downloads folder looks empty",
       body:
-        "A public post can be watched by anyone; the copyright still belongs to the person who made it. 17 U.S.C. §107 is fair use — a defence you raise afterwards, not a permission granted in advance — and personal reference, commentary and criticism are the ground it is usually argued on. Republishing someone else's clip on your own feed is a different act with a different answer, and removing a watermark to pass a video off as yours is the version that draws claims. §512 is the DMCA notice-and-takedown route aimed at whoever hosts or republishes a file. This is a description of the framework, not legal advice for your situation.",
+        "Open Settings → Apps → Safari → Downloads. Check which location is selected. In Files, tap Browse, open iCloud Drive or On My iPhone, then open Downloads. If Safari shows a custom folder, browse to that folder instead.",
     },
     {
-      title: "Why a US link sometimes stops resolving",
+      title: "When Windows shows two copies",
       body:
-        "TikTok's US service has run through a divestiture law, court stays and repeated deadline extensions, so the app can be unavailable while its public CDN keeps serving video. A link you copied before the app went down still resolves, because resolution reads the public stream rather than the app. What never resolves is media the platform has stopped serving to anonymous requests: deleted posts, private and friends-only accounts, and uploads the creator restricted.",
+        "Look at the download times and open the completed file from the browser list. If a filename ends in .crdownload, the browser has not finished writing it. Check progress or use Resume if available. Renaming the file to .mp4 will not complete the transfer.",
     },
     {
-      title: "The page is English, the tool is not gated",
+      title: "When a post has several pictures",
       body:
-        "Country pages on this site exist because the query is typed with a country in it, not because the resolver behaves differently there. If you are reading this from the UK, Canada, Germany or anywhere else, the download is identical — and there is no upsell, VPN requirement or regional price waiting at the end of it.",
+        "A swipeable TikTok post can contain separate images and a soundtrack. Save the pictures you want with the photo tool. If a separate sound option appears, it saves an audio file. Playing a single picture will not play that soundtrack.",
     },
   ],
   faqs: [
     {
-      question: "Do I have to be in the United States to use this page?",
+      question: "Why is my TikTok in Files but missing from Photos?",
       answer:
-        "No. Nothing here checks your location and nothing is blocked outside the US. The page answers the US phrasing of the question and explains the two things that are genuinely local: which copyright framework applies to what you do with the file, and what happens when the TikTok app itself is unavailable.",
+        "Safari can save a video as a document. Open the completed MP4 in Files and choose Share → Save Video if available. For a picture, use Save Image. An audio-only file stays in Files.",
     },
     {
-      question: "Is downloading a TikTok video legal in the US?",
+      question: "How do I find the video if I forgot its filename?",
       answer:
-        "It depends on the use, not the download. Saving a public video for personal reference or commentary is the case fair use is usually argued on; republishing someone else's clip as your own, or stripping a watermark to obscure who made it, is where claims actually start. The site's longer guide walks through the same distinction without pretending to be legal advice.",
+        "Check the browser’s download list for the time you saved it. On iPhone, check Recents in Files. On Windows, open the containing folder from Chrome or Edge and sort by Date modified.",
     },
     {
-      question: "Can I download from a private US account?",
+      question: "Why did I get sound but no picture?",
       answer:
-        "No, and no session is ever used to try. Private, friends-only and deleted posts expose no public stream, so there is nothing for the resolver to request; the page reports that instead of handing you a zero-byte file. Any downloader that asks for your TikTok or Instagram password to reach a private post is asking for the account, not the video.",
+        "Check the file extension. An MP3 contains audio only. Return to the original public post and choose MP4 if it is offered. For a photo post, save the slides individually.",
     },
     {
-      question: "Why is my file 720p when TikTok plays sharper?",
+      question: "Can I open a private post with this tool?",
       answer:
-        "Because the tool hands you TikTok's play address, not its in-app upscale. Three posts measured on 2026-11-13 — a 2019 upload, a 2022 one and a 2025 one — all served 576×1024 through that address, while the app played them sharper. The file is reported at that size and never upscaled: a smaller source relabelled 1080p is a bigger file with the same detail.",
-    },
-    {
-      question: "Does a carrier-locked iPhone change anything?",
-      answer:
-        "No. Everything happens in the browser, so the SIM, the carrier and any device-financing lock are irrelevant — there is no app to install and no profile to trust. On a US iPhone the only step people get stuck on is Files → Downloads → Share → Save Video, which is an iOS rule rather than a download failure.",
-    },
-    {
-      question: "Can I get a 4K TikTok download without a watermark?",
-      answer:
-        "No. The file this tool hands back is the single MP4 TikTok's play address serves, and three posts measured on 2026-11-13 — 2019, 2022 and 2025 uploads — all came back 576×1024. A 4K label here would describe a file nobody received, so the page says 576×1024 and nothing else.",
+        "No. Use a public post you own or have permission to save. LampTik does not need your TikTok password.",
     },
   ],
-  appName: "LAMP TIK - TikTok Video Downloader (No Watermark, HD)",
+  appName: "LampTik – Save TikTok Videos on iPhone and Windows",
   features: [
-    "TikTok, Reels, YouTube and Facebook from one page",
-    "Watermark-free MP4 from the source stream",
-    "MP3 extraction for the same link",
-    "vt.tiktok.com and fb.watch short links resolved",
-    "No app, account or SMS verification",
-    "Free to use",
+    "Public TikTok link input",
+    "Available video and audio options",
+    "Guidance for Safari, Chrome and Edge",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-28",
   related: ["tiktok-video-download-iphone", "tiktok-photo-downloader", "tiktok-video-for-capcut"],
   relatedHeading: "Choose a task",
   guides: [
