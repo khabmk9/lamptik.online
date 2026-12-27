@@ -13,10 +13,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-united-kingdom",
   platform: "instagram",
-  title: "Instagram Reels Downloader UK - No Watermark, Online",
-  socialTitle: "Instagram Reels Downloader for the UK - Original MP4, No Watermark",
-  description:
-    "Download Instagram Reels in the UK without a watermark: paste the link and save the 720×1280 MP4 Instagram serves, measured 2026-11-13. No login, no app.",
+  title: "Instagram Reels in the UK | Save MP4 and Check Sound",
+  socialTitle: "Instagram Reels in the UK | Save MP4 and Check Sound",
+  description: "Before importing a Reel into an editor, play the saved MP4 with the volume up. Learn how to check for sound and save a separate audio file from your own Reel.",
   keywords: [
     "instagram reels downloader uk",
     "reels downloader online without watermark",
@@ -28,9 +27,8 @@ export const entry: SubTool = {
   ],
   eyebrow: "United Kingdom · Reels without watermark · online",
   h1Lead: "Instagram Reels downloader,",
-  h1Accent: "no watermark, online.",
-  lede:
-    "The UK spelling of the request: an online Reels downloader that needs no login and installs nothing. Paste an instagram.com/reel/ link and save the MP4 Instagram serves — 720×1280 class in our 2026-11-13 measurement, not the 1080×1920 the player displays — with its AAC audio already inside it, so it plays first time in QuickTime, VLC or Photos. TikTok, YouTube and Facebook sit one tap below. Nothing here is gated to UK visitors — the country wording explains the local copyright rules, it does not enforce them.",
+  h1Accent: "with sound when available.",
+  lede: "Before importing a Reel into an editor, play the saved MP4 with the volume up. In our test, a 43.83-second Reel included AAC audio inside a 3.19 MB video. If your editor needs a separate audio file, see the sound guide below.",
   chips: ["No watermark", "MP4, audio inside", "No login"],
   facts: [
     ["Copyright basis", "CDPA 1988 · s.30"],
@@ -108,12 +106,9 @@ export const entry: SubTool = {
     "Works in Safari, Chrome and Firefox",
     "Free to use",
   ],
-  related: [
-    "download-videos-united-states",
-    "download-videos-canada",
-    "download-videos-germany",
-  ],
-  relatedHeading: "The same page for another country",
+  updatedAt: "2026-12-27",
+  related: ["instagram-reels-audio", "instagram-reels-to-mp4"],
+  relatedHeading: "Choose a task",
   guides: [
     { slug: "download-tiktok-video-without-watermark" },
     { slug: "is-downloading-tiktok-videos-legal", anchor: "Where the legal line sits" },

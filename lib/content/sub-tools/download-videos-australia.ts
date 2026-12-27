@@ -15,10 +15,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-australia",
   platform: "tiktok",
-  title: "Download Videos in Australia - TikTok MP4 or audio, No App",
-  socialTitle: "Download TikTok Videos in Australia - MP4 or audio, No App",
-  description:
-    "Save TikTok videos as MP4 or audio in Australia. Paste a public link; the file the platform serves downloads directly. No app, no login.",
+  title: "TikTok Downloads in Australia | Short Links and Slideshows",
+  socialTitle: "TikTok Downloads in Australia | Short Links and Slideshows",
+  description: "Open the shared TikTok link in your browser first. See where to paste short links and how to save individual slideshow images in Australia.",
   keywords: [
     "download tiktok video australia",
     "tiktok downloader australia mp4",
@@ -31,8 +30,7 @@ export const entry: SubTool = {
   eyebrow: "Australia · TikTok first, all four platforms",
   h1Lead: "Downloading videos",
   h1Accent: "in Australia.",
-  lede:
-    "TikTok first — this page mounts the TikTok downloader, because short links and photo posts are where Australian links most often fail. Reels, YouTube and Facebook are available from the same site when their platforms expose a public stream. Paste a public link to download the file the platform serves; no app, no account, and no login form asking for a password it has no business holding.",
+  lede: "Open the shared TikTok link in your browser first. If the address contains /photo/, choose the photo tool below. For /video/, paste the full address above. To save mobile data when you only need sound, check for an audio option before saving an MP4.",
   chips: ["Australian English", "MP4 or audio", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act 1968 (Cth)"],
@@ -105,13 +103,9 @@ export const entry: SubTool = {
     "Reels, YouTube and Facebook from the same site when available",
     "Free, no account, no app",
   ],
-  related: [
-    "download-videos-united-kingdom",
-    "download-videos-canada",
-    "download-videos-united-states",
-    "download-videos-germany",
-  ],
-  relatedHeading: "The same page for another country",
+  updatedAt: "2026-12-27",
+  related: ["vt-tiktok-com-downloader", "tiktok-photo-downloader", "tiktok-mp3-downloader", "instagram-reels-audio"],
+  relatedHeading: "Choose a task",
   guides: [
     { slug: "download-tiktok-video-without-watermark" },
     { slug: "is-downloading-tiktok-videos-legal", anchor: "The legal question, in plain terms" },

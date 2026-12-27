@@ -1,4 +1,5 @@
 import { coreRevisions } from "@/lib/core-revisions";
+import { SUB_TOOLS } from "@/lib/content/sub-tools";
 import { GUIDE_LIST } from "@/lib/content/guides";
 import { siteUrl } from "@/lib/site";
 
@@ -25,12 +26,16 @@ const PRIORITY_PAGES = [
   { path: "/facebook-video-downloader", lastModified: coreRevisions["/facebook-video-downloader"], changefreq: "daily" },
   { path: "/youtube-downloader", lastModified: coreRevisions["/youtube-downloader"], changefreq: "daily" },
   { path: "/twitter-video-downloader", lastModified: coreRevisions["/twitter-video-downloader"], changefreq: "daily" },
-  // The four sub-tools the guides link into most: audio and photo extraction,
-  // the short-link page, and YouTube-to-MP3.
-  { path: "/tiktok-mp3-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
-  { path: "/tiktok-photo-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
-  { path: "/vt-tiktok-com-downloader", lastModified: "2026-11-14", changefreq: "weekly" },
-  { path: "/youtube-to-mp3", lastModified: "2026-11-14", changefreq: "weekly" },
+  // Keep edit dates in sync with the main sitemap.
+  ...SUB_TOOLS.filter(({ slug }) => [
+    "tiktok-mp3-downloader", "tiktok-photo-downloader", "vt-tiktok-com-downloader",
+    "youtube-to-mp3", "tiktok-video-download-iphone", "instagram-reels-audio",
+    "facebook-reels-downloader",
+  ].includes(slug)).map((tool) => ({
+    path: `/${tool.slug}`,
+    lastModified: tool.updatedAt ?? "2026-11-14",
+    changefreq: "weekly",
+  })),
   // Every guide hub: the editorial cluster that links into the pages above.
   // Mapped rather than listed, so a new guide cannot be left out of the
   // priority file while its URL sits in the inventory.

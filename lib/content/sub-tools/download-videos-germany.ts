@@ -13,10 +13,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-germany",
   platform: "youtube",
-  title: "YouTube Video Downloader Germany - MP4 & MP3",
-  socialTitle: "YouTube Video herunterladen - MP4 and Honest MP3 for Germany",
-  description:
-    "Download YouTube videos in Germany as MP4 or MP3: paste the link, no app. Region locks and DRM are named, not bypassed. TikTok video herunterladen too.",
+  title: "YouTube Downloads in Germany | Check Available Formats",
+  socialTitle: "YouTube Downloads in Germany | Check Available Formats",
+  description: "Check whether a video you own or have permission to save has a supported download. See which formats are available in Germany.",
   keywords: [
     "youtube downloader germany",
     "youtube video herunterladen",
@@ -26,11 +25,10 @@ export const entry: SubTool = {
     "tiktok video download ohne wasserzeichen",
     "youtube video downloader kostenlos",
   ],
-  eyebrow: "Germany · YouTube herunterladen · MP4 + MP3",
+  eyebrow: "Germany · YouTube · Limited availability",
   h1Lead: "YouTube video downloader,",
-  h1Accent: "One MP4, and an honest MP3.",
-  lede:
-    "The request in Germany is usually typed as \"YouTube video herunterladen\" — this is the English answer, with the German-language landing at /de. Paste a watch, /shorts/, youtu.be or music.youtube.com link and save the MP4 YouTube published, or one honest MP3 of its audio with the bitrate actually received. TikTok, Reels and Facebook sit one tap below. Region locks and DRM are reported, not routed around.",
+  h1Accent: "check available formats.",
+  lede: "Check whether a video you own or have permission to save has a supported download. Availability is limited. A listed MP4 may contain both picture and sound. If you need audio alone, check for a separate option before downloading.",
   chips: ["YouTube first", "MP4 + MP3", "No app"],
   facts: [
     ["Copyright basis", "UrhG · §53 private copies"],
@@ -108,12 +106,9 @@ export const entry: SubTool = {
     "No app, account or install",
     "Free to use",
   ],
-  related: [
-    "download-videos-united-states",
-    "download-videos-united-kingdom",
-    "download-videos-canada",
-  ],
-  relatedHeading: "The same page for another country",
+  updatedAt: "2026-12-27",
+  related: ["youtube-shorts-downloader", "youtube-video-download-iphone"],
+  relatedHeading: "Choose a task",
   guides: [
     {
       slug: "download-tiktok-audio-as-mp3",

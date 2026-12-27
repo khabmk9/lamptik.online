@@ -14,10 +14,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-united-states",
   platform: "tiktok",
-  title: "TikTok Video Downloader No Watermark MP4 - US",
-  socialTitle: "TikTok Video Downloader Without Watermark - MP4 and MP3",
-  description:
-    "Download TikTok videos in the US without a watermark: paste the link and save the MP4 TikTok serves, or an MP3 of the same sound. No app, no account.",
+  title: "Save TikTok Videos on iPhone or PC | US Guide",
+  socialTitle: "Save TikTok Videos on iPhone or PC | US Guide",
+  description: "On iPhone, open the saved MP4 in Files and use Share → Save Video to add it to Photos. Find the file on your PC or save individual slideshow photos.",
   keywords: [
     "tiktok video downloader no watermark",
     "tiktok downloader no watermark hd",
@@ -30,9 +29,8 @@ export const entry: SubTool = {
   ],
   eyebrow: "United States · TikTok no watermark · HD MP4 + MP3",
   h1Lead: "TikTok video downloader,",
-  h1Accent: "no watermark, in HD.",
-  lede:
-    "The US phrasing of the request, answered literally: paste a tiktok.com link or a vt.tiktok.com short link and save the HD MP4 TikTok serves its own player — no username overlay, no app, no account, nothing to install on a PC or a phone. Reels, YouTube and Facebook sit one tap below on the same page. A 4K entry appears only when the creator actually uploaded 4K; nothing is upscaled to make a bigger file look better.",
+  h1Accent: "on iPhone and PC.",
+  lede: "On iPhone, open the saved MP4 in Files and use Share → Save Video to add it to Photos. On a PC, open your browser’s downloads list to find the file. If the original post is a swipeable slideshow, use the photo tool below instead.",
   chips: ["No watermark", "HD MP4 + MP3", "No app"],
   facts: [
     ["Copyright basis", "Fair use · 17 U.S.C. §107"],
@@ -110,12 +108,9 @@ export const entry: SubTool = {
     "No app, account or SMS verification",
     "Free to use",
   ],
-  related: [
-    "download-videos-united-kingdom",
-    "download-videos-canada",
-    "download-videos-germany",
-  ],
-  relatedHeading: "The same page for another country",
+  updatedAt: "2026-12-27",
+  related: ["tiktok-video-download-iphone", "tiktok-photo-downloader", "tiktok-video-for-capcut"],
+  relatedHeading: "Choose a task",
   guides: [
     {
       slug: "is-downloading-tiktok-videos-legal",

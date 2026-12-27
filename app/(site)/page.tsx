@@ -60,16 +60,22 @@ export const metadata: Metadata = {
 const CAPABILITIES = [
   {
     index: "01",
+    href: "/vt-tiktok-com-downloader",
+    label: "Open a TikTok short link",
     title: "Why does a TikTok short link fail?",
     body: "A vm.tiktok.com or vt.tiktok.com link redirects to the post. If the redirect fails, open the link in your browser and copy the full tiktok.com/@creator/video/… address. Check that the post is still public.",
   },
   {
     index: "02",
+    href: "/tiktok-mp3-downloader",
+    label: "Save TikTok audio as MP3 or M4A",
     title: "Should I choose MP4 or MP3?",
     body: "Choose MP4 to keep the video and its sound. Choose MP3 for sound alone when the post offers an audio file. Renaming an MP4 to .mp3 does not convert it.",
   },
   {
     index: "03",
+    href: "/tiktok-video-download-iphone",
+    label: "Move a TikTok from Files to Photos on iPhone",
     title: "Where did my download go?",
     body: "Check Downloads in your browser first. On iPhone, open Files and look in Downloads under iCloud Drive or On My iPhone. On Android, open Files and choose Downloads. A saved MP4 may take time to appear in Photos.",
   },
@@ -293,31 +299,31 @@ export default function HomePage() {
                 href="/download-videos-united-states"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
-                US video downloader
+                Save TikTok videos in the US
               </Link>
               <Link
                 href="/download-videos-united-kingdom"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
-                UK video downloader
+                Save Instagram Reels in the UK
               </Link>
               <Link
                 href="/download-videos-germany"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
-                Downloader für Deutschland
+                YouTube availability in Germany
               </Link>
               <Link
                 href="/download-videos-canada"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
-                Canada video downloader
+                Facebook video quality in Canada
               </Link>
               <Link
                 href="/download-videos-australia"
                 className="text-[var(--text-2)] underline decoration-[var(--line-strong)] underline-offset-4 transition-colors duration-300 hover:text-[var(--text)]"
               >
-                Australia video downloader
+                TikTok short links in Australia
               </Link>
             </nav>
 
@@ -366,6 +372,9 @@ export default function HomePage() {
                           {item.title}
                         </h3>
                         <p className="body-6 mt-2 max-w-xl">{item.body}</p>
+                        <Link href={item.href} className="mt-2 inline-block text-sm text-[var(--accent-text)] underline underline-offset-4">
+                          {item.label}
+                        </Link>
                       </div>
                     </Reveal>
                   ))}
@@ -400,7 +409,7 @@ export default function HomePage() {
               </Reveal>
 
               <div className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                {GUIDE_LIST.slice(0, 3).map((guide, index) => (
+                {GUIDE_LIST.filter((guide) => ["download-tiktok-video-without-watermark", "instagram-reels-audio-download", "measured-video-files-vs-1080p-labels"].includes(guide.slug)).map((guide, index) => (
                   <Reveal key={guide.slug} delay={index * 70}>
                     <Link
                       href={`/guides/${guide.slug}`}

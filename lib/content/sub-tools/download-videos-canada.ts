@@ -15,10 +15,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "download-videos-canada",
   platform: "facebook",
-  title: "Download Videos in Canada - Facebook HD Without an App",
-  socialTitle: "Download Videos in Canada - Facebook, Reels, TikTok and YouTube",
-  description:
-    "Save Facebook videos in HD in Canada. Reels, TikTok and YouTube links save the MP4 each platform serves, with its audio. No app, no login.",
+  title: "Facebook Videos in Canada | Compare HD and SD File Sizes",
+  socialTitle: "Facebook Videos in Canada | Compare HD and SD File Sizes",
+  description: "Compare Facebook Reel sizes before saving an MP4 in Canada. Our test used 3.21 MB for HD and 1.00 MB for SD, with audio in both files.",
   keywords: [
     "download facebook video canada",
     "facebook video downloader canada hd",
@@ -31,8 +30,7 @@ export const entry: SubTool = {
   eyebrow: "Canada · Facebook first, all four platforms",
   h1Lead: "Downloading videos",
   h1Accent: "in Canada.",
-  lede:
-    "Facebook first — this page mounts the Facebook downloader, because the long Watch upload and the page-posted clip are where Canadian links most often fail — with Reels, TikTok and YouTube one tap below. Paste a public link and the HD MP4 arrives with its audio already muxed in; no app, no account, and no login form asking for a password it has no business holding.",
+  lede: "Saving on mobile data? In our test, the same Facebook Reel used 3.21 MB in HD and 1.00 MB in SD. Both files included audio. Check the sizes on your own link before deciding which version to keep.",
   chips: ["Canadian English", "HD Watch videos", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act · s.29"],
@@ -105,13 +103,9 @@ export const entry: SubTool = {
     "MP3 extraction from the same link",
     "Free, no account, no app",
   ],
-  related: [
-    "download-videos-united-states",
-    "download-videos-united-kingdom",
-    "download-videos-germany",
-    "download-videos-australia",
-  ],
-  relatedHeading: "The same page for another country",
+  updatedAt: "2026-12-27",
+  related: ["facebook-reels-downloader", "download-facebook-live-video"],
+  relatedHeading: "Choose a task",
   guides: [
     { slug: "download-tiktok-video-without-watermark" },
     { slug: "is-downloading-tiktok-videos-legal", anchor: "The legal question, in plain terms" },

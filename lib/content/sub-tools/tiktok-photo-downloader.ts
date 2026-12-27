@@ -14,11 +14,9 @@ export const entry: SubTool = {
   slug: "tiktok-photo-downloader",
   platform: "tiktok",
   toolKind: "photo",
-  title: "TikTok Photo Downloader - Save Every Slideshow Image",
-  socialTitle:
-    "TikTok Photo Downloader - Save Every Slide of a Slideshow in Original Quality",
-  description:
-    "Download every photo in a TikTok slideshow at full resolution. Paste the post link, tap a slide, get a clean JPG or WebP. No app, login or watermark.",
+  title: "TikTok Photo Downloader | Save Slideshow Images and Sound",
+  socialTitle: "Save TikTok slideshow photos and sound separately",
+  description: "Paste a public TikTok photo link, choose individual JPG or WebP slides and save the soundtrack separately when available. No screen recording needed.",
   keywords: [
     "tiktok photo downloader",
     "tiktok slideshow downloader",
@@ -35,8 +33,7 @@ export const entry: SubTool = {
   eyebrow: "TikTok photo mode — every slide, one at a time",
   h1Lead: "TikTok slideshows.",
   h1Accent: "Every slide, saved.",
-  lede:
-    "Paste the photo post's link, then tap each slide to save it at the resolution TikTok serves — no screenshot, no crop, no recompression. A photo post is not a video with the sound turned off: TikTok publishes an ordered set of images and no MP4 at all, which is exactly why the video downloader refuses these links.",
+  lede: "Copy the link to a public TikTok slideshow you can save. Select the slides you want in the grid. For a post with a soundtrack, look below the last image for Save the original sound. The images and audio download as separate files.",
   chips: ["No watermark", "Original image format", "Up to 35 slides"],
   facts: [
     ["Source", "Photo-mode post"],
@@ -57,6 +54,10 @@ export const entry: SubTool = {
     },
   ],
   notes: [
+    {
+      title: "How to keep the photos in order",
+      body: "If you want slides 2, 5 and 8 from a carousel, save those three thumbnails. Sort the files by slide number before importing them into an editor. Sorting by download time can put the last slide first. Add the separate sound file only if you have permission to use it.",
+    },
     {
       title: "Photo post or video post? Check the URL",
       body: "A slideshow URL contains /photo/ and returns an ordered image list. The video downloader rejects that link by design because there is no MP4 to resolve; this page saves each slide separately in the JPG or WebP file TikTok serves. If the post is a normal /video/ link, use the TikTok video downloader instead. Each slide keeps its own resolution, so a 12-slide post is 12 small downloads rather than one archive.",
@@ -117,7 +118,7 @@ export const entry: SubTool = {
     "Optional original-sound download for the post",
     "No watermark, no app, no account",
   ],
-  updatedAt: "2026-12-24",
+  updatedAt: "2026-12-27",
   related: [
     "tiktok-mp3-downloader",
     "vt-tiktok-com-downloader",
