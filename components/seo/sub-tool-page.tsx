@@ -153,6 +153,11 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
                     </p>
                     <p className="pretty mt-1.5 text-sm leading-relaxed text-[var(--text-2)]">
                       {answer.answer}
+                      {tool.slug === "instagram-reels-audio" && (
+                        <Link href="/audio-extractor" className="mt-2 block font-semibold underline underline-offset-4">
+                          Extract WAV from a saved video
+                        </Link>
+                      )}
                     </p>
                   </div>
                 ) : null}

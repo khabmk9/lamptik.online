@@ -218,7 +218,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   "tiktok-video-download-iphone": {
     query: "How do I download a TikTok video on iPhone without an app?",
     answer:
-      "Copy the link in TikTok, open this page in Safari, paste, and tap Download Video. The file lands in Files → Downloads; long-press it and choose Share → Save Video to put it in Photos.",
+      "Copy a public TikTok link you have permission to save. Paste it here in Safari and choose Download Video. Open the finished MP4 in Files, then tap Share → Save Video to add it to Photos.",
     comparison: [
       {
         label: "Install",
@@ -227,7 +227,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
       },
       {
         label: "Where the file goes",
-        ours: "Files → Downloads, then Photos after one Share tap",
+        ours: "Your selected Safari folder, then Photos via Share → Save Video",
         theirs: "\"Saved\" with no path given, usually into an app sandbox you cannot find",
       },
       {
@@ -262,32 +262,10 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   },
 
   "instagram-reels-audio": {
-    // The old answer promised "an audio file with no video track attached" and
-    // "the post's audio track, extracted once" — which the page's own FAQ
-    // contradicted ("Why did I get a video when I asked for audio?") and which
-    // the resolver cannot do: Instagram publishes no audio-only stream. A
-    // snippet block is the one line a searcher reads before clicking, so a
-    // claim there has to match the file that actually arrives.
     query: "How do I download audio from an Instagram Reel?",
     answer:
-      "Copy the Reel's link, paste it above and download: that saves the Reel with its original AAC soundtrack, not a silent video and not a re-encode. Instagram publishes no audio-only stream, so the MP3 comes from that saved MP4 on your own device — VLC's Convert/Save, or one ffmpeg command.",
-    comparison: [
-      {
-        label: "Login wall",
-        ours: "Public Reels resolve with no session and no cookie",
-        theirs: "\"Log in to continue\", or a browser extension reading your feed",
-      },
-      {
-        label: "What the file is",
-        ours: "The Reel itself, MP4 with the original AAC track and no re-encode",
-        theirs: "An \"MP3\" that is a server-side transcode of the video, adding a second lossy generation",
-      },
-      {
-        label: "Getting the MP3",
-        ours: "Extracted locally from the file you already have, with an exact one-line command",
-        theirs: "Held behind a countdown, a re-upload, or a paid \"HD\" tier",
-      },
-    ],
+      "Save a public Reel you have permission to use as an MP4. Play the saved file with sound on. If you hear the track, you can extract it as WAV here or convert it to MP3 in VLC.",
+    comparison: [],
   },
 
   "facebook-reels-downloader": {

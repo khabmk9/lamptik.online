@@ -1,31 +1,11 @@
 import type { SubTool } from "@/lib/content/sub-tool-types";
 
-/**
- * Getting the sound out of an Instagram Reel, answered honestly.
- *
- * Search Console gives this page two queries in 90 days and both are
- * "download the audio" wording: `instagram reel audio download` (position 63)
- * and `insta post audio extractor` (position 47). The page was titled for
- * "Finder … Extract", so it ranked for wording it did not carry and did not
- * rank for the wording it did — position 47 is not a CTR problem, it is a
- * relevance one.
- *
- * Instagram mixes the soundtrack into the video and publishes no audio-only
- * stream, so the page still refuses to promise a one-click MP3: it saves the
- * Reel with its audio intact and explains the two honest routes to the sound.
- * The query now appears in the title, the H1, the first sentence, the steps and
- * the FAQ, which is the only thing a rewrite can change.
- */
 export const entry: SubTool = {
   slug: "instagram-reels-audio",
   platform: "instagram",
-  // 57 characters, exact query first. Both measured queries contain this
-  // phrase, and the earlier "Finder" wording contained neither.
-  title: "Save Instagram Reels With Audio | Download MP4 by Link",
-  socialTitle: "Save Instagram Reels With Audio | Download MP4 by Link",
-  // 154 characters: query, then the two things that decide the click —
-  // no login, and a route to MP3 that does not cost money.
-  description: "Save a public Instagram Reel as an MP4 with sound when available. Check for audio before converting to MP3 and learn what to do if a Reel plays silently.",
+  title: "Instagram Reel Audio Download | MP4 to WAV or MP3 Guide",
+  socialTitle: "Save Instagram Reel Audio as WAV or Make an MP3 in VLC",
+  description: "Save a public Instagram Reel as MP4, check for sound, then extract WAV in your browser or make an MP3 in VLC. Learn what to check if the clip is silent.",
   keywords: [
     "Instagram Reel audio download",
     "download audio from Instagram Reel",
@@ -42,27 +22,25 @@ export const entry: SubTool = {
     "save Reel sound",
     "Instagram audio download no login",
   ],
-  eyebrow: "Instagram Reels - download the audio, keep the sound",
+  eyebrow: "Instagram Reels",
   h1Lead: "Instagram Reel audio download.",
-  h1Accent: "Check the sound in your MP4.",
-  lede: "Paste a public Reel link and download the MP4. Play the saved file with the volume up before converting it. If the file contains sound, you can extract it on your device. An MP3 conversion cannot restore a missing track.",
-  chips: ["Audio when available", "No login", "MP3 guide"],
+  h1Accent: "From video to sound.",
+  lede: "Already have the video? Skip the link field. A voice-over and music mixed into one track will stay together in the audio file.",
+  chips: ["MP4 by link", "WAV from a file", "MP3 guide"],
   facts: [
-    ["Audio track", "AAC, inside the MP4"],
-    ["Separate MP3", "Convert locally"],
+    ["Audio track", "Inside MP4 if available"],
+    ["Audio export", "WAV in browser"],
     ["Works with", "Reels and video posts"],
     ["Price", "Free"],
   ],
   steps: [
     {
-      title: "Paste the Reel link",
-      body:
-        "Open the Reel in Instagram, tap Share then Copy link, and paste it above. Public Reels, video posts and IGTV links resolve without an account; photo carousels do not, because there is no audio track to save.",
+      title: "Save the Reel and check the sound",
+      body: "In Instagram, tap Share → Copy link. Paste the link here and save the MP4 if offered. Our 43.83-second test clip contained AAC audio. If yours sounds silent, unmute the player and check the audio track menu in VLC. Without a track, you need a different source file.",
     },
     {
-      title: "Check the sound in the saved MP4",
-      body:
-        "Our December 27 test Reel contained a 43.83-second video and an AAC track in one MP4. If your file sounds silent, unmute the player and check the audio track menu in VLC. If there is no track, try another available version or request the original from the creator.",
+      title: "Choose WAV for editing or MP3 for a smaller file",
+      body: "Open the WAV extractor and select the saved video. Preview the sound before saving. For MP3 instead, open the original MP4 in VLC on Windows and choose Media → Convert / Save → Add → Convert / Save → Audio - MP3. Choose a new .mp3 filename and select Start.",
     },
   ],
   faqs: [
@@ -74,17 +52,17 @@ export const entry: SubTool = {
     {
       question: "Can I download just the audio as an MP3?",
       answer:
-        "This page offers a video download. To make an MP3, start with an MP4 that contains audio and follow the conversion guide below.",
+        "The link gives you an MP4 when available. The browser extractor saves WAV. For MP3, convert the saved video in VLC.",
     },
     {
-      question: "How do I turn the saved Reel into an MP3?",
+      question: "What FFmpeg command converts my Reel to MP3?",
       answer:
-        "Use a local converter, not a website: in VLC, Media then Convert/Save and choose MP3; or with ffmpeg run: ffmpeg -i reel.mp4 -vn -c:a libmp3lame -q:a 2 sound.mp3. Both are free, work offline, and keep the file off anyone else's server.",
+        "If you already use FFmpeg, run this in the folder containing reel.mp4: ffmpeg -i reel.mp4 -vn -c:a libmp3lame -q:a 2 sound.mp3. This converts the audio locally.",
     },
     {
       question: "Does the download remove the Instagram watermark or username?",
       answer:
-        "The file is the stream Instagram serves to a browser, so it carries no Instagram watermark and no burned-in username - that overlay is added by the app when you re-share inside Instagram, not by this download. What it does keep is the creator's own text and stickers, because they are part of the video.",
+        "Any text, logo or username already embedded in the video stays there. An overlay drawn by the Instagram app may look different in the saved file.",
     },
     {
       question: "Is the audio quality reduced by downloading the Reel?",
@@ -110,7 +88,7 @@ export const entry: SubTool = {
     "No Instagram login and no app",
     "Clear, offline route from the saved MP4 to MP3",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-29",
   related: ["instagram-reels-to-mp4", "tiktok-mp3-downloader", "youtube-mp3-320kbps"],
   guides: [
     { slug: "instagram-reels-audio-download", anchor: "Save the Reel, then make the MP3" },

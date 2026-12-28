@@ -12,9 +12,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "tiktok-video-download-iphone",
   platform: "tiktok",
-  title: "How to Save a TikTok Video to Photos on iPhone",
-  socialTitle: "How to Save a TikTok Video to Photos on iPhone",
-  description: "Downloaded a TikTok in Safari but can’t find it in Photos? Open Downloads in Files, select the MP4 and tap Share → Save Video.",
+  title: "How to Download TikTok Videos on iPhone and Save to Photos",
+  socialTitle: "How to Find a TikTok Download on iPhone and Save It to Photos",
+  description: "Save a TikTok MP4 in Safari, find it in Files or iCloud Drive, then add it to Photos. Check the Safari download folder if your video is missing.",
   keywords: [
     "how to download tiktok video on iphone",
     "download tiktok video iphone",
@@ -26,13 +26,13 @@ export const entry: SubTool = {
     "why can't i save tiktok videos on my iphone",
   ],
   eyebrow: "TikTok on iPhone — watermark-free, nothing to install",
-  h1Lead: "How to save a TikTok",
-  h1Accent: "to your iPhone.",
-  lede: "Copy the link to a public TikTok you can save. Paste it here in Safari and choose Download Video. When the transfer finishes, open the MP4 in Files → Downloads and tap Share → Save Video to add it to Photos.",
+  h1Lead: "How to download a TikTok video",
+  h1Accent: "on iPhone.",
+  lede: "Can’t find the video? Open Settings → Apps → Safari → Downloads to see which folder Safari uses. In Files, tap Browse and open that location. If you chose Other, check the folder you selected.",
   chips: ["Safari on iOS", "No watermark", "MP4 + MP3"],
   facts: [
-    ["Best quality", "576×1024 (measured)"],
-    ["Lands in", "Files → Downloads"],
+    ["Sample video", "576×1024"],
+    ["Lands in", "Safari’s chosen folder"],
     ["To Photos", "Share → Save Video"],
     ["Price", "Free"],
   ],
@@ -40,17 +40,17 @@ export const entry: SubTool = {
     {
       title: "Copy the link in TikTok, paste it in Safari",
       body:
-        "In TikTok tap Share, then Copy link — a full tiktok.com/@user/video/ID URL or a vt.tiktok.com short link both work. Paste it into the field above in Safari and choose Download HD MP4. Avoid TikTok's own Save video button: that is the copy with the bouncing username stamped on it, and no amount of cropping gets it clean again.",
+        "For a public video you have permission to save, tap Share → Copy link. Paste the link in Safari on this page. Choose Download Video if an MP4 is available and wait for it to finish.",
     },
     {
-      title: "Move the file from Files into Photos",
+      title: "Copy the MP4 from Files to Photos",
       body:
-        "Safari writes the MP4 to On My iPhone → Downloads, and shows a download arrow while it runs. Open Files, long-press the video, tap Share, then Save Video. It now plays from the Photos gallery and can be sent, trimmed or edited like any camera-roll clip. Need just the sound? The MP3 button saves the audio track to Files instead.",
+        "Open Files → Browse. Look in iCloud Drive → Downloads or On My iPhone → Downloads, depending on your Safari settings. Open the MP4, tap Share and choose Save Video. Keep the original until you can play the copy in Photos.",
     },
   ],
   notes: [
     {
-      title: "Verified example: what lands on iPhone (2026-12-23)",
+      title: "Example MP4 from a public post (December 23, 2026)",
       body: "In the 23 Dec 2026 check, a public 2025 TikTok post (tiktok.com/@leokellr/video/7554076781209242902) resolved to a 576×1024 MP4. The result panel prints the exact resolution, codec and byte count before you tap Download, so you know what lands in Files before saving. Photo-mode posts have no MP4 to resolve — use the TikTok photo downloader for those links.",
     },
   ],
@@ -58,17 +58,17 @@ export const entry: SubTool = {
     {
       question: "How do I download a TikTok video on my iPhone?",
       answer:
-        "Open the video in TikTok, tap Share → Copy link, then paste that link into the field on this page in Safari and tap Download Video. The MP4 saves to Files → Downloads; long-press it there and choose Share → Save Video to put it in Photos.",
+        "Copy the link to a video you have permission to save. Paste it here in Safari and choose Download Video. When the download finishes, open the MP4 in Files and tap Share → Save Video.",
     },
     {
       question: "Why is there no Save video option in TikTok?",
       answer:
-        "TikTok removes the Save button on sounds the creator has restricted, on some sponsored posts, and on videos whose rights holder opted out. The link still resolves here because the public stream is served regardless — the missing button is a client-side restriction, not a missing file.",
+        "The creator may have disabled downloads. Ask for permission or an original copy. A public link does not guarantee an available file.",
     },
     {
       question: "Where does the TikTok video go on iPhone?",
       answer:
-        "Into Files → On My iPhone → Downloads, because Safari cannot write directly to the camera roll. From there, Share → Save Video copies it into Photos in two taps. If you cannot find Files, search for it in the App Store — it is free and made by Apple.",
+        "Check Settings → Apps → Safari → Downloads. It shows whether Safari saves to iCloud Drive, On My iPhone or a custom folder. Open that location in Files. To add the MP4 to Photos, tap Share → Save Video.",
     },
     {
       question: "How do I download a TikTok without the username tag on iPhone?",
@@ -103,12 +103,12 @@ export const entry: SubTool = {
     {
       question: "Why does Safari open the video instead of saving it?",
       answer:
-        "Safari sometimes treats an MP4 as something to play rather than save. Use the Download button on this page rather than opening the raw link, then look in Files → On My iPhone → Downloads. If the video is already playing in a tab, tap Share → Save to Files instead of Share → Save Video, and keep the file in Downloads until it finishes.",
+        "Safari may preview a video in a tab. If the Share menu offers Save to Files, choose a folder you can find again. Wait for the transfer to finish before opening the saved MP4.",
     },
     {
       question: "Does this work in Chrome or Firefox on iPhone too?",
       answer:
-        "Yes. Every iPhone browser uses the same Safari engine, so the download lands in Files either way. Open this page in the browser you already use, paste the TikTok link, and tap Download Video. No extension or desktop computer is needed.",
+        "Other browsers may use different download menus. Check the browser’s downloads list or use Share → Save to Files if available. Safari’s download settings apply to Safari.",
     },
   ],
   appName: "LAMP TIK TikTok Downloader for iPhone",
@@ -117,10 +117,10 @@ export const entry: SubTool = {
     "MP3 audio extraction in the same page",
     "Accepts full and vt.tiktok.com short links",
     "Saves through Safari with no app or Shortcut",
-    "Works when TikTok has hidden the Save button",
+    "Instructions for iCloud Drive and local Downloads folders",
     "Free, no account",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-29",
   related: ["tiktok-mp3-downloader", "vt-tiktok-com-downloader", "tiktok-photo-downloader"],
   guides: [
     { slug: "download-tiktok-video-without-watermark", anchor: "TikTok without the logo on iPhone and Android" },
