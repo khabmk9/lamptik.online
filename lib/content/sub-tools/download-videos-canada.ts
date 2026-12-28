@@ -31,11 +31,11 @@ export const entry: SubTool = {
   h1Lead: "Downloading videos",
   h1Accent: "in Canada.",
   lede: "Saving on mobile data? In our test, the same Facebook Reel used 3.21 MB in HD and 1.00 MB in SD. Both files included audio. Check the sizes on your own link before deciding which version to keep.",
-  chips: ["Canadian English", "HD Watch videos", "No app"],
+  chips: ["Canadian English", "Compare available sizes", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act · s.29"],
     ["Mashups", "s.29.21, non-commercial"],
-    ["Best quality", "1080p where offered"],
+    ["Video quality", "Depends on post"],
     ["Price", "Free"],
   ],
   steps: [
@@ -45,9 +45,9 @@ export const entry: SubTool = {
         "A Facebook share card (fb.watch/xxxx) works as-is; the server follows the redirect chain and pulls the video ID out of it, so you never have to expand the short link by hand. A page or group address does not work, because a homepage has no video attached to it — you need the post itself: /videos/<id>, /reel/<id> or the permalink from the post's timestamp menu. The page detects the difference and names it instead of failing silently.",
     },
     {
-      title: "Take the HD rendition, and check the audio",
+      title: "Compare sizes and check sound",
       body:
-        "Facebook publishes the same clip in several renditions — roughly 360p through 1080p — and offers some of them as video-only files meant to be paired with a separate audio track. A downloader that grabs the first candidate hands you a file that plays silently. This page accepts only a muxed H.264 + AAC stream, which is why the HD row sometimes takes a second longer to appear: the probe runs before the button does.",
+        "In our example, choosing SD saved 2.21 MB on one Reel. If you need to read small captions, try HD when available. Play the finished file with the volume up before using it in an edit.",
     },
   ],
   notes: [
@@ -71,7 +71,7 @@ export const entry: SubTool = {
     {
       question: "How do I download a Facebook video in Canada?",
       answer:
-        "Open the post, copy its link — the share card (fb.watch) or the timestamp permalink both work — paste it above and choose the HD download. The MP4 arrives with AAC audio already inside it, so it plays with sound in QuickTime, VLC or Photos without a second track to merge.",
+        "Copy a public Facebook link you have permission to save, paste it above and choose HD if listed. Check the saved file for sound. If only SD appears, renaming it will not improve the resolution.",
     },
     {
       question: "Why does a page or group link fail?",
@@ -86,24 +86,24 @@ export const entry: SubTool = {
     {
       question: "Why is the file so large?",
       answer:
-        "Facebook Watch uploads can run to a gigabyte or more, and HD renditions are not re-compressed for downloaders — you get the file the platform published. A long video at 1080p is simply big. If size matters more than detail, the standard-definition rendition is a fraction of it.",
+        "Longer videos and higher bitrates can increase file size. Compare any listed HD and SD options before saving over mobile data.",
     },
     {
       question: "Can I get the audio only?",
       answer:
-        "Yes. The MP3 route takes the audio track from the same link, so a clip you only want to listen to does not need the video downloaded first. On iPhone the audio lands in Files rather than Photos, because Photos does not index music.",
+        "Look for a separate audio option. If one is available, save the track and check Downloads in Files on iPhone.",
     },
   ],
   appName: "LAMP TIK - Video Downloader for Canada",
   features: [
     "Facebook HD Watch videos, page posts and Reels",
     "fb.watch and /share/ links unwrapped server-side",
-    "Audio verified before a download button appears",
+    "Sound checks for saved files",
     "Instagram, TikTok and YouTube from the same page",
-    "MP3 extraction from the same link",
+    "Audio options when available",
     "Free, no account, no app",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-28",
   related: ["facebook-reels-downloader", "download-facebook-live-video"],
   relatedHeading: "Choose a task",
   guides: [

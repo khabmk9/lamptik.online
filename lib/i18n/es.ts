@@ -12,9 +12,9 @@ export const es: LandingCopy = {
   code: "es",
   htmlLang: "es",
   dir: "ltr",
-  title: "Descargar videos de TikTok sin marca de agua — MP4",
+  title: "Descargar videos de TikTok en MP4 | LampTik",
   description:
-    "Descarga videos de TikTok sin marca de agua, Reels de Instagram, videos de Facebook y YouTube en MP4 o MP3. Gratis, sin app y sin registrarte.",
+    "Pega el enlace de un video público de TikTok para ver los formatos disponibles. Elige uno y guarda el video desde el navegador, sin instalar apps.",
   keywords: [
     "descargar videos de tiktok sin marca de agua",
     "tiktok sin marca",

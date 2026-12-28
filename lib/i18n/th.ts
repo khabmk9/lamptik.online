@@ -14,9 +14,9 @@ export const th: LandingCopy = {
   code: "th",
   htmlLang: "th",
   dir: "ltr",
-  title: "ดาวน์โหลดวิดีโอ TikTok ไม่มีลายน้ำ MP4",
+  title: "ดาวน์โหลดวิดีโอ TikTok เป็นไฟล์ MP4 | LampTik",
   description:
-    "ดาวน์โหลดวิดีโอ TikTok, Instagram Reels, Facebook และ YouTube แบบไม่มีลายน้ำ คุณภาพ MP4 ฟรี ไม่ต้องติดตั้งแอป ไม่ต้องสมัครสมาชิก",
+    "วางลิงก์วิดีโอ TikTok ที่เปิดเป็นสาธารณะเพื่อดูรูปแบบไฟล์ที่ดาวน์โหลดได้ เลือกรูปแบบแล้วบันทึกวิดีโอผ่านเบราว์เซอร์โดยไม่ต้องติดตั้งแอป",
   keywords: [
     "ดาวน์โหลดวิดีโอ tiktok ไม่มีลายน้ำ",
     "โหลดวิดีโอ tiktok",

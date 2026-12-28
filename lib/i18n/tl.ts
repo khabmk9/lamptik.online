@@ -14,9 +14,9 @@ export const tl: LandingCopy = {
   code: "tl",
   htmlLang: "tl",
   dir: "ltr",
-  title: "I-download ang TikTok Video na Walang Watermark MP4",
+  title: "Mag-download ng video sa TikTok bilang MP4 | LampTik",
   description:
-    "I-download ang video mula sa TikTok, Instagram Reels, Facebook at YouTube nang walang watermark sa MP4. Libre, walang app, walang sign-up.",
+    "I-paste ang link ng pampublikong video sa TikTok para makita ang mga format na puwede mong piliin. I-save ang video sa browser nang walang dagdag na app.",
   keywords: [
     "paano mag download ng video sa tiktok",
     "tiktok video download without watermark",

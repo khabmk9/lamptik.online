@@ -17,9 +17,9 @@ export const hi: LandingCopy = {
   code: "hi",
   htmlLang: "hi",
   dir: "ltr",
-  title: "TikTok वीडियो बिना वॉटरमार्क डाउनलोड करें MP4",
+  title: "TikTok वीडियो MP4 में डाउनलोड करें | LampTik",
   description:
-    "TikTok, Instagram Reels, Facebook और YouTube के वीडियो बिना वॉटरमार्क MP4 में डाउनलोड करें। मुफ़्त, बिना ऐप, बिना साइन-अप।",
+    "किसी सार्वजनिक TikTok वीडियो का लिंक पेस्ट करें। उपलब्ध फ़ॉर्मैट में से एक चुनें और ऐप इंस्टॉल किए बिना अपने ब्राउज़र से वीडियो सेव करें।",
   keywords: [
     "tiktok video download kaise kare",
     "tiktok video without watermark download",

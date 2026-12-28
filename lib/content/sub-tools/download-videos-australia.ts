@@ -35,7 +35,7 @@ export const entry: SubTool = {
   facts: [
     ["Copyright basis", "Copyright Act 1968 (Cth)"],
     ["Fair dealing", "Specific purposes only"],
-    ["Best quality", "576×1024 measured"],
+    ["Video quality", "Depends on post"],
     ["Price", "Free"],
   ],
   steps: [
@@ -86,7 +86,7 @@ export const entry: SubTool = {
     {
       question: "Why is the file so large?",
       answer:
-        "TikTok serves the file it published, and HD renditions are not re-compressed for downloaders. A longer video at the higher measured size is simply big. If size matters more than detail, the standard-definition rendition is a fraction of it.",
+        "File size depends on duration and bitrate. If more than one version is available, compare the displayed sizes before saving. For a slideshow, save just the images you need.",
     },
     {
       question: "Can I get the audio only?",
@@ -103,7 +103,7 @@ export const entry: SubTool = {
     "Reels, YouTube and Facebook from the same site when available",
     "Free, no account, no app",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-28",
   related: ["vt-tiktok-com-downloader", "tiktok-photo-downloader", "tiktok-mp3-downloader", "instagram-reels-audio"],
   relatedHeading: "Choose a task",
   guides: [

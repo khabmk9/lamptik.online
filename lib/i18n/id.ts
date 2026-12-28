@@ -19,9 +19,9 @@ export const id: LandingCopy = {
   code: "id",
   htmlLang: "id",
   dir: "ltr",
-  title: "Unduh Video TikTok Tanpa Watermark MP4",
+  title: "Unduh video TikTok dalam format MP4 | LampTik",
   description:
-    "Unduh video TikTok, Instagram Reels, Facebook, dan YouTube tanpa watermark dalam kualitas MP4. Gratis, tanpa aplikasi, tanpa mendaftar.",
+    "Tempel tautan video TikTok publik untuk melihat format yang tersedia. Pilih format lalu simpan video lewat browser tanpa memasang aplikasi.",
   keywords: [
     "unduh video tiktok tanpa watermark",
     "download video tiktok tanpa watermark",

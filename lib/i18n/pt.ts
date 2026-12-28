@@ -11,9 +11,9 @@ export const pt: LandingCopy = {
   code: "pt",
   htmlLang: "pt-BR",
   dir: "ltr",
-  title: "Baixar vídeo do TikTok sem marca d'água — MP4",
+  title: "Baixar vídeos do TikTok em MP4 | LampTik",
   description:
-    "Cole o link de um vídeo público do TikTok, de um Reel do Instagram ou de um vídeo do Facebook para ver os formatos disponíveis. Grátis, sem instalar app.",
+    "Cole o link de um vídeo público do TikTok para ver os formatos disponíveis. Escolha um formato e salve o vídeo pelo navegador, sem instalar outro app.",
   keywords: [
     "baixar vídeo do tiktok sem marca d'água",
     "baixar reels do instagram",

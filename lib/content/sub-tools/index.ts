@@ -87,10 +87,29 @@ const entries: readonly SubTool[] = [
   facebookLiveReplay,
 ];
 
+// Keep the actual limitation in search snippets and social metadata without
+// burying each page's distinct purpose under a repeated 150-character notice.
+const limitedYouTubeDescriptions: Record<string, string> = {
+  "youtube-to-mp4-1080p": "Check MP4 formats for eligible YouTube Creative Commons videos with matching authorized archive copies. Most other videos are unavailable.",
+  "youtube-to-mp3": "Check audio availability for eligible YouTube Creative Commons videos with matching authorized archive copies. Most other links are unsupported.",
+  "youtube-shorts-downloader": "Check MP4 availability for eligible YouTube Shorts with Creative Commons licences and matching authorized archive copies.",
+  "youtube-shorts-to-mp3": "Check available audio formats for eligible Creative Commons YouTube Shorts with matching authorized archive copies.",
+  "youtube-music-to-mp3": "Check audio availability for eligible Creative Commons YouTube videos with matching authorized archive copies. Most music links are unavailable.",
+  "youtube-mp3-320kbps": "Learn what audio bitrate means and check available formats for eligible Creative Commons YouTube videos with matching archive copies.",
+  "youtube-playlist-downloader": "Learn how to open individual playlist videos. Downloads are limited to eligible Creative Commons items with matching authorized archive copies.",
+  "youtube-video-download-iphone": "Check eligible Creative Commons YouTube videos with matching archive copies, then find saved files in the iPhone Files app.",
+  "download-videos-germany": "Check eligible Creative Commons YouTube videos with matching authorized archive copies in Germany. Region restrictions are not bypassed.",
+};
+
 export const SUB_TOOLS: readonly SubTool[] = entries.map((tool) => {
   const message = notice(tool.platform);
   if (!message) return tool;
-  if (!paused(tool.platform)) return { ...tool, description: message + " " + tool.description };
+  if (!paused(tool.platform)) return {
+    ...tool,
+    description: tool.platform === "youtube"
+      ? limitedYouTubeDescriptions[tool.slug] ?? "Check eligible Creative Commons YouTube videos with matching authorized archive copies. Most other links are unavailable."
+      : message + " " + tool.description,
+  };
   // The bitrate guide and converter share the same application name.
   const topic = tool.slug === "youtube-mp3-320kbps" ? "YouTube MP3 bitrate and 320 kbps" : tool.appName;
   const description = message + " " + topic + " guide and format limitations.";

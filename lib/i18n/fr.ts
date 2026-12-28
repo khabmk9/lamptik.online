@@ -15,9 +15,9 @@ export const fr: LandingCopy = {
   code: "fr",
   htmlLang: "fr",
   dir: "ltr",
-  title: "Télécharger une vidéo TikTok sans filigrane — MP4",
+  title: "Télécharger une vidéo TikTok en MP4 | LampTik",
   description:
-    "Téléchargez les vidéos TikTok, Instagram Reels, Facebook et YouTube en MP4, sans filigrane, sans application et sans compte. MP4 et MP3, c'est gratuit.",
+    "Collez le lien d’une vidéo TikTok publique pour voir les formats disponibles. Choisissez un format et enregistrez la vidéo depuis votre navigateur.",
   keywords: [
     "télécharger vidéo tiktok sans filigrane",
     "tiktok sans watermark",

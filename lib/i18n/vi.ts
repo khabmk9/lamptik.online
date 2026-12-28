@@ -14,9 +14,9 @@ export const vi: LandingCopy = {
   code: "vi",
   htmlLang: "vi",
   dir: "ltr",
-  title: "Tải video TikTok không watermark MP4",
+  title: "Tải video TikTok định dạng MP4 | LampTik",
   description:
-    "Tải video TikTok, Instagram Reels, Facebook và YouTube không watermark, chất lượng MP4. Miễn phí, không cần ứng dụng, không cần đăng ký.",
+    "Dán liên kết của một video TikTok công khai để xem các định dạng có sẵn. Chọn định dạng rồi tải video ngay trên trình duyệt mà không cần cài thêm ứng dụng.",
   keywords: [
     "tải video tiktok không watermark",
     "tải video tiktok không logo",

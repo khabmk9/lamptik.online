@@ -10,6 +10,7 @@ export const entry: SubTool = {
     "where do TikTok downloads go",
     "TikTok video in Files but not Photos",
     "find TikTok downloads on Windows",
+    "save TikTok video to Photos on iPhone",
   ],
   eyebrow: "United States · Safari, Chrome and Edge",
   h1Lead: "Find a saved TikTok",

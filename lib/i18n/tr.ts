@@ -17,9 +17,9 @@ export const tr: LandingCopy = {
   code: "tr",
   htmlLang: "tr",
   dir: "ltr",
-  title: "TikTok Filigransız Video İndir — MP4 MP4 ve MP3",
+  title: "TikTok videolarını MP4 olarak indir | LampTik",
   description:
-    "TikTok, Instagram Reels, Facebook ve YouTube videolarını filigransız MP4 olarak indirin. MP4 ve MP3, uygulama yok, üyelik yok, tamamen ücretsiz.",
+    "Herkese açık bir TikTok videosunun bağlantısını yapıştırın. Mevcut biçimlerden birini seçip videoyu uygulama kurmadan tarayıcınızdan indirin.",
   keywords: [
     "tiktok filigransız video indir",
     "tiktok video indir hd",

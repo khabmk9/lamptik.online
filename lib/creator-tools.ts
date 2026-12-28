@@ -130,19 +130,19 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
   {
     slug: "tiktok-safe-zone-checker",
     name: "9:16 Safe Zone Checker for TikTok, Reels & Shorts",
-    title: "TikTok, Reels & Shorts Safe Zone Checker — 1080×1920 Overlay",
+    title: "TikTok Safe Zone Checker - Reels & Shorts Overlays | LampTik",
     description:
-      "See exactly where TikTok, Reels and Shorts hide your text: a pixel-accurate 9:16 overlay for captions, the right-side action rail and the top bar.",
-    h1Lead: "Where the interface",
-    h1Accent: "eats your caption.",
+      "Check a 9:16 still against TikTok, Reels and Shorts overlays. Spot captions and logos that could sit behind buttons before you export your video.",
+    h1Lead: "Check the safe zone",
+    h1Accent: "for your 9:16 video.",
     eyebrow: "9:16 · 1080 × 1920",
     lede:
-      "TikTok, Reels and Shorts each cover a different part of a vertical frame with buttons, captions and search bars. Load a frame, switch the platform overlay, and place your text where the app cannot hide it.",
+      "Choose a still with your longest caption. Switch between TikTok, Reels and Shorts to see where controls could hide the text. Check the final post in each app before publishing.",
     features: [
-      "Pixel-accurate 9:16 overlays for three platforms",
+      "Approximate 9:16 overlays for three platforms",
       "Local image preview — the file never leaves the browser",
       "Toggle each danger zone independently",
-      "Exact 1080×1920 coordinates for editors",
+      "Guide dimensions for a 1080x1920 timeline",
     ],
     facts: [
       ["Frame", "1080 × 1920 (9:16)"],
@@ -153,15 +153,15 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
     steps: [
       {
         title: "Load a frame from your edit",
-        body: "Export a still from the timeline, or paste a direct image URL. The image is drawn locally — nothing is uploaded, so an unreleased client video stays private.",
+        body: "Choose a PNG or JPG from your timeline. Local files stay in the browser. If you paste a direct image URL instead, your browser requests the image from its host.",
       },
       {
         title: "Switch between TikTok, Reels and Shorts",
-        body: "The interface chrome is not the same on the three apps. TikTok reserves a taller right rail; Shorts reserves more at the bottom for the title and channel row.",
+        body: "Toggle the caption band and action rail separately. In these presets, Reels has the tallest bottom band, so text that clears the TikTok guide may still overlap it.",
       },
       {
         title: "Keep text out of the red bands",
-        body: "Anything under a red band is covered on a real phone. Move the caption up, or shorten it until it clears the bottom band at the pixel values printed on each zone.",
+        body: "On a 1080x1920 timeline, the TikTok bottom guide starts at y = 1536. If your caption ends at y = 1600, move it up 100 pixels to leave 36 pixels of space. Check again with the Reels overlay.",
       },
     ],
     faqs: [
@@ -171,37 +171,37 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
         // know what the numbers are, so the answer gives them the numbers.
         question: "Can I check the TikTok safe zone in CapCut before exporting?",
         answer:
-          "Yes, and it is the cheapest place to catch a caption that will be covered. CapCut's 9:16 canvas is 1080×1920 — the same frame this checker measures — so export a still at the frame you care about and drop it here with the TikTok overlay on. Keep the text inside the central 1080×1420 and it clears both the right-hand action rail and the bottom caption block. The overlay coordinates are printed in pixels, which is what you need to build a reusable CapCut template or a PNG guide layer for Premiere and Resolve.",
+          "Export a still from your 9:16 CapCut timeline and select it here. Check both ends of a two-line caption against the TikTok bands. Move the text in CapCut, then check a second still where the caption wraps differently.",
       },
       {
         question: "What is a safe zone in a 9:16 video?",
         answer:
-          "The safe zone is the part of a 1080×1920 frame that the app's own interface never covers. Everything outside it can be hidden by the right-side action buttons, the bottom caption and music row, or the top search bar, so text and logos belong inside the middle area.",
+          "It is the area less likely to be covered by interface elements. Leave room around text and logos because caption length, screen size and app version can change what viewers see.",
       },
       {
         question: "Is the TikTok safe zone the same as Reels and Shorts?",
         answer:
-          "No. TikTok reserves the widest right-hand rail; Instagram Reels keeps a similar rail but a taller bottom caption block; YouTube Shorts uses a shorter right rail and a bottom band that includes the channel row. A frame laid out for one app can lose text on another, which is why this checker draws each overlay separately.",
+          "No. On a 1080x1920 frame the bottom guide is 384 pixels tall for TikTok, 461 for Reels and 346 for Shorts. Use the largest band as a starting point for a shared edit.",
       },
       {
-        question: "Does the checker upload my video?",
+        question: "Does the checker upload my still image?",
         answer:
-          "No. The file is read with the browser's own file API and drawn as an image element in the page. There is no upload request, no server copy and no storage — closing the tab discards it.",
+          "A local file stays in the tab. Use a still image from your edit, since the checker does not play video.",
       },
       {
         // The bands are percentages of a 1080×1920 frame, not a secret spec:
         // TikTok redesigns its chrome, so a pinned pixel table would go stale.
-        question: "How were these safe-zone bands measured?",
+        question: "Can I use this as a TikTok ad safe zone checker?",
         answer:
-          "Each band is derived from where the app's own interface sits on a full-screen 9:16 post, then expressed as a percentage of a 1080×1920 frame and printed in pixels for your editor. Nothing here comes from an official TikTok template, because none is published: the layouts are observed, and they shift when the app redesigns its chrome. Treat the numbers as the current placement and re-check the overlay after a major app update rather than trusting a screenshot from last year.",
+          "Use it for a first pass. The guides approximate a regular post and do not include every ad format or call-to-action button. Preview the ad with its actual button and caption in the selected placement before launch.",
       },
       {
         question: "What pixel sizes do the overlays use?",
         answer:
-          "Every band is defined in percentages of a 1080×1920 frame and printed in pixels, so the same numbers work in Premiere, CapCut, DaVinci Resolve or After Effects. The right rail is about 216px wide on TikTok, the bottom caption band about 346px tall.",
+          "The TikTok preset uses the top 10%, bottom 20% and a right-side action rail 20% wide. On a 1080x1920 timeline those bands are 192 pixels tall, 384 pixels tall and 216 pixels wide respectively.",
       },
     ],
-    updatedAt: "2026-11-07",
+    updatedAt: "2026-12-28",
     related: [
       "tiktok-money-calculator",
       "tiktok-caption-hashtag-extractor",
@@ -371,14 +371,14 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
   {
     slug: "subtitle-timing-editor",
     name: "Subtitle Timing Editor (SRT & WebVTT)",
-    title: "Subtitle Timing Editor — Shift SRT & VTT Cues | LampTik",
+    title: "Shift SRT Subtitles Online - SRT & VTT Delay Editor | LampTik",
     description:
-      "Shift every subtitle cue earlier or later with millisecond precision, convert SRT to WebVTT and back, and download the retimed file — all in your browser.",
-    h1Lead: "Shift every subtitle cue.",
+      "Fix a constant subtitle delay by moving every SRT or WebVTT cue earlier or later. Preview the new timestamps and download the file in your browser.",
+    h1Lead: "Shift SRT or VTT subtitles.",
     h1Accent: "Keep the words in sync.",
     eyebrow: "SRT · WebVTT · Browser only",
     lede:
-      "A title card ran two seconds long, a clip lost its intro, or the audio was retimed after export. Instead of dragging every cue by hand, shift the whole file by one offset, convert between SRT and WebVTT, and check the new end time before you post.",
+      "If the subtitles appear 800 milliseconds late, enter -0.8 in Shift all cues (seconds). If they appear 800 milliseconds early, enter 0.8. Check a line near each end before you save.",
     features: [
       "Shift all cues earlier or later by a custom millisecond offset",
       "Convert between SubRip (.srt) and WebVTT (.vtt)",
@@ -398,7 +398,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       },
       {
         title: "Enter the shift",
-        body: "Positive numbers move every cue later; negative numbers move them earlier. Use the quick half-second and one-second buttons for small corrections.",
+        body: "If a speaker starts at 12.000 seconds but the cue starts at 12.800, enter -0.8. A cue running from 12.800 to 14.300 now runs from 12.000 to 13.500.",
       },
       {
         title: "Pick the output format and save",
@@ -422,9 +422,9 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "Subtitle files cannot have a cue that starts before 00:00:00. If the first cue would move below zero, the editor stops and asks for a smaller negative shift instead of silently clipping it, because clipping would change that cue's duration and desynchronise it from the video.",
       },
       {
-        question: "Does shifting fix overlapping or badly timed cues?",
+        question: "Why are my subtitles in sync at the start but late at the end?",
         answer:
-          "No. This is a uniform offset: every cue moves by the same amount and keeps its original duration. If individual cues overlap or a single line is late, adjust those cues in your editor first, then use this tool for a global offset.",
+          "A single shift works only when the delay stays constant. If the gap grows, check that the subtitles match the playback speed and cut of your video. If the gap jumps after an edit, retime that section separately.",
       },
       {
         question: "Are my subtitle files uploaded?",
@@ -432,7 +432,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "No. The file is read with the browser's local File API and the parsing, shifting and export happen in the page. Nothing is sent to LampTik's server, and no account is needed.",
       },
     ],
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-28",
     related: [
       "tiktok-caption-hashtag-extractor",
       "video-frame-extractor",
@@ -513,14 +513,14 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
   {
     slug: "video-frame-extractor",
     name: "Video Frame Extractor (PNG)",
-    title: "Video Frame Extractor — Save a PNG Frame from a Video | LampTik",
+    title: "Extract a PNG Frame from Video on iPhone or Desktop | LampTik",
     description:
-      "Pick any timestamp in a local video and save that frame as a full-resolution PNG poster or thumbnail. Browser-only with no upload and no account.",
-    h1Lead: "Grab any frame.",
+      "Choose a local video, enter a timestamp and save a PNG at the video's native size. Extract a still on iPhone or desktop without uploading the clip.",
+    h1Lead: "Extract a video frame.",
     h1Accent: "Save it as a PNG.",
     eyebrow: "Local video · PNG frame",
     lede:
-      "A good frame can become a thumbnail, a poster, a reference or a still for a carousel. Scrub to the timestamp you want and export the frame at the video's native resolution — without installing another app or uploading your clip.",
+      "Choose a video on your device, set the time in seconds and select Capture PNG frame. Check the preview, then download the PNG at the video's original dimensions.",
     features: [
       "Scrub to any timestamp in a local video",
       "Export a full-resolution PNG at native video size",
@@ -540,7 +540,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       },
       {
         title: "Scrub to the frame",
-        body: "Drag the timeline or type the exact second you want. The clip stays paused until you capture, so you can fine-tune the moment.",
+        body: "For a product reveal at 4.20 seconds, set Seconds to 4.20 and capture a frame. If the label is blurred, try 4.30 and compare before downloading.",
       },
       {
         title: "Capture and download PNG",
@@ -548,6 +548,11 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       },
     ],
     faqs: [
+      {
+        question: "How do I save a frame from a video on iPhone?",
+        answer:
+          "Choose a clip from Photos or Files, pick the moment and tap Capture PNG frame. Tap Download below the preview. If Safari saves the PNG to Files, open it in Downloads and use Share, then Save Image to add it to Photos.",
+      },
       {
         question: "How is this different from the thumbnail downloader?",
         answer:
@@ -574,7 +579,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "No. The video is loaded from a local object URL and drawn to a canvas in the page. Nothing is sent to a server, and no account is needed.",
       },
     ],
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-28",
     related: [
       "audio-extractor",
       "video-thumbnail-downloader",

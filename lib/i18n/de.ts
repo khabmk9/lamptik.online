@@ -11,9 +11,9 @@ export const de: LandingCopy = {
   code: "de",
   htmlLang: "de",
   dir: "ltr",
-  title: "TikTok Downloader ohne Wasserzeichen – MP4 & MP3",
+  title: "TikTok-Videos als MP4 herunterladen | LampTik",
   description:
-    "TikTok, Instagram Reels, Facebook und YouTube in als MP4 herunterladen – ohne Wasserzeichen, ohne App und ohne Anmeldung. Kostenlos, schnell, im Browser.",
+    "Fügen Sie den Link zu einem öffentlichen TikTok-Video ein. Wählen Sie ein verfügbares Format und speichern Sie das Video direkt im Browser.",
   keywords: [
     "TikTok Video Downloader ohne Wasserzeichen",
     "TikTok Video herunterladen",

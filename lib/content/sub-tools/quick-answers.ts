@@ -50,11 +50,11 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   "download-videos-united-kingdom": {
     query: "How do I download an Instagram Reel in the UK?",
     answer:
-      "Copy the Reel's link from the three-dot menu, paste it above and download: you get the 1080×1920 MP4 with its AAC audio already inside, with no login and no app. Public Reels resolve anonymously; private accounts are refused rather than opened with your credentials.",
+      "Copy the public Reel link you have permission to save, paste it above and choose an available MP4. Check the displayed resolution and play the saved file to confirm sound before editing. Resolution and sound depend on the source.",
     comparison: [
       {
         label: "Reels audio",
-        ours: "The progressive MP4, audio track intact — it plays with sound first time",
+        ours: "The available MP4, with audio when the source provides it",
         theirs: "The video-only rendition, which arrives silent",
       },
       {
@@ -68,7 +68,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   "download-videos-canada": {
     query: "How do I download a Facebook video in HD in Canada?",
     answer:
-      "Copy the post's link — fb.watch cards and permalinks both work — paste it above and choose the HD download. The MP4 arrives with its audio muxed in, so a long Watch upload plays with sound in QuickTime or VLC without a second track to merge.",
+      "Copy a public Facebook video link you have permission to save. Paste it above, compare the available HD and SD sizes and choose a file. Verify the sound after saving. Available versions depend on the post.",
     comparison: [
       {
         label: "Share links",
@@ -76,8 +76,8 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
         theirs: "A canonical /videos/ permalink you have to dig out of the page source",
       },
       {
-        label: "Silent 1080p",
-        ours: "Video-only renditions are rejected before any button appears",
+        label: "Sound check",
+        ours: "Check playback on the saved file before editing",
         theirs: "A \"successful\" HD download that plays with no audio at all",
       },
     ],
@@ -86,7 +86,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
   "download-videos-germany": {
     query: "How do I download a YouTube video in Germany?",
     answer:
-      "Paste the watch, Shorts, youtu.be or music.youtube.com link and choose MP4 or MP3: the video comes as the rendition YouTube published, and the MP3 reports the bitrate it actually received — usually 128 to 160 kbps, because that is what YouTube uploads carry. A video blocked for Germany stays blocked; that answer is reported, not routed around.",
+      "Enter a public YouTube link to check availability. This service currently supports eligible Creative Commons videos with matching authorized archive copies. Most links have no available download. Region restrictions are not bypassed.",
     comparison: [
       {
         label: "Region locks",
@@ -95,7 +95,7 @@ export const SUB_TOOL_ANSWERS: Record<string, SubToolAnswer> = {
       },
       {
         label: "Bitrate",
-        ours: "Measured from the audio track that arrived, typically around 128–160 kbps",
+        ours: "Audio quality depends on the available archive copy",
         theirs: "A fixed \"320 kbps\" label on audio padded into a bigger container",
       },
     ],

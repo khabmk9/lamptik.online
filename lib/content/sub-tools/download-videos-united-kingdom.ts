@@ -33,7 +33,7 @@ export const entry: SubTool = {
   facts: [
     ["Copyright basis", "CDPA 1988 · s.30"],
     ["DRM media", "Not supported"],
-    ["Reel size", "1080×1920 where offered"],
+    ["Reel size", "Shown when available"],
     ["Price", "Free"],
   ],
   steps: [
@@ -84,7 +84,7 @@ export const entry: SubTool = {
     {
       question: "Why does my Reel save smaller than 1080×1920?",
       answer:
-        "Because Instagram's player shows a larger frame than the file the resolver receives. Three public reels measured on 2026-11-13 came back at 718×1276, 720×1280 and 576×1024 — 9:16 vertical, H.264 with AAC audio, nothing cropped or letterboxed. The page names that class instead of promising 1080×1920, and nothing is scaled up to reach it.",
+        "Instagram can supply different resolutions for different posts. Three public Reels tested on 13 November 2026 measured 718×1276, 720×1280 and 576×1024. Check the resolution shown for your file. LampTik does not upscale it.",
     },
     {
       question: "Do Reels carry a watermark or username stamp?",
@@ -106,7 +106,7 @@ export const entry: SubTool = {
     "Works in Safari, Chrome and Firefox",
     "Free to use",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-28",
   related: ["instagram-reels-audio", "instagram-reels-to-mp4"],
   relatedHeading: "Choose a task",
   guides: [

@@ -19,7 +19,7 @@ export const entry: SubTool = {
   keywords: [
     "youtube downloader germany",
     "youtube video herunterladen",
-    "youtube video download germany 1080p",
+    "YouTube Creative Commons download Germany",
     "youtube to mp3 germany",
     "tiktok video herunterladen",
     "tiktok video download ohne wasserzeichen",
@@ -28,24 +28,24 @@ export const entry: SubTool = {
   eyebrow: "Germany · YouTube · Limited availability",
   h1Lead: "YouTube video downloader,",
   h1Accent: "check available formats.",
-  lede: "Check whether a video you own or have permission to save has a supported download. Availability is limited. A listed MP4 may contain both picture and sound. If you need audio alone, check for a separate option before downloading.",
-  chips: ["YouTube first", "MP4 + MP3", "No app"],
+  lede: "LampTik can only offer a download for eligible Creative Commons videos with a matching authorised archive copy. Most YouTube links have no download here. Check the licence before you reuse a file.",
+  chips: ["Creative Commons", "Archive copy required", "No app"],
   facts: [
     ["Copyright basis", "UrhG · §53 private copies"],
     ["DRM", "§95a — not bypassed"],
-    ["Audio", "What YouTube serves, not 320k"],
+    ["Audio", "When available"],
     ["Price", "Free"],
   ],
   steps: [
     {
-      title: "Paste any YouTube link shape",
+      title: "Check one video at a time",
       body:
-        "watch?v=, /shorts/<id>, youtu.be/<id> and music.youtube.com/watch?v= all resolve to the same video, and the link can arrive with playlist, tracking or timestamp parameters attached — they are stripped before the request. A channel URL is not a video; a playlist is a list, and the playlist page lists its items instead of returning whichever video happened to be first.",
+        "Copy the public link for a video you have permission to save. For a playlist, open the individual video first. Paste its link above to check availability.",
     },
     {
-      title: "Pick MP4 or MP3, and read the bitrate",
+      title: "Read the available options",
       body:
-        "MP4 gives you the muxed rendition YouTube serves; measured on 2026-11-13 that was 640×360 even for a 4K upload, because above 720p the platform splits video and audio into separate tracks. MP3 gives you one encode from the source audio track, and the tool reports the bitrate it actually received — typically around 128 to 160 kbps, because that is what YouTube uploads carry. A converter advertising a fixed 320 kbps is padding the same audio into a larger container: more bytes, no more detail.",
+        "A video can play on YouTube and still have no matching archive copy. If an MP4 is listed, play the saved file to check the sound. For audio alone, look for a separate option.",
     },
   ],
   notes: [
@@ -79,7 +79,7 @@ export const entry: SubTool = {
     {
       question: "Why is my MP3 not 320 kbps?",
       answer:
-        "Because YouTube does not serve 320 kbps audio. Its audio tracks sit around 128 to 160 kbps, so a 320 kbps file made from one is the same signal in a bigger container. You can have the source M4A, or one honest MP3 encode of it, with the measured bitrate shown rather than a label.",
+        "Converting audio to a higher bitrate cannot restore details lost in the original recording or compression. Check the source format before converting.",
     },
     {
       question: "Do I need to install anything in Germany, or accept cookies?",
@@ -94,25 +94,25 @@ export const entry: SubTool = {
     {
       question: "Wie lade ich ein YouTube-Video in Deutschland herunter?",
       answer:
-        "Link kopieren, oben einfügen, dann MP4 oder MP3 wählen — ohne App, Konto oder Wasserzeichen. Regionalsperren und DRM werden gemeldet, nicht umgangen; die deutschsprachige Seite dafür ist /de.",
+        "Füge den öffentlichen Link oben ein. Nur für geeignete Creative-Commons-Videos mit einer passenden autorisierten Archivkopie ist ein Download möglich. Regionalsperren und DRM werden nicht umgangen.",
     },
   ],
   appName: "LAMP TIK - YouTube Video Downloader (MP4 & MP3)",
   features: [
-    "YouTube MP4, Shorts and youtu.be links",
-    "MP3 with the bitrate actually received",
-    "music.youtube.com recognised without rewriting",
+    "Availability checks for eligible Creative Commons videos",
+    "Formats depend on the authorised archive copy",
+    "Guidance on regional restrictions",
     "TikTok, Reels and Facebook from one page",
     "No app, account or install",
     "Free to use",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-28",
   related: ["youtube-shorts-downloader", "youtube-video-download-iphone"],
   relatedHeading: "Choose a task",
   guides: [
     {
       slug: "download-tiktok-audio-as-mp3",
-      anchor: "Why 320 kbps is a container, not detail",
+      anchor: "How bitrate affects sound quality",
     },
     { slug: "is-downloading-tiktok-videos-legal" },
     { slug: "why-tiktok-video-quality-drops-after-upload" },
