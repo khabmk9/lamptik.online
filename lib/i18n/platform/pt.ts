@@ -184,7 +184,7 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
     h1Lead: "Baixar vídeos e Reels",
     h1Accent: "do Facebook em MP4",
     lede:
-      "Toque em Compartilhar e em Copiar link. Cole o link aqui para ver as opções de download.",
+      "No Facebook, toque em Compartilhar e depois em Copiar link. Cole o endereço aqui e escolha um MP4 disponível.",
     chips: ["MP4", "Links fb.watch", "Sem instalação"],
     tool: {
       heading: "Link do vídeo",
@@ -217,6 +217,11 @@ export const pt: Record<"instagram" | "youtube" | "facebook", LandingCopy> = {
         question: "Preciso instalar aplicativo ou extensão?",
         answer:
           "Não. Use o navegador do celular ou do computador. Não é preciso instalar o LampTik nem uma extensão.",
+      },
+      {
+        question: "Onde fica o vídeo que baixei do Facebook no celular?",
+        answer:
+          "No iPhone, toque no botão de downloads do Safari e abra o MP4. Para guardar uma cópia no app Fotos, toque em Compartilhar e procure Salvar Vídeo. No Android, abra Downloads no navegador e toque no arquivo. Se só encontrar um favorito em Salvos no Facebook, você guardou o link. Para assistir sem internet, confira se o MP4 abre no aparelho em modo avião.",
       },
       {
         question: "Links fb.watch funcionam?",

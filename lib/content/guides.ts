@@ -320,10 +320,10 @@ export const GUIDES: Guide[] = [
   {
     slug: "why-tiktok-video-quality-drops-after-upload",
     title: "Why TikTok Videos Look Blurry After Upload and How to Fix It",
-    metaTitle: "Blurry TikTok After Upload? Check These Export Settings",
+    metaTitle: "Blurry TikTok After Upload? Fix Export Settings",
     description:
       "Compare your original, exported MP4 and TikTok post to find where detail disappears. Get practical 1080p export settings for 30 fps and 60 fps videos.",
-    updatedAt: "2026-12-12",
+    updatedAt: "2026-12-29",
     shortAnswer:
       "Pause on a frame with small text or moving hair. Compare that frame in the camera original, your exported MP4 and the published TikTok on the same screen. The first copy that looks blurry tells you where to start.",
     sections: [
@@ -372,6 +372,13 @@ export const GUIDES: Guide[] = [
         paragraphs: [
           "Short-form video opens on movement: a face entering frame, a hand waving, a cut from a bright scene to a dark one. Those are exactly the moments a low-bitrate encoder handles badly, and they land in the first two seconds — the window that decides whether a viewer stays. If your hook is soft, the rest of the video rarely gets watched, even when the middle is sharp.",
           "Give the opening shot more bitrate than the rest of the timeline if your editor supports it. Avoid heavy film grain, fog and rapid flicker in the first second; those patterns are expensive to encode and turn to blocky mush first. A clean, high-contrast opening frame survives compression far better than a noisy one.",
+        ],
+      },
+      {
+        heading: "Compare a single frame before and after export",
+        paragraphs: [
+          "Pick a moment when small text stops moving. Save a PNG from your original clip and another from the exported MP4 at the same moment. Compare the same letter at 100% zoom. If its edges already blur in the exported PNG, changing the upload settings cannot restore them.",
+          "If both frames look sharp but the posted clip looks soft, wait for processing to finish and compare playback on another connection. A single frame can reveal softened edges, but play the clip at normal speed to check motion blur and stutter.",
         ],
       },
       {
@@ -435,6 +442,7 @@ export const GUIDES: Guide[] = [
         { href: "/youtube-downloader", label: "YouTube video downloader" },
       ],
       tools: [
+        { href: "/video-frame-extractor", label: "Save a frame as PNG" },
         { href: "/tiktok-video-for-capcut", label: "TikTok video for CapCut" },
         { href: "/youtube-to-mp4-1080p", label: "YouTube to MP4 (1080p)" },
       ],
@@ -714,8 +722,8 @@ export const GUIDES: Guide[] = [
     title: "How to Get Audio from an Instagram Reel: Save and Convert",
     metaTitle: "Instagram Reel Audio: Save Reel, Make MP3",
     description:
-      "Save a public Instagram Reel with its original sound, then make an MP3 on your device. Why Instagram has no audio-only Reel stream, and the free offline steps that work.",
-    updatedAt: "2026-12-25",
+      "Check that your saved Reel has sound. Extract a WAV in your browser or make an MP3 in VLC, and learn what to do if the music is missing.",
+    updatedAt: "2026-12-29",
     shortAnswer:
       "Instagram does not publish a Reel as an audio-only file: the sound is an AAC track inside the Reel's MP4. Paste the Reel link into LAMP TIK's Instagram Reels Audio page to save that MP4 with its original sound, then make the MP3 on your own device with VLC or ffmpeg.",
     sections: [
@@ -751,6 +759,12 @@ export const GUIDES: Guide[] = [
         ],
       },
       {
+        heading: "Check caption timing after trimming a Reel",
+        paragraphs: [
+          "Suppose you cut 800 milliseconds of silence from your own Reel and kept the original SRT file. A line that began at 12.800 seconds now belongs at 12.000. Shift the subtitles by -0.8 seconds and check a second line near the end. If only the later line is wrong, look for another cut between the two lines before shifting anything else.",
+        ],
+      },
+      {
         heading: "Why there is no one-click Reels MP3",
         paragraphs: [
           "Some websites advertise a one-click Instagram Reels MP3. To produce one, they either transcode the video on their server or serve a different file than they claim. Instagram's public response for a Reel contains one progressive MP4 with the audio muxed in, not a separate audio URL.",
@@ -782,7 +796,8 @@ export const GUIDES: Guide[] = [
       ],
       tools: [
         { href: "/instagram-reels-audio", label: "Instagram Reels audio" },
-        { href: "/youtube-to-mp3", label: "YouTube to MP3" },
+        { href: "/audio-extractor", label: "Extract WAV from MP4" },
+        { href: "/subtitle-timing-editor", label: "Sync an SRT after a trim" },
       ],
     },
     faqs: [

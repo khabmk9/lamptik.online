@@ -11,6 +11,8 @@ import {
   type SubtitleFormat,
 } from "@/lib/subtitle-timing";
 
+const example = "1\n00:00:12,800 --> 00:00:14,300\nOpen the blue envelope.\n\n2\n00:00:20,250 --> 00:00:22,750\nRead the last line.";
+
 function formattedRange(cues: readonly { start: number; end: number }[]): string {
   if (cues.length === 0) return "—";
   const last = cues[cues.length - 1];
@@ -74,6 +76,7 @@ export function SubtitleTimingEditor() {
         setFileError("No cues were found in that file. Choose an SRT or WebVTT file with at least one cue.");
         return;
       }
+      if (input === example) setOffset("0");
       setFileName(file.name.replace(/\.(srt|vtt)$/i, "") || "subtitles");
       setFormat(/\.vtt$/i.test(file.name) ? "vtt" : "srt");
       setInput(text);
@@ -120,6 +123,42 @@ export function SubtitleTimingEditor() {
       <p className="mt-2 text-sm leading-relaxed text-[var(--text-2)]">
         Shift every cue earlier or later and convert between SRT and WebVTT. Your file stays in this tab.
       </p>
+
+      {!input.trim() && (
+        <button
+          type="button"
+          className="btn btn-ghost mt-3 min-h-11 px-3 text-sm"
+          onClick={() => {
+            setInput(example);
+            setFileName("sync-example");
+            setOffset("-0.8");
+            setFormat("srt");
+            setFileError(null);
+            setStatus(null);
+          }}
+        >
+          Try an SRT file 800 ms late
+        </button>
+      )}
+      {input === example && (
+        <div className="mt-3 text-sm leading-relaxed text-[var(--text-2)]">
+          <p>Speech starts at 12.000 s. The first line appears at 12.800 s. With a shift of −0.8 s, the second line should move from 20.250 s to 19.450 s too. Check both lines in the preview.</p>
+          <button
+            type="button"
+            className="btn btn-ghost mt-2 min-h-11 px-3 text-sm"
+            onClick={() => {
+              setInput("");
+              setFileName("subtitles");
+              setOffset("0");
+              setFormat("srt");
+              setStatus(null);
+              setFileError(null);
+            }}
+          >
+            Clear example
+          </button>
+        </div>
+      )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--glass-border)] bg-[var(--field)] px-3 text-sm text-[var(--text-2)] transition-colors hover:border-[var(--glass-border-hover)]">
@@ -185,6 +224,10 @@ export function SubtitleTimingEditor() {
           value={input}
           spellCheck={false}
           onChange={(event) => {
+            if (input === example && !event.target.value.trim()) {
+              setOffset("0");
+              setFileName("subtitles");
+            }
             setInput(event.target.value);
             setFileError(null);
             setStatus(null);
