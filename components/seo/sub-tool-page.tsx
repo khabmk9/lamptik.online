@@ -50,6 +50,20 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
     "tiktok-photo-downloader": "Keep your slides in sequence. For example, rename the first three images 01, 02 and 03 before importing them into an editor. Saving the pictures does not save the soundtrack.",
   };
 
+  const regionalHelp: Record<string, [string, string, string]> = {
+    "tiktok-video-download-iphone": ["united-states", "Safari’s list is empty?", "Find the folder Safari uses on your iPhone in the US guide"],
+    "tiktok-video-for-capcut": ["united-states", "Importing into CapCut on a PC?", "Locate your saved MP4 in Windows with the US guide"],
+    "instagram-reels-audio": ["united-kingdom", "The original Reel plays but the saved file seems silent?", "Check the MP4 before extracting audio with the UK guide"],
+    "instagram-reels-to-mp4": ["united-kingdom", "Before you import the clip into an editor,", "follow the UK guide to test a saved Reel for sound"],
+    "facebook-reels-downloader": ["canada", "Saving on mobile data?", "Compare HD and SD sizes for the same Reel in the Canada guide"],
+    "download-facebook-live-video": ["canada", "A replay link opens the whole page?", "Find the individual Facebook post link in the Canada guide"],
+    "tiktok-photo-downloader": ["australia", "Unsure whether a shared post is a slideshow?", "Identify photo and video links with the Australia guide"],
+    "vt-tiktok-com-downloader": ["australia", "A short link keeps opening the app?", "Find the full TikTok post address in the Australia guide"],
+    "youtube-shorts-downloader": ["germany", "No download option for a Short?", "See why an authorised archive match matters in the Germany guide"],
+    "youtube-to-mp4-1080p": ["germany", "Before choosing a resolution,", "check which YouTube formats are available in the Germany guide"],
+  };
+  const help = regionalHelp[tool.slug];
+
   /**
    * Content revision date for the Article node.
    *
@@ -282,6 +296,15 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
                   </li>
                 ))}
               </ol>
+
+              {help && (
+                <p className="pretty mt-5 text-base leading-relaxed text-[var(--text-2)]">
+                  {help[1]}{" "}
+                  <Link href={`/download-videos-${help[0]}`} className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+                    {help[2]}
+                  </Link>.
+                </p>
+              )}
 
               {tool.notes?.length ? (
                 <div className="mt-10">
