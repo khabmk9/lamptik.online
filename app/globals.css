@@ -139,11 +139,7 @@
   --mobile-surface: rgba(15, 21, 34, 0.96);
   --mobile-surface-2: #0d1421;
 
-  /* Header top padding. The default matches the old `pt-3 sm:pt-4`. The
-     pre-paint consent script raises it to the Social Bar clearance, and the
-     header's measure effect updates or releases it — so the server HTML and
-     the first client render are identical (no inline value depends on
-     localStorage) and the reserved space is in place before first paint. */
+  /* Normal header gutter. The measured Social Bar offset is separate. */
   --lamptik-header-pad: 0.75rem;
 
   /* Platform-reactive tool tokens. Defaults live here so `.tool-cta`,
@@ -1489,3 +1485,19 @@ html:not([data-display-ads="on"]) .ad-reserve[data-ad-slot] {
   min-height: 0;
   height: 4rem;
 }
+
+/* Move the sticky navigation and its in-flow siblings together. The strip
+   remains outside this stack, so its dismiss control stays reachable. */
+:root[style*="--lt-top-strip"] header[data-lamptik-strip-ignore],
+:root[style*="--lt-top-strip"] header[data-lamptik-strip-ignore] ~ :is(main, footer) {
+  translate: 0 max(0px, calc(var(--lt-top-strip) - var(--lamptik-header-pad)));
+}
+
+.ad-reserve[data-ad-state="pending"] {
+  background: radial-gradient(ellipse at top right, var(--accent-soft), transparent 75%), var(--bg-sunken);
+}
+.ad-reserve .partner-note { display: none; }
+html[data-display-ads="on"] .ad-reserve[data-ad-ready="true"] .partner-note {
+  display: block;
+}
+.ad-reserve[data-ad-ready="false"] { aspect-ratio: auto; height: 4rem; }

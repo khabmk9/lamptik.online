@@ -2,12 +2,8 @@
  * Controlled Social Bar CLS lifecycle check (Chromium, simulated creatives).
  *
  * Drives the built app with a local strip that mimics the measured Adsterra
- * Social Bar (351x150 phone / 527x150 desktop at top:10). Proves the header
- * clearance is reserved before first paint from CSS (no hydration mismatch,
- * no post-hydration 168px jump), that late strips at 0/500/3000/21000ms and
- * missing creatives do not shift the page, and that ads-denied pages reserve
- * nothing. Assertions target CLS <= 0.05.
- *
+ * Social Bar (351x150 phone / 527x150 desktop at top:10). Checks actual screen clearance, including
+ * delayed strips and the no-fill path, while retaining the CLS limit.
  * Run from a built tree:
  *   QA_TLS_KEY=... QA_TLS_CERT=... node scripts/check-ad-cls.cjs
  */
@@ -74,7 +70,8 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
     cls: Number(window.__cls.toFixed(4)),
     headerPad: getComputedStyle(document.documentElement).getPropertyValue("--lamptik-header-pad").trim(),
     stripFound: Boolean(document.getElementById("qa-simulated-social-bar")),
-    headerPadPx: parseFloat(getComputedStyle(document.querySelector("header")).paddingTop),
+    headerPadPx: document.querySelector("header").getBoundingClientRect().top +
+      parseFloat(getComputedStyle(document.querySelector("header")).paddingTop),
   }));
   await ctx.close();
   return { name, ...out, errors };
@@ -96,13 +93,13 @@ async function scenario(browser, { name, width, height, mobile, adChoice, stripD
       { ...common, name: "desktop-3000ms", adChoice: "granted", stripDelay: 3000, waitMs: 5500, expectPad: 168 },
       { ...common, name: "desktop-denied", adChoice: "denied", waitMs: 2500, expectPad: 12 },
       { ...common, name: "desktop-result", adChoice: "granted", mockFetch: true, result: true, waitMs: 3000, expectPad: 168 },
-      { ...common, name: "desktop-missing-30s", adChoice: "granted", waitMs: 30000, expectPad: 168 },
+      { ...common, name: "desktop-missing-30s", adChoice: "granted", waitMs: 30000, expectPad: 12 },
       { ...common, name: "desktop-30500ms", adChoice: "granted", stripDelay: 30500, waitMs: 32500, expectPad: 168 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-fresh", adChoice: "none", waitMs: 2500, expectPad: 12 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-returning-0ms", adChoice: "granted", stripDelay: 0, waitMs: 2500, expectPad: 168 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-500ms", adChoice: "granted", stripDelay: 500, waitMs: 3000, expectPad: 168 },
       { ...common, width: 390, height: 844, mobile: true, name: "mobile-result", adChoice: "granted", mockFetch: true, result: true, waitMs: 3000, expectPad: 168 },
-      { ...common, width: 390, height: 844, mobile: true, name: "mobile-missing-30s", adChoice: "granted", waitMs: 30000, expectPad: 168 },
+      { ...common, width: 390, height: 844, mobile: true, name: "mobile-missing-30s", adChoice: "granted", waitMs: 30000, expectPad: 12 },
     ];
     for (const c of cases) {
       const r = await Promise.race([

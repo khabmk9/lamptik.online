@@ -277,8 +277,12 @@ export function VisualAdSlot({
         if (node.tagName === "IFRAME") {
           const child = node as HTMLIFrameElement;
           const src = child.getAttribute("src")?.trim();
-          if ((!src || src === "about:blank") && !child.srcdoc &&
-              !child.contentDocument?.body?.childElementCount) return false;
+          // Same-origin wrappers can contain nothing but loader scripts.
+          // Cross-origin frames remain opaque, so size is only a proxy.
+          const body = child.contentDocument?.body;
+          if (body && !body.innerText?.trim() &&
+              !body.querySelector("img,video,canvas,object,embed,iframe,svg")) return false;
+          if (!body && (!src || src === "about:blank") && !child.srcdoc) return false;
         }
         const box = node.getBoundingClientRect();
         const style = doc.defaultView?.getComputedStyle(node);
@@ -442,6 +446,7 @@ export function VisualAdSlot({
       data-ad-slot={variant}
       data-ad-reserve={variant}
       data-ad-unit={variant}
+      data-ad-ready={!allowed ? "idle" : fits ? "true" : "false"}
       data-ad-state={filled ? "filled" : "pending"}
       data-ad-format={AD_FORMATS[format].label}
       style={
@@ -467,18 +472,24 @@ export function VisualAdSlot({
       />
 
       {!filled && smartlinkUrl ? (
-        <a
-          href={smartlinkUrl}
-          target="_blank"
-          rel="sponsored nofollow noopener noreferrer"
-          onClick={onPartnerClick}
-          className="group absolute left-1/2 top-1/2 z-20 inline-flex w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
-        >
-          <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
-          <span className="text-sm font-semibold">View offer</span>
-          <span className="sr-only"> (opens in a new tab)</span>
-          <Glyph name="arrow-up-right" className="size-4" />
-        </a>
+        <div className={`absolute inset-0 flex items-center justify-center gap-4 px-3 text-center ${format === "leaderboard" ? "flex-row" : "flex-col"}`}>
+          <div className="partner-note max-w-[245px]">
+            <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent-text)]">Optional partner link</p>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--text-2)]">Opens another site in a new tab. No offer is required to save your file.</p>
+          </div>
+          <a
+            href={smartlinkUrl}
+            target="_blank"
+            rel="sponsored nofollow noopener noreferrer"
+            onClick={onPartnerClick}
+            className="group relative z-20 inline-flex w-max max-w-[92%] shrink-0 items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
+          >
+            <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
+            <span className="text-sm font-semibold">View offer</span>
+            <span className="sr-only"> (opens in a new tab)</span>
+            <Glyph name="arrow-up-right" className="size-4" />
+          </a>
+        </div>
       ) : null}
     </div>
   );

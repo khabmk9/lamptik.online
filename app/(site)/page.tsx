@@ -276,8 +276,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            <DesktopLeaderboard />
-
             <nav
               aria-label="Popular pages"
               className="shell mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:mt-11"
@@ -383,7 +381,22 @@ export default function HomePage() {
             </div>
           </section>
 
+          <DesktopLeaderboard />
+
           <PlatformGrid />
+
+          <aside aria-label="LampTik build services" className="shell my-8">
+            <div className="glass flex flex-col items-start gap-5 rounded-2xl p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0 max-w-2xl">
+                <p className="eyebrow">LampTik studio · Paid services</p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight">Need a video tool for your own site?</h2>
+                <p className="mt-2 text-sm leading-relaxed text-[var(--text-2)]">
+                  Work with the developer behind LampTik on a custom media workflow, browser extension or web app. Get the source code and deployment instructions.
+                </p>
+              </div>
+              <Link href="/services" className="btn btn-secondary min-h-11 shrink-0 px-5 text-sm">Explore build services</Link>
+            </div>
+          </aside>
 
           {/* Guides teaser: real content, internal links for SEO. */}
           <section className="seo-section section-pad border-t border-[var(--line)]">

@@ -21,7 +21,7 @@ export const CONSENT_EVENT = "lamptik:consent";
  */
 export function ConsentModeScript() {
   const code = [
-    "try{if(localStorage.getItem('lamptik-ad-choice-v2')==='granted'){document.documentElement.dataset.displayAds='on';document.documentElement.style.setProperty('--lamptik-header-pad','168px')}}catch(e){}",
+    "try{if(localStorage.getItem('lamptik-ad-choice-v2')==='granted'){document.documentElement.dataset.displayAds='on'}}catch(e){}",
     "window.dataLayer=window.dataLayer||[];",
     "function gtag(){dataLayer.push(arguments);}",
     "gtag('consent','default',{",
@@ -69,17 +69,6 @@ export function writeConsent(decision: ConsentDecision, ads: ConsentDecision): v
   }
   const adsAllowed = allowAds();
   document.documentElement.dataset.displayAds = adsAllowed ? "on" : "off";
-  // Hold the pre-painted Social Bar reservation immediately on acceptance
-  // (inside the click gesture, so the header move is input-excluded in CLS)
-  // instead of jumping once the network strip arrives. The header still
-  // refines the value to the measured strip height or releases it when a strip
-  // is dismissed, and the pre-paint script uses the same 168px default.
-  try {
-    if (adsAllowed) document.documentElement.style.setProperty("--lamptik-header-pad", "168px");
-    else document.documentElement.style.removeProperty("--lamptik-header-pad");
-  } catch {
-    // CSS variable blocked: the header measurement still runs.
-  }
   pushConsent(decision);
   try {
     window.dispatchEvent(new CustomEvent<ConsentDecision>(CONSENT_EVENT, { detail: decision }));
