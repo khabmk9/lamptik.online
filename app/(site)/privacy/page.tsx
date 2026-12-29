@@ -41,7 +41,7 @@ export default function PrivacyPage() {
         "@type": "WebPage",
         name: "Privacy Policy — LAMP TIK",
         url: `${siteUrl}/privacy`,
-        dateModified: "2026-12-02",
+        dateModified: "2026-12-29",
       },
       // Legal pages are long-form documents; Ahrefs' article classifier can
       // treat them as articles, so they carry a complete Article node too.
@@ -50,7 +50,7 @@ export default function PrivacyPage() {
         headline: "LAMP TIK privacy policy",
         description:
           "What LAMP TIK processes, why it stores almost nothing, how analytics and advertising consent work, and the rights EEA and UK visitors have.",
-        updatedAt: "2026-12-02",
+        updatedAt: "2026-12-29",
       }),
     ],
   };
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
               Privacy policy
             </h1>
             <p className="mt-3 text-sm text-[var(--text-3)]">
-              Last updated: December 2, 2026
+              Last updated: December 29, 2026
             </p>
 
             <div className="mt-10 space-y-9 text-base leading-relaxed text-[var(--text-2)]">
@@ -149,13 +149,14 @@ export default function PrivacyPage() {
                       which pages are visited, the referring site, approximate
                       location and device type. Ahrefs Web Analytics counts
                       page views alongside it, without cookies and without
-                      storing personal data. Microsoft Clarity reaches the page
+                      storing personal data. With analytics permission, WeBotApp Signal
+                      loads a third-party script to measure page visits and how visitors
+                      interact with the site. Microsoft Clarity reaches the page
                       through a Google Tag Manager container (GTM-PF5KDMW4),
                       which loads only after an Accept. If heatmaps are enabled,
                       Microsoft Clarity then records which parts of a page get
-                      clicked and scrolled. None of these
-                      services receives the video links you paste, and none
-                      receives a file you download.
+                      clicked and scrolled. We do not include pasted links or downloaded files
+                      in the analytics events we send.
                     </span>
                   </li>
                 </ul>
@@ -172,7 +173,7 @@ export default function PrivacyPage() {
                   Its own privacy policy then applies.
                 </p>
                 <p className="mt-3">
-                  Analytics permission enables Google Analytics and Ahrefs. Google Tag Manager, which can
+                  Analytics permission enables Google Analytics, Ahrefs and WeBotApp Signal. Google Tag Manager, which can
                   load Clarity or advertising tags, requires both permissions. Google advertising storage
                   remains disabled. You can decline optional services without losing any tools.
                   Withdrawing permission reloads this page to stop running scripts. Clear prior cookies

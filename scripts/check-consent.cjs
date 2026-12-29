@@ -14,13 +14,14 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
         localStorage.setItem("lamptik-consent-v2",a?"granted":"denied");
         localStorage.setItem("lamptik-ad-choice-v2",b?"granted":"denied");
       },[analytics,ads]);
-      let ga=0,gtm=0,frames=0;
+      let ga=0,gtm=0,frames=0,signal=0;
       await ctx.route("**/*",r=>{
         const url=new URL(r.request().url());
         if(url.origin===origin){
           if(url.pathname.startsWith("/ad-frame"))frames++;
           return url.pathname.startsWith("/api/")?r.abort():r.continue();
         }
+        if(url.href==="https://signal.webotapp.com/tracker.js")signal++;
         if(url.hostname==="www.googletagmanager.com"){
           if(url.pathname==="/gtm.js")gtm++;
           if(url.pathname==="/gtag/js")ga++;
@@ -41,6 +42,8 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
       const ids=await page.evaluate(()=>(window.dataLayer||[]).filter(e=>e[0]==="config").map(e=>e[1]));
       assert(!ids.includes("G-TLNZNDJD4J"),"older GA destination G-TLNZNDJD4J must not load");
       console.log("Consent",analytics,ads,{ga,gtm,frames,configs});
+      assert.equal(signal,Number(analytics),"Signal requires analytics consent");
+      assert.equal(await page.locator('script[src="https://signal.webotapp.com/tracker.js"][data-site-id="lamptik.online"][defer]').count(),Number(analytics));
       assert.equal(ga,Number(analytics && expected>0));
       assert.equal(configs,analytics?expected:0);
       assert.equal(distinct,configs);

@@ -1,3 +1,4 @@
+import Script from "next/script";
 import { AhrefsAnalytics } from "@/components/ahrefs-analytics";
 import { ConsentBar, OptionalService } from "@/components/consent-bar";
 import { ConsentModeScript } from "@/components/consent-mode";
@@ -112,7 +113,16 @@ export function RootDocument({
         <AdOverlayGuard />
         <MobileStickyAdExperiment />
         {children}
-        <OptionalService purpose="analytics"><GoogleAnalytics /></OptionalService>
+        <OptionalService purpose="analytics">
+          <GoogleAnalytics />
+          <Script
+            id="webotapp-signal"
+            strategy="afterInteractive"
+            defer
+            src="https://signal.webotapp.com/tracker.js"
+            data-site-id="lamptik.online"
+          />
+        </OptionalService>
         {/* Field LCP / CLS / INP per pageview, flushed on page hide into the
             same GA4 events as everything else (see components/web-vitals.tsx).
             Rendered here so both root layouts report exactly once. */}
