@@ -4,7 +4,7 @@ import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
-import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
+import { ContentBanner } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { InstagramPhotoDownloader } from "@/components/instagram-photo-downloader";
 import { PlatformBento } from "@/components/platform-bento";
@@ -235,8 +235,6 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
               </div>
             </div>
 
-            <DesktopLeaderboard />
-
             <div className="shell mt-8">
               <ToolBridge
                 heading="Other downloaders on this site"
@@ -261,6 +259,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
           </section>
 
           <PlatformBento platform={platform} />
+          <ContentBanner />
 
           {/* Cross-links: every other downloader in one click. */}
           <section className="section-pad border-t border-[var(--line)]">

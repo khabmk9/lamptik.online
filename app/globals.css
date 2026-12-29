@@ -139,11 +139,7 @@
   --mobile-surface: rgba(15, 21, 34, 0.96);
   --mobile-surface-2: #0d1421;
 
-  /* Header top padding. The default matches the old `pt-3 sm:pt-4`. The
-     pre-paint consent script raises it to the Social Bar clearance, and the
-     header's measure effect updates or releases it — so the server HTML and
-     the first client render are identical (no inline value depends on
-     localStorage) and the reserved space is in place before first paint. */
+  /* Compact header spacing at all consent levels. */
   --lamptik-header-pad: 0.75rem;
 
   /* Platform-reactive tool tokens. Defaults live here so `.tool-cta`,
@@ -1484,6 +1480,7 @@ html[data-consent="1"] .consent-bar { display: none; }
 
 /* No third-party creative is mounted before consent. Keep the optional
    sponsor link compact until a display frame is actually eligible. */
+.ad-reserve[data-ad-state="unfilled"],
 html:not([data-display-ads="on"]) .ad-reserve[data-ad-slot] {
   aspect-ratio: auto;
   min-height: 0;

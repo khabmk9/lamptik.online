@@ -13,8 +13,8 @@ for(const scenario of ["pixel","late","normal","hidden","small","consent","teard
  frame.contentDocument=doc;frame.style={};let raf;win.requestAnimationFrame=f=>{raf=f;return 1};win.cancelAnimationFrame=()=>raf=null;const flush=()=>{raf?.();raf=null}
  win.setTimeout=f=>{timer=f;return 1};win.clearTimeout=()=>{timer=null}
  class Observer {observe(){} disconnect(){}}
- const run=new Function("window","frame","readConsent","trackEvent","setFilled","MutationObserver","CONSENT_EVENT","variant","format",code+";return mount()")
- const cleanup=run(win,frame,()=>consent,(name,params)=>{if(name==="ad_slot_result")events.push(params)},v=>filled=v,Observer,"consent","result","rectangle")
+ const run=new Function("window","frame","readConsent","trackEvent","setFilled","setExpired","MutationObserver","CONSENT_EVENT","variant","format",code+";return mount()")
+ const cleanup=run(win,frame,()=>consent,(name,params)=>{if(name==="ad_slot_result")events.push(params)},v=>filled=v,v=>assert.equal(v,true),Observer,"consent","result","rectangle")
  assert.equal(timer,undefined)
  frame.dispatchEvent(new Event("load"))
  if(scenario==="teardown"){cleanup();assert.equal(timer,null);assert.equal(events.length,0);continue}

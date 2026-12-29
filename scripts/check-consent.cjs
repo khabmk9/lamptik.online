@@ -76,10 +76,19 @@ const app=require("next")({dev:false,hostname:"127.0.0.1",port});
       const formats=await frames.evaluateAll(list=>list.map(el=>[el.clientWidth,el.clientHeight]));
       console.log(width,"blocked frame loaders",frameScripts,"blocked main scripts",topScripts,"sizes",formats);
       assert(frameScripts >= formats.length && frameScripts <= formats.length * 2, `frame scripts ${frameScripts} for ${formats.length} frames`);
-      assert.equal(topScripts,1);
+      assert.equal(topScripts,0);
+      assert(await p.locator("header").first().evaluate(el=>parseFloat(getComputedStyle(el).paddingTop)<=16));
+      assert.equal(formats.length,2);
+      const positions=await frames.evaluateAll(list=>list.map(el=>el.getBoundingClientRect().top));
+      assert(positions[1]-positions[0]>900,"Separate the two placements");
       assert(formats.some(([w,h])=>w===300&&h===250));
       assert.equal(formats.some(([w,h])=>w===728&&h===90),width>=1024);
       assert.equal(await p.locator('[data-ad-state="filled"]').count(),0);
+      await p.waitForFunction(()=>Array.from(document.querySelectorAll("[data-ad-slot] iframe")).every(el=>{
+        const slot=el.closest("[data-ad-slot]");
+        return slot.dataset.adState==="unfilled" && slot.offsetHeight<=64 && el.inert;
+      }),null,{timeout:15000});
+      assert.equal(await frames.count(),2);
       await ctx.close();
     }
   }finally{await browser.close();server.close();await app.close()}

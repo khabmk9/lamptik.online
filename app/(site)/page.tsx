@@ -7,7 +7,7 @@ import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
-import { DesktopLeaderboard } from "@/components/ads/visual-ad-slot";
+import { ContentBanner } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { PlatformGrid } from "@/components/platform-grid";
 import { Reveal } from "@/components/reveal";
@@ -276,8 +276,6 @@ export default function HomePage() {
               </div>
             </div>
 
-            <DesktopLeaderboard />
-
             <nav
               aria-label="Popular pages"
               className="shell mt-9 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:mt-11"
@@ -384,6 +382,7 @@ export default function HomePage() {
           </section>
 
           <PlatformGrid />
+          <ContentBanner />
 
           {/* Guides teaser: real content, internal links for SEO. */}
           <section className="seo-section section-pad border-t border-[var(--line)]">

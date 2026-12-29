@@ -3,13 +3,11 @@
 import { modeLabel } from "@/lib/provider-status";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
 
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { Logo } from "@/components/logo";
 import { PlatformIcon } from "@/components/platform-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { stripClearance } from "@/lib/ad-strip";
 import { cn } from "@/lib/cn";
 import type { Platform } from "@/lib/platforms";
 
@@ -53,77 +51,6 @@ function isCurrent(pathname: string, href: string): boolean {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  /**
-   * Space above the floating bar while a top-anchored ad strip is up.
-   *
-   * The Adsterra Social Bar is not ours to move: its script appends a fixed
-   * iframe to `<html>` and decides where it paints (measured 2026-12-03:
-   * 351×150 at `top: 10` on a 390px phone, 527×150 at `top: 10` on
-   * desktop). On a phone that unit covered the whole header — the logo, the
-   * App button, the theme toggle and the platform row all hit-tested to the
-   * ad frame — so a visitor could not navigate until it went away. This bar
-   * therefore measures any top-anchored fixed element that is a strip rather
-   * than a viewport layer and holds its own content below it, exactly as the
-   * consent bar lifts above a bottom strip. With no such strip it keeps
-   * `pt-3 sm:pt-4`.
-   *
-   * Padding, not `top`: the offset has to hold at scroll 0, where the sticky
-   * element has not started sticking yet, and while it is pinned. One padding
-   * value gives both, and the scrim grows with the box, so the strip sits on
-   * the fade instead of on the content.
-   */
-  // Hydration-safe clearance: the header always renders the same inline style
-  // (`var(--lamptik-header-pad)`), so server HTML and the first client render
-  // match. The pre-paint consent script sets the variable to the Social Bar
-  // clearance (168px) when ads are consented, and this effect refines it to the
-  // measured strip height or releases it when no strip appears, so there is no
-  // inline value derived from localStorage during render and no hydration
-  // mismatch. A CSS variable change never changes the element's own markup.
-  const foundStripRef = useRef(false);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    let frame: number | undefined;
-    const measure = () => {
-      if (frame !== undefined) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = undefined;
-        // Detect narrow widgets (150×170 measured live), nested/absolute
-        // children of a fixed wrapper and shadow-root nodes — the earlier
-        // direct-children-only, width≥160 scan missed the mobile unit and let
-        // the header paint under it.
-        const drop = stripClearance("top");
-        if (drop > 0) {
-          foundStripRef.current = true;
-          root.style.setProperty("--lamptik-header-pad", `${drop}px`);
-        } else if (foundStripRef.current) {
-          // The strip was present and is now gone (dismissed): release the
-          // reservation so it never leaves a permanent gap.
-          foundStripRef.current = false;
-          root.style.removeProperty("--lamptik-header-pad");
-        }
-      });
-    };
-
-    measure();
-    const observer = new MutationObserver(measure);
-    observer.observe(root, { childList: true, subtree: true });
-    window.addEventListener("resize", measure);
-    // Keep watching: a slow loader can paint the strip after 20s, and a strip
-    // the visitor dismisses disappears later. Releasing the reservation on a
-    // timer moved the whole page late (measured CLS 0.113 desktop / 0.185
-    // mobile when the creative never arrived), so the reservation is held
-    // while ads are consented and released only when the strip is gone.
-    const scan = window.setInterval(measure, 1000);
-    const stop = window.setTimeout(() => window.clearInterval(scan), 20_000);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
-      window.clearInterval(scan);
-      window.clearTimeout(stop);
-      if (frame !== undefined) window.cancelAnimationFrame(frame);
-    };
-  }, []);
   /** The tool the visitor is on, for GA4's `platform_switch` event. The
    *  delegated listener in `components/google-analytics.tsx` reads the
    *  `data-platform` / `data-platform-from` attributes rendered below. */
@@ -133,11 +60,10 @@ export function SiteHeader() {
   return (
     <header
       data-lamptik-strip-ignore=""
-      className="sticky top-0 z-[2147483647] isolate"
+      className="relative z-30 isolate"
       style={{ paddingTop: "var(--lamptik-header-pad)" }}
     >
-      {/* Scrim: fades the page out behind the floating bar so content never
-          shows through the gutter above a sticky header. */}
+      {/* Keep navigation legible over the background. */}
       <div
         aria-hidden="true"
         className="header-scrim pointer-events-none absolute inset-x-0 top-0 -z-10 h-[calc(100%+0.5rem)]"

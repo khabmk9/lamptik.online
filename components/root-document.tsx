@@ -9,7 +9,6 @@ import { GlyphSprite } from "@/components/glyph";
 import { WebVitals } from "@/components/web-vitals";
 import { AdOverlayGuard } from "@/components/ad-overlay-guard";
 import { MobileStickyAdExperiment } from "@/components/ads/ad-experiment";
-import { SocialBarAd } from "@/components/adsterra-social-bar";
 
 import "@/app/globals.css";
 
@@ -72,15 +71,7 @@ export function RootDocument({
           element inside a layout file, which a shared component is not. */}
       {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
-        {/* No ad origin is preconnected and no service worker is registered.
-            The Adsterra display loaders — the 300×250 units and the
-            desktop-only 728×90 leaderboard — run in frames `VisualAdSlot`
-            creates inside their reserved boxes after paint. The one third-party tag in this
-            head is the Social Bar, below: it renders inside `<OptionalService
-            purpose="ads">`, so it is requested only after the visitor grants
-            ads consent, and `async` keeps it from blocking the parser or the
-            font. The PWA shell was retired when the real Chrome extension and
-            Android app landed (/apps). */}
+        {/* Consent-gated display ads run only in their own frames. */}
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <meta name="apple-mobile-web-app-title" content="LAMP TIK" />
         <link
@@ -101,7 +92,6 @@ export function RootDocument({
         <ConsentModeScript />
         <OptionalService purpose="both"><GoogleTagManager /></OptionalService>
         <OptionalService purpose="analytics"><AhrefsAnalytics /></OptionalService>
-        <OptionalService purpose="ads"><SocialBarAd /></OptionalService>
       </head>
       <body className="min-h-dvh">
         {/* Symbol table for the repeated check/✕/plus/arrow/Instagram marks.
@@ -109,7 +99,6 @@ export function RootDocument({
             symbols already parsed. */}
         <GlyphSprite />
         <ConsentBar />
-        {/* The Social Bar is one script tag in the head, above. */}
         <AdOverlayGuard />
         <MobileStickyAdExperiment />
         {children}

@@ -19,7 +19,7 @@ import { notePartnerClick } from "@/lib/smartlink";
  * Visual partner placements — Adsterra display banners, in flow.
  *
  * Each tagged placement reserves its own creative — the account's 300×250
- * rectangle, or the desktop-only 728×90 leaderboard below the tool — in a
+ * rectangle, or the desktop-only 728×90 leaderboard in the page — in a
  * box pinned to that ratio at every width, and the
  * Adsterra loader runs inside `app/ad-frame`, a same-origin page framed in that
  * box after the page has painted. The framed page has to be a real URL: an
@@ -111,6 +111,19 @@ export function DesktopLeaderboard() {
 }
 
 
+/** Keep the reading break usable at phone widths too. */
+export function ContentBanner() {
+  return (
+    <>
+      <DesktopLeaderboard />
+      <aside aria-label="Advertisement" className="py-8 lg:hidden">
+        <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
+        <VisualAdSlot variant="in-content" />
+      </aside>
+    </>
+  );
+}
+
 export function VisualAdSlot({
   variant,
   className = "",
@@ -128,7 +141,8 @@ export function VisualAdSlot({
     window.addEventListener(CONSENT_EVENT, check);
     return () => window.removeEventListener(CONSENT_EVENT, check);
   }, []);
-  const [fits, setFits] = useState(false);
+  const [fits, setFits] = useState<boolean | null>(null);
+  const [expired, setExpired] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [guardVisible, setGuardVisible] = useState(true);
   /** True once Adsterra's creative exists in the reserved box. */
@@ -188,6 +202,7 @@ export function VisualAdSlot({
     if (!fits || !allowed) return;
     const host = adHostRef.current;
     if (!host) return;
+    setExpired(false);
     reported.current = false;
     setFilled(false);
 
@@ -262,6 +277,7 @@ export function VisualAdSlot({
         }
         return;
       }
+      if (result === "timeout") setExpired(true);
       outcome = result;
       waitMs = Math.round(performance.now() - started);
       if (result === "filled") window.clearTimeout(deadline);
@@ -300,12 +316,20 @@ export function VisualAdSlot({
         lookForCreative();
       });
     };
-    const onLoad = () => {
-      // Start after navigation so an offscreen lazy leaderboard cannot time out.
+    const startDeadline = () => {
       if (deadline === undefined) {
         started = performance.now();
         deadline = window.setTimeout(() => settle("timeout"), 10000);
       }
+    };
+    // A blocked loader may never fire load. Only start the fallback clock
+    // when a lazy unit approaches the viewport or its document has loaded.
+    const near = window.IntersectionObserver && new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) startDeadline();
+    }, { rootMargin: "300px" });
+    near?.observe(host);
+    const onLoad = () => {
+      startDeadline();
       const frameDoc = frame.contentDocument;
       if (!frameDoc) return;
       observer?.disconnect();
@@ -328,6 +352,7 @@ export function VisualAdSlot({
 
     return () => {
       setFilled(false);
+      near?.disconnect();
       window.removeEventListener(CONSENT_EVENT, report);
       window.clearTimeout(deadline);
       resize?.disconnect();
@@ -442,7 +467,7 @@ export function VisualAdSlot({
       data-ad-slot={variant}
       data-ad-reserve={variant}
       data-ad-unit={variant}
-      data-ad-state={filled ? "filled" : "pending"}
+      data-ad-state={filled ? "filled" : expired || fits === false ? "unfilled" : "pending"}
       data-ad-format={AD_FORMATS[format].label}
       style={
         {
@@ -461,6 +486,7 @@ export function VisualAdSlot({
           creative paints it is hidden and this layer takes the tap. */}
       <div
         ref={adHostRef}
+        style={{ height: format === "leaderboard" ? 90 : 250 }}
         className={`absolute inset-0 z-10 flex items-center justify-center overflow-hidden ${
           filled ? "pointer-events-auto" : "pointer-events-none"
         }`}

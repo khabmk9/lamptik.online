@@ -167,7 +167,7 @@ export default function PrivacyPage() {
                   Advertising and cookies
                 </h2>
                 <p className="mt-2">
-                  Adsterra display banners and the Social Bar only load with advertising permission.
+                  Adsterra display banners only load with advertising permission.
                   These services may use cookies and receive device and network information.
                   Labelled sponsored links are separate and open the partner’s site only when selected.
                   Its own privacy policy then applies.
