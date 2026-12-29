@@ -5,7 +5,8 @@ import { AlertTriangle, Clock3, Download, Music2, RefreshCw, ShieldCheck, Zap } 
 import { Glyph } from "@/components/glyph";
 import { useEffect, useRef, useState } from "react";
 
-import { readConsent } from "@/components/consent-mode";
+import { notePartnerClick } from "@/lib/smartlink";
+import { allowAds, CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import { trackEvent, type DownloadEventMeta } from "@/lib/analytics";
 import { browserCategory } from "@/lib/reliability";
 import { formatBytes, formatDuration } from "@/lib/format";
@@ -554,15 +555,11 @@ export function ResultPanel({
               </p>
             ) : null}
 
-            {/* The retention hook: the shortcut the site already supports
-                (`app/(site)/[...target]`), offered at the one moment a visitor
-                has proof it works. A bookmark is a direct visit next time, and
-                direct visits are the traffic that survives an algorithm. */}
-            <p className="mt-1.5 text-center text-xs leading-relaxed text-[var(--text-3)]">
-              Keep this open: type <span className="font-mono text-[var(--text-2)]">lamptik.online</span> in
-              front of any TikTok or Shorts link next time and it opens already resolving — no
-              bookmark hunting, no app.
-            </p>
+            {!sample && !handoffError && allowAds() && sponsorUrl.startsWith("https://") ? (
+              <PostSaveOffer key={started.attemptId} label={t.sponsored}>
+                <SaveTip />
+              </PostSaveOffer>
+            ) : <SaveTip />}
           </div>
         </div>
       ) : null}
@@ -705,33 +702,7 @@ export function ResultPanel({
             </div>
           ) : null}
 
-          {/* The unfilled banner already offers the same sponsor link. */}
-          <ResultAdExperiment className="peer/result mt-1" />
-
-          {sponsorUrl ? (
-            <a
-              href={sponsorUrl}
-              target="_blank"
-              rel="sponsored nofollow noopener noreferrer"
-              className="mt-1 hidden peer-data-[ad-state=filled]/result:flex items-center gap-3 rounded-xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5 text-left transition-colors duration-200 hover:border-amber-400/45 hover:bg-amber-500/[0.11]"
-            >
-              <Zap aria-hidden="true" className="size-4 shrink-0 text-amber-300" />
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-[var(--text)]">
-                  Optional partner offer
-                  {/* Same 12px floor as the loader's disclosure — a sponsor
-                      badge nobody can read is not a disclosure. */}
-                  <span className="rounded-full border border-amber-500/30 px-1.5 py-0.5 text-xs font-medium uppercase tracking-wider text-amber-200/80">
-                    {t.sponsored}
-                  </span>
-                </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-[var(--text-3)]">
-                  Opens the sponsor website in a new tab.
-                </span>
-              </span>
-              <Glyph name="arrow-up-right" aria-hidden="true" className="size-4 shrink-0 text-[var(--text-3)]" />
-            </a>
-          ) : null}
+          <ResultAdExperiment className="mt-1" />
 
           {/* Second pageview from the same visit: the creator tools sit
               right under a visitor who has already saved a file. */}
@@ -795,6 +766,84 @@ export function ResultPanel({
         </span>
       </p>
 
+    </div>
+  );
+}
+
+function SaveTip() {
+  return (
+    <p className="mt-1.5 text-center text-xs leading-relaxed text-[var(--text-3)]">
+      Next time, type <span className="font-mono text-[var(--text-2)]">lamptik.online/</span>
+      {" "}before a TikTok or Shorts link to check available formats.
+    </p>
+  );
+}
+
+// This is a voluntary Adsterra Direct Link. Rendering it does not request
+// a creative, count a paid impression, or open a window.
+const offerKey = "lt:partner-last-visible";
+const offerInterval = 10 * 60_000;
+function PostSaveOffer({ children, label }: { children: React.ReactNode; label: string }) {
+  const [visible, setVisible] = useState(false);
+  const host = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = host.current;
+    if (!el || !allowAds() || document.hidden || !window.IntersectionObserver) return;
+    let expiry: number | undefined;
+    let stopped = false;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (stopped || entry.intersectionRatio < 0.5 || !allowAds() || document.hidden) return;
+      observer.disconnect();
+      const now = Date.now();
+      try {
+        if (now - Number(sessionStorage.getItem(offerKey) ?? 0) < offerInterval) return;
+        sessionStorage.setItem(offerKey, String(now));
+      } catch { return; }
+      stopped = true;
+      setVisible(true);
+      expiry = window.setTimeout(() => setVisible(false), 10_000);
+    }, { threshold: 0.5 });
+    const stop = () => {
+      stopped = true;
+      observer.disconnect();
+      window.clearTimeout(expiry);
+    };
+    const revoke = () => {
+      if (document.hidden || !allowAds()) {
+        stop();
+        setVisible(false);
+      }
+    };
+    observer.observe(el);
+    window.addEventListener(CONSENT_EVENT, revoke);
+    window.addEventListener("storage", revoke);
+    document.addEventListener("visibilitychange", revoke);
+    return () => {
+      stop();
+      window.removeEventListener(CONSENT_EVENT, revoke);
+      window.removeEventListener("storage", revoke);
+      document.removeEventListener("visibilitychange", revoke);
+    };
+  }, []);
+
+  return (
+    <div ref={host} className="mt-2 grid min-h-[100px] min-w-0">
+      <div className={cn("col-start-1 row-start-1 self-center", visible && "invisible")}>{children}</div>
+      {visible && (
+        <aside aria-label={label} className="col-start-1 row-start-1 flex flex-wrap items-center justify-between gap-x-2 rounded-xl border border-cyan-400/30 bg-gradient-to-r from-slate-950 via-indigo-950 to-cyan-950 px-3 py-1 text-white">
+          <span className="flex min-w-0 items-center gap-1 text-xs font-semibold uppercase tracking-wide text-cyan-200">
+            <Zap aria-hidden="true" className="size-4 shrink-0" />{label}
+          </span>
+          <button type="button" onClick={() => setVisible(false)} className="min-h-11 min-w-11 text-sm underline">Close</button>
+          <a href={smartlinkUrl} target="_blank" rel="sponsored nofollow noopener noreferrer"
+            data-sponsor-placement="post-handoff-link" onClick={() => notePartnerClick(smartlinkUrl)}
+            className="flex min-h-11 basis-full items-center justify-between gap-2 border-t border-white/20 text-sm font-semibold underline">
+            Visit partner in a new tab
+            <Glyph name="arrow-up-right" aria-hidden="true" className="size-4 shrink-0" />
+          </a>
+        </aside>
+      )}
     </div>
   );
 }

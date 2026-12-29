@@ -111,7 +111,9 @@ export function GoogleAnalytics() {
     window.addEventListener("appinstalled", installed);
     function onClick(event: MouseEvent) {
       if (event.target instanceof Element && event.target.closest('a[rel~="sponsored"]')) {
-        trackEvent("sponsor_link_clicked", { placement: event.target.closest("[data-ad-slot]")?.getAttribute("data-ad-slot") ?? "partner" });
+        const placement = event.target.closest("a[rel~=sponsored]")?.getAttribute("data-sponsor-placement")
+          ?? event.target.closest("[data-ad-slot]")?.getAttribute("data-ad-slot") ?? "partner";
+        trackEvent("sponsor_link_clicked", { placement });
       }
       const anchor =
         event.target instanceof Element ? event.target.closest("a[data-platform]") : null;
