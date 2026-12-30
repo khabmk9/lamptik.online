@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
@@ -478,7 +479,7 @@ export function VisualAdSlot({
       className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] ${
         format === "leaderboard" ? "hidden max-w-[728px] lg:block" : "max-w-[300px]"
       } ${className}`}
-      aria-label="Sponsored partner"
+      aria-label={filled ? "Sponsored partner" : "LampTik tools"}
     >
       {/* Adsterra's 300×250 creative mounts here. It stays
           `pointer-events-none` (and empty) until a creative exists, so the
@@ -492,19 +493,21 @@ export function VisualAdSlot({
         }`}
       />
 
-      {!filled && smartlinkUrl ? (
-        <a
-          href={smartlinkUrl}
-          target="_blank"
-          rel="sponsored nofollow noopener noreferrer"
-          onClick={onPartnerClick}
-          className="group absolute left-1/2 top-1/2 z-20 inline-flex w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-3 text-left hover:underline"
+      {!filled ? (
+        <Link
+          href="/tools"
+          className="group absolute left-1/2 top-1/2 z-20 inline-flex w-max max-w-[92%] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--bg-sunken)] px-4 py-2.5 text-left transition-colors hover:border-[var(--glass-border-hover)]"
         >
-          <span className="text-xs uppercase text-[var(--text-3)]">Sponsored</span>
-          <span className="text-sm font-semibold">View offer</span>
-          <span className="sr-only"> (opens in a new tab)</span>
-          <Glyph name="arrow-up-right" className="size-4" />
-        </a>
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent-text)]">
+            ↗
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-[var(--text)]">LampTik tools</span>
+            <span className="block text-[11px] leading-tight text-[var(--text-3)]">
+              Audio, frames, subtitle timing and more
+            </span>
+          </span>
+        </Link>
       ) : null}
     </div>
   );
