@@ -210,6 +210,11 @@ export default function HomePage() {
                 </Link>
               ))}
             </div>
+            {notice("youtube") && (
+              <p className="mt-4 text-sm leading-relaxed text-[var(--text-2)]">
+                <Link href="/youtube-downloader" className="underline">{notice("youtube")}</Link>
+              </p>
+            )}
           </nav>
 
           <aside className="shell pb-7">
