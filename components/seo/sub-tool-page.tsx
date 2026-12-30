@@ -50,6 +50,20 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
     "tiktok-photo-downloader": "Keep your slides in sequence. For example, rename the first three images 01, 02 and 03 before importing them into an editor. Saving the pictures does not save the soundtrack.",
   };
 
+  const regionalHelp: Record<string, [string, string, string]> = {
+    "tiktok-video-download-iphone": ["united-states", "Safari’s list is empty?", "Find the folder Safari uses on your iPhone in the US guide"],
+    "tiktok-video-for-capcut": ["united-states", "Importing into CapCut on a PC?", "Locate your saved MP4 in Windows with the US guide"],
+    "instagram-reels-audio": ["united-kingdom", "The original Reel plays but the saved file seems silent?", "Check the MP4 before extracting audio with the UK guide"],
+    "instagram-reels-to-mp4": ["united-kingdom", "Before you import the clip into an editor,", "follow the UK guide to test a saved Reel for sound"],
+    "facebook-reels-downloader": ["canada", "Saving on mobile data?", "Compare HD and SD sizes for the same Reel in the Canada guide"],
+    "download-facebook-live-video": ["canada", "A replay link opens the whole page?", "Find the individual Facebook post link in the Canada guide"],
+    "tiktok-photo-downloader": ["australia", "Unsure whether a shared post is a slideshow?", "Identify photo and video links with the Australia guide"],
+    "vt-tiktok-com-downloader": ["australia", "A short link keeps opening the app?", "Find the full TikTok post address in the Australia guide"],
+    "youtube-shorts-downloader": ["germany", "No download option for a Short?", "See why an authorised archive match matters in the Germany guide"],
+    "youtube-to-mp4-1080p": ["germany", "Before choosing a resolution,", "check which YouTube formats are available in the Germany guide"],
+  };
+  const help = regionalHelp[tool.slug];
+
   /**
    * Content revision date for the Article node.
    *
@@ -120,49 +134,35 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
         <SiteHeader />
 
         <main className="flex-1">
-          <section className="pb-12 pt-10 sm:pb-16 sm:pt-14 lg:pt-20">
-            <div className="shell grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          <section className="pb-6 pt-3 sm:py-8">
+            <div className="shell grid items-start gap-3 lg:grid-cols-12 lg:gap-8">
               <div className="min-w-0 lg:col-span-5">
-                <Breadcrumb
+                <div className="hidden sm:block">
+                  <Breadcrumb
                   trail={[
                     { name: "Home", href: "/" },
                     { name: "Tools", href: "/tools" },
                     { name: label },
                   ]}
                 />
+                </div>
 
-                <p className="eyebrow mt-6">
+                <p className="eyebrow mt-5 max-sm:!hidden">
                   <PlatformIcon platform={tool.platform} className="size-3.5" />
                   {tool.eyebrow}
                 </p>
 
-                <h1 className="balance mt-4 text-4xl font-semibold leading-[1.02] tracking-headline sm:mt-5 sm:text-5xl">
-                  {tool.h1Lead}
-                  <span className="text-gradient mt-1 block">{tool.h1Accent}</span>
+                <h1 className="balance mt-1 text-2xl font-semibold leading-[1.02] tracking-headline sm:mt-5 sm:text-5xl">
+                  {tool.h1Lead}{" "}
+                  <span className="text-gradient sm:mt-1 sm:block">{tool.h1Accent}</span>
                 </h1>
 
-                {/* Instant answer, immediately under the H1: the question as
-                    typed, then two sentences that answer it. This is the
-                    featured-snippet and AI-answer shape — the reader gets the
-                    answer before any scrolling, and the crawler gets one
-                    unambiguous claim to quote. */}
-                {answer ? (
-                  <div className="mt-4 rounded-2xl border border-[var(--glass-border)] border-l-2 border-l-[var(--accent)] bg-[var(--glass-bg)] px-4 py-3.5">
-                    <p className="text-sm font-semibold tracking-tight text-[var(--text)]">
-                      {answer.query}
-                    </p>
-                    <p className="pretty mt-1.5 text-sm leading-relaxed text-[var(--text-2)]">
-                      {answer.answer}
-                      {tool.slug === "instagram-reels-audio" && (
-                        <Link href="/audio-extractor" className="mt-2 block font-semibold underline underline-offset-4">
-                          Extract WAV from a saved video
-                        </Link>
-                      )}
-                    </p>
-                  </div>
-                ) : null}
-
-                <p className="pretty mt-4 max-w-lg text-base leading-relaxed text-[var(--text-2)] sm:mt-5">
+                {tool.slug === "instagram-reels-audio" && (
+                  <Link href="/audio-extractor" className="mt-3 block text-sm font-semibold text-[var(--accent-text)] underline underline-offset-4">
+                    Already have the MP4? Extract WAV audio
+                  </Link>
+                )}
+                <p className="pretty mt-3 max-w-lg text-sm leading-relaxed text-[var(--text-2)] sm:text-base">
                   {tool.lede}
                 </p>
 
@@ -197,8 +197,12 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
               </div>
             </div>
 
-            <div className="shell mt-8 sm:mt-10">
-            </div>
+            {answer && (
+              <details className="shell mt-5 border-t border-[var(--line)]">
+                <summary className="cursor-pointer py-3 text-sm font-semibold">{answer.query}</summary>
+                <p className="max-w-2xl text-sm leading-relaxed text-[var(--text-2)]">{answer.answer}</p>
+              </details>
+            )}
 
             <div className="shell mt-10 sm:mt-12">
               <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
@@ -220,7 +224,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
           <PlatformBridge host={tool.platform} />
 
           {/* Same-platform + related sub-tools */}
-          <section className="section-pad border-t border-[var(--line)]">
+          <section className="py-8 border-t border-[var(--line)]">
             <div className="shell">
               <p className="eyebrow">
                 <span aria-hidden="true" className="eyebrow-dot" />
@@ -249,7 +253,7 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
             </div>
           </section>
 
-          <section id="how" className="seo-section section-pad scroll-mt-24 border-t border-[var(--line)]">
+          <section id="how" className="seo-section py-8 scroll-mt-24 border-t border-[var(--line)]">
             {tips[tool.slug] && <p className="shell mb-6 max-w-3xl text-base text-[var(--text-2)]">{tips[tool.slug]}</p>}
             <div className="shell max-w-3xl">
               <p className="eyebrow">
@@ -282,6 +286,15 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
                   </li>
                 ))}
               </ol>
+
+              {help && (
+                <p className="pretty mt-5 text-base leading-relaxed text-[var(--text-2)]">
+                  {help[1]}{" "}
+                  <Link href={`/download-videos-${help[0]}`} className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+                    {help[2]}
+                  </Link>.
+                </p>
+              )}
 
               {tool.notes?.length ? (
                 <div className="mt-10">
@@ -333,51 +346,8 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
             <DownloaderGuides variant={tool.formatGuide} updatedAt="2026-11-13" />
           ) : null}
 
-          {/* Mechanism-by-mechanism comparison. Stacked cards, not a table:
-              three columns at 390px is horizontal overflow, which the site
-              does not ship. */}
-          {answer?.comparison.length ? (
-            <section className="section-pad border-t border-[var(--line)]">
-              <div className="shell max-w-3xl">
-                <p className="eyebrow">
-                  <span aria-hidden="true" className="eyebrow-dot" />
-                  Side by side
-                </p>
-                <h2 className="balance mt-4 text-4xl font-semibold leading-tight tracking-headline">
-                  How this differs from a typical downloader.
-                </h2>
-                <div className="mt-6 space-y-3">
-                  {answer.comparison.map((row) => (
-                    <div
-                      key={row.label}
-                      className="rounded-xl border border-[var(--glass-border)] bg-[var(--field)] p-4"
-                    >
-                      <p className="micro text-xs text-[var(--text-3)]">{row.label}</p>
-                      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--accent-text)]">LAMP TIK</p>
-                          <p className="pretty mt-1 text-sm leading-relaxed text-[var(--text-2)]">
-                            {row.ours}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--text-3)]">
-                            Typical downloader
-                          </p>
-                          <p className="pretty mt-1 text-sm leading-relaxed text-[var(--text-2)]">
-                            {row.theirs}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </section>
-          ) : null}
-
           {guideLinks.length > 0 ? (
-            <section className="section-pad border-t border-[var(--line)]">
+            <section className="py-8 border-t border-[var(--line)]">
               <div className="shell">
                 <p className="eyebrow">
                   <span aria-hidden="true" className="eyebrow-dot" />

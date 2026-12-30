@@ -8,10 +8,9 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "vt-tiktok-com-downloader",
   platform: "tiktok",
-  title: "vt.tiktok.com Downloader - Resolve Short Links",
-  socialTitle: "vt.tiktok.com Downloader - Follow the Short Link to the Real Video",
-  description:
-    "Paste a vt.tiktok.com or vm.tiktok.com link and get the video behind it: the redirect is followed server-side, then the watermark-free MP4 or MP3 is saved.",
+  title: "TikTok Short Link Downloader | vt.tiktok.com & vm.tiktok.com",
+  socialTitle: "TikTok Short Link Downloader | vt.tiktok.com & vm.tiktok.com",
+  description: "Check a vt.tiktok.com or vm.tiktok.com share link for available MP4 or audio files. Learn how to recover a full TikTok URL when a short link fails.",
   keywords: [
     "vt.tiktok.com downloader",
     "vm.tiktok.com download",
@@ -21,11 +20,10 @@ export const entry: SubTool = {
     "resolve tiktok link",
   ],
   eyebrow: "vt.tiktok.com - short link, expanded server-side",
-  h1Lead: "vt.tiktok.com links.",
-  h1Accent: "Expanded, then downloaded.",
-  lede:
-    "A vt.tiktok.com link is a redirect, not a video address. This page follows that redirect on the server, pulls the numeric post ID out of the destination, and resolves the source stream — so a short link pasted from the share sheet works without opening the app.",
-  chips: ["vt and vm links", "Server-side redirect", "No watermark"],
+  h1Lead: "TikTok short link",
+  h1Accent: "downloader",
+  lede: "Paste a vt.tiktok.com or vm.tiktok.com link. If it opens the app instead, try the full public post address.",
+  chips: ["vt and vm links", "Server-side redirect", "Public posts"],
   facts: [
     ["Accepts", "vt / vm short links"],
     ["Redirect", "Followed server-side"],

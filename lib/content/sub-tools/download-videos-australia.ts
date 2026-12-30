@@ -28,9 +28,9 @@ export const entry: SubTool = {
     "facebook video downloader australia",
   ],
   eyebrow: "Australia · TikTok first, all four platforms",
-  h1Lead: "Downloading videos",
-  h1Accent: "in Australia.",
-  lede: "Open the shared TikTok link in your browser first. If the address contains /photo/, choose the photo tool below. For /video/, paste the full address above. To save mobile data when you only need sound, check for an audio option before saving an MP4.",
+  h1Lead: "TikTok short links",
+  h1Accent: "in Australia",
+  lede: "Paste a shared video link here. For a link containing /photo/, use the slideshow downloader below.",
   chips: ["Australian English", "MP4 or audio", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act 1968 (Cth)"],

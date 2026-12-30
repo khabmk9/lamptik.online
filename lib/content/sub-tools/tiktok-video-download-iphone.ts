@@ -26,9 +26,9 @@ export const entry: SubTool = {
     "why can't i save tiktok videos on my iphone",
   ],
   eyebrow: "TikTok on iPhone — watermark-free, nothing to install",
-  h1Lead: "How to download a TikTok video",
-  h1Accent: "on iPhone.",
-  lede: "Can’t find the video? Open Settings → Apps → Safari → Downloads to see which folder Safari uses. In Files, tap Browse and open that location. If you chose Other, check the folder you selected.",
+  h1Lead: "Download TikTok videos",
+  h1Accent: "on iPhone",
+  lede: "Paste a link in Safari. To move a saved MP4 to Photos, open it in Files and tap Share → Save Video.",
   chips: ["Safari on iOS", "No watermark", "MP4 + MP3"],
   facts: [
     ["Sample video", "576×1024"],

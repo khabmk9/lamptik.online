@@ -3,8 +3,8 @@ import type { SubTool } from "@/lib/content/sub-tool-types";
 export const entry: SubTool = {
   slug: "instagram-reels-audio",
   platform: "instagram",
-  title: "Instagram Reel Audio Download | MP4 to WAV or MP3 Guide",
-  socialTitle: "Save Instagram Reel Audio as WAV or Make an MP3 in VLC",
+  title: "Instagram Reels Audio Download | Extract WAV from MP4",
+  socialTitle: "Instagram Reels Audio Download | Extract WAV from MP4",
   description: "Save a public Instagram Reel as MP4, check for sound, then extract WAV in your browser or make an MP3 in VLC. Learn what to check if the clip is silent.",
   keywords: [
     "Instagram Reel audio download",
@@ -23,9 +23,9 @@ export const entry: SubTool = {
     "Instagram audio download no login",
   ],
   eyebrow: "Instagram Reels",
-  h1Lead: "Instagram Reel audio download.",
-  h1Accent: "From video to sound.",
-  lede: "Already have the video? Skip the link field. A voice-over and music mixed into one track will stay together in the audio file.",
+  h1Lead: "Instagram Reels",
+  h1Accent: "audio download",
+  lede: "Paste a public Reel link to save its video first. The audio tool exports WAV. For MP3, follow the VLC steps below.",
   chips: ["MP4 by link", "WAV from a file", "MP3 guide"],
   facts: [
     ["Audio track", "Inside MP4 if available"],

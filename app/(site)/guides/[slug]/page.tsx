@@ -1,3 +1,4 @@
+import { ExportBitrate } from "@/components/export-bitrate";
 import type { Metadata } from "next";
 import { Fragment } from "react";
 import Link from "next/link";
@@ -185,6 +186,7 @@ export default async function GuidePage({
                 <p className="pretty mt-5 rounded-2xl border border-[var(--glass-border)] border-l-2 border-l-[var(--accent)] bg-[var(--glass-bg)] px-4 py-3.5 text-base leading-relaxed text-[var(--text-2)] backdrop-blur-md">
                   {guide.shortAnswer}
                 </p>
+                {guide.slug === "why-tiktok-video-quality-drops-after-upload" && <ExportBitrate />}
 
                 {/* Contextual inline link to the tool this article is about.
                     Exact-match anchor text, high on the page, one click away. */}

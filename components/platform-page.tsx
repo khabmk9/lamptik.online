@@ -67,7 +67,7 @@ const PAGE_CONTENT: Record<
     crumb: "Instagram Reels Downloader",
     headlineLead: "Instagram Reels",
     headlineAccent: "downloader.",
-    lede: "Copy the link to a public Instagram Reel or video post and paste it here. Choose MP4 to save the video with its available audio. On iPhone, check the Downloads folder in Files if the video is missing from Photos.",
+    lede: "Paste a public Reel or video post link to save an MP4 with sound when available.",
     chips: ["Source quality", "Reels & posts", "No login"],
     facts: [
       ["Price", "Free"],
@@ -87,7 +87,7 @@ const PAGE_CONTENT: Record<
     crumb: "Facebook Video Downloader",
     headlineLead: "Facebook video",
     headlineAccent: "downloader.",
-    lede: "Paste a public Facebook Reel, Watch or fb.watch link and choose an available MP4 quality. If a share link fails, open the original public video and copy its address. Private group posts are unsupported.",
+    lede: "Paste a public Facebook video, Reel or fb.watch link. Choose HD or SD when available.",
     chips: ["MP4 video", "Reels", "fb.watch"],
     facts: [
       ["Price", "Free"],
@@ -177,18 +177,20 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
         <SiteHeader />
 
         <main className="flex-1">
-          <section className="pb-12 pt-10 sm:pb-16 sm:pt-14 lg:pt-20">
-            <div className="hero-stage shell grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          <section className="pb-6 pt-3 sm:py-8">
+            <div className="hero-stage shell grid items-start gap-3 lg:grid-cols-12 lg:gap-8">
               <div className="hero-copy min-w-0 lg:col-span-5">
-                <Breadcrumb
+                <div className="hidden sm:block">
+                  <Breadcrumb
                   trail={[
                     { name: "Home", href: "/" },
                     { name: "Tools", href: "/tools" },
                     { name: content.crumb },
                   ]}
                 />
+                </div>
 
-                <p className="eyebrow mt-6">
+                <p className="eyebrow mt-5 max-sm:!hidden">
                   <PlatformIcon
                     platform={platform}
                     className="size-3.5 text-[var(--accent-text)]"
@@ -196,9 +198,9 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
                   {content.eyebrow}
                 </p>
 
-                <h1 className="heading-1 mt-4 sm:mt-6">
-                  {content.headlineLead}
-                  <span className="text-gradient mt-1 block">{content.headlineAccent}</span>
+                <h1 className="heading-1 mt-1 max-sm:!text-2xl sm:mt-5">
+                  {content.headlineLead}{" "}
+                  <span className="text-gradient sm:mt-1 sm:block">{content.headlineAccent}</span>
                 </h1>
 
                 <p className="pretty mt-4 max-w-lg text-base leading-relaxed text-[var(--text-2)] sm:mt-5 sm:text-base">
@@ -262,7 +264,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
           <ContentBanner />
 
           {/* Cross-links: every other downloader in one click. */}
-          <section className="section-pad border-t border-[var(--line)]">
+          <section className="py-8 border-t border-[var(--line)]">
             <div className="shell">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>

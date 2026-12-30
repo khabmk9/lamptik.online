@@ -31,9 +31,9 @@ export const entry: SubTool = {
     "tiktok images without watermark",
   ],
   eyebrow: "TikTok photo mode — every slide, one at a time",
-  h1Lead: "TikTok slideshows.",
-  h1Accent: "Every slide, saved.",
-  lede: "Copy the link to a public TikTok slideshow you can save. Select the slides you want in the grid. For a post with a soundtrack, look below the last image for Save the original sound. The images and audio download as separate files.",
+  h1Lead: "TikTok photo",
+  h1Accent: "downloader",
+  lede: "Paste a public slideshow link. Pick the photos you want and save the sound separately if available.",
   chips: ["No watermark", "Original image format", "Up to 35 slides"],
   facts: [
     ["Source", "Photo-mode post"],

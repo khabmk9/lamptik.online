@@ -20,9 +20,9 @@ export const entry: SubTool = {
     "facebook reels download HD",
   ],
   eyebrow: "Facebook · Reels · No login",
-  h1Lead: "Facebook Reels.",
-  h1Accent: "Straight to MP4.",
-  lede: "Copy the link to a public Reel you have permission to save. If you see both HD and SD, compare the file sizes before saving. HD usually keeps more detail, while SD uses less mobile data.",
+  h1Lead: "Facebook Reels",
+  h1Accent: "downloader",
+  lede: "Paste a public Reel link. Pick HD for detail or SD for a smaller file when both are available.",
   chips: ["9:16 vertical", "Original reel audio", "fb.watch links"],
   facts: [
     ["Cost", "Free"],

@@ -28,9 +28,9 @@ export const entry: SubTool = {
     "youtube downloader canada free",
   ],
   eyebrow: "Canada · Facebook first, all four platforms",
-  h1Lead: "Downloading videos",
-  h1Accent: "in Canada.",
-  lede: "Saving on mobile data? In our test, the same Facebook Reel used 3.21 MB in HD and 1.00 MB in SD. Both files included audio. Check the sizes on your own link before deciding which version to keep.",
+  h1Lead: "Facebook video quality",
+  h1Accent: "in Canada",
+  lede: "Compare HD and SD before saving. In our test, one Reel used 3.21 MB in HD and 1.00 MB in SD, both with sound.",
   chips: ["Canadian English", "Compare available sizes", "No app"],
   facts: [
     ["Copyright basis", "Copyright Act · s.29"],
