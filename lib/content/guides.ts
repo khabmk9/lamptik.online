@@ -612,7 +612,7 @@ export const GUIDES: Guide[] = [
     metaTitle: "1080p Labels vs the Measured File",
     description:
       "What \"1080p\" labels mean versus the file you actually receive: MP4 tkhd measurements from TikTok, YouTube, Instagram, Facebook and X on 2026-11-13.",
-    updatedAt: "2026-11-14",
+    updatedAt: "2026-12-30",
     shortAnswer:
       "A downloader's 1080p label describes a rendition the platform offers, not the file your browser receives. Reading the tkhd box of the delivered MP4 on 2026-11-13 gave 576×1024 for TikTok, 640×360 for YouTube, a 720p-class rendition for Instagram, up to 1080×1920 for Facebook, and 3840×2160 for X.",
     sections: [
@@ -676,6 +676,8 @@ export const GUIDES: Guide[] = [
       },
     ],
     links: [
+      { href: "/download-videos-canada", anchor: "Compare HD and SD on the same Facebook Reel (3.21 MB vs 1.00 MB)" },
+      { href: "/download-videos-germany", anchor: "Check which YouTube formats are available in Germany" },
       { href: "/", anchor: "TikTok video downloader without watermark" },
       { href: "/instagram-reels-downloader", anchor: "Instagram Reels downloader" },
       { href: "/youtube-downloader", anchor: "YouTube video downloader" },
@@ -797,6 +799,7 @@ export const GUIDES: Guide[] = [
       tools: [
         { href: "/instagram-reels-audio", label: "Instagram Reels audio" },
         { href: "/audio-extractor", label: "Extract WAV from MP4" },
+        { href: "/download-videos-united-kingdom", label: "Check a silent Reel MP4" },
         { href: "/subtitle-timing-editor", label: "Sync an SRT after a trim" },
       ],
     },

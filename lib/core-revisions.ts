@@ -1,6 +1,6 @@
 // Last substantive page edits shared by the three XML sitemaps.
 export const coreRevisions = {
-  "/": "2026-12-27",
+  "/": "2026-12-30",
   "/facebook-video-downloader": "2026-12-23",
   "/instagram-reels-downloader": "2026-12-23",
   "/youtube-downloader": "2026-12-10",

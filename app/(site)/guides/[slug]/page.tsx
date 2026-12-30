@@ -186,7 +186,17 @@ export default async function GuidePage({
                 <p className="pretty mt-5 rounded-2xl border border-[var(--glass-border)] border-l-2 border-l-[var(--accent)] bg-[var(--glass-bg)] px-4 py-3.5 text-base leading-relaxed text-[var(--text-2)] backdrop-blur-md">
                   {guide.shortAnswer}
                 </p>
-                {guide.slug === "why-tiktok-video-quality-drops-after-upload" && <ExportBitrate />}
+                {guide.slug === "why-tiktok-video-quality-drops-after-upload" && (
+                  <>
+                    <ExportBitrate />
+                    <aside className="my-5 space-y-3 text-sm leading-6" aria-label="Check the exported video">
+                      <h2 className="font-semibold">Check the copy you actually uploaded</h2>
+                      <p>Compare the same frame in the original and the saved file. On iPhone, <Link className="underline" href="/tiktok-video-download-iphone">open the MP4 from Files</Link> before judging the preview in Photos. If the file is missing, <Link className="underline" href="/download-videos-united-states">check the Safari or Windows download folder</Link>.</p>
+                      <p>For a photo post, compare an individual image with the exported slideshow. <Link className="underline" href="/download-videos-australia">How to save individual TikTok slides</Link> explains which version to use.</p>
+                      <p>If the image looks sharp but captions lag, compare speech at the beginning and end. <Link className="underline" href="/subtitle-timing-editor">Check for subtitle delay or drift</Link> before encoding the video again.</p>
+                    </aside>
+                  </>
+                )}
 
                 {/* Contextual inline link to the tool this article is about.
                     Exact-match anchor text, high on the page, one click away. */}

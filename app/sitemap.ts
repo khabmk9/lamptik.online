@@ -244,7 +244,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}/subtitle-timing-editor`,
-      lastModified: new Date("2026-12-22"),
+      lastModified: new Date("2026-12-30"),
       changeFrequency: "monthly",
       priority: 0.8,
     },

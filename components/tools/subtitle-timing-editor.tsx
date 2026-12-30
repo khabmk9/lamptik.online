@@ -22,6 +22,73 @@ function formattedRange(cues: readonly { start: number; end: number }[]): string
   return `${minutes}:${rest}`;
 }
 
+// Work in integer milliseconds so equivalent decimal shifts compare exactly.
+function compareTimings(values: string[]) {
+  const times = values.map((value) => value.trim().replace(",", "."));
+  if (times.some((time) => !time)) return { message: "Enter all four start times to compare the two lines." };
+  if (times.some((time) => !/^\d{1,8}(?:\.\d{1,3})?$/.test(time))) {
+    return { message: "Use non-negative seconds with up to three decimal places, such as 12.800 or 12,800." };
+  }
+  const [speechA, cueA, speechB, cueB] = times.map((time) => Math.round(Number(time) * 1000));
+  if (speechB <= speechA || cueB <= cueA) {
+    return { message: "Choose a second line that starts later in both the video and the subtitle file." };
+  }
+  const first = speechA - cueA;
+  const second = speechB - cueB;
+  const difference = first - second;
+  const signed = (ms: number) => (ms > 0 ? "+" : "") + ms / 1000 + " s";
+  if (difference !== 0) {
+    return {
+      message: `The first line needs ${signed(first)} and the second needs ${signed(second)}. Applying the first shift would leave the second line ${Math.abs(difference)} ms ${difference > 0 ? "late" : "early"}. Check a middle line for gradual drift or a jump after a cut. One shift cannot align both.`,
+    };
+  }
+  if (Math.abs(first) > 3600000) return { message: "The shift exceeds one hour. Check the times and the video version." };
+  return {
+    message: first === 0 ? "Both lines match the speech. No shift needed." : `Both lines need ${signed(first)}. Check a middle line before exporting.`,
+    offset: first / 1000,
+  };
+}
+
+function TimingCheck({ apply }: { apply: (shift: number) => void }) {
+  const [values, setValues] = useState(["", "", "", ""]);
+  const result = compareTimings(values);
+  const shift = result.offset;
+  return (
+    <details id="check-delay" className="mt-3 rounded-xl border border-[var(--glass-border)] px-3 text-sm">
+      <summary className="cursor-pointer py-3 font-semibold">Check for subtitle delay or drift</summary>
+      <p className="leading-relaxed text-[var(--text-2)]">
+        Pick a line near each end. Compare when speech begins with that line’s original subtitle start.
+        Enter seconds from the start of the video (1 minute 2 seconds = 62).
+      </p>
+      <div className="my-2 flex flex-wrap gap-x-4 text-[var(--accent-text)]">
+        <button type="button" className="min-h-11 underline" onClick={() => setValues(["12", "12.800", "19.450", "20.250"])}>Try fixed delay</button>
+        <button type="button" className="min-h-11 underline" onClick={() => setValues(["12", "12.800", "18.950", "20.250"])}>Try changing delay</button>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {["First speech", "First subtitle", "Later speech", "Later subtitle"].map((label, index) => (
+          <label key={label} className="min-w-0">
+            {label} (s)
+            <input
+              type="text"
+              inputMode="decimal"
+              maxLength={12}
+              value={values[index]}
+              onChange={(event) => setValues(values.map((time, i) => i === index ? event.target.value : time))}
+              className="mt-1 h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2 text-base"
+            />
+          </label>
+        ))}
+      </div>
+      <output className="my-3 block leading-relaxed" aria-live="polite">{result.message}</output>
+      {shift !== undefined && (
+        <button type="button" className="btn btn-secondary mb-3 min-h-11 px-3" onClick={() => apply(shift)}>
+          Set shift to {shift} s
+        </button>
+      )}
+    </details>
+  );
+}
+
 export function SubtitleTimingEditor() {
   const [input, setInput] = useState("");
   const [format, setFormat] = useState<SubtitleFormat>("srt");
@@ -176,7 +243,7 @@ export function SubtitleTimingEditor() {
           <input
             type="number"
             inputMode="decimal"
-            step="0.05"
+            step="0.001"
             min={-3600}
             max={3600}
             value={offset}
@@ -216,6 +283,11 @@ export function SubtitleTimingEditor() {
           </select>
         </label>
       </div>
+
+      <TimingCheck apply={(seconds) => {
+        setOffset(String(seconds));
+        setStatus(null);
+      }} />
 
       <label className="mt-4 block">
         <span className="micro text-xs text-[var(--text-3)]">Paste subtitle text</span>
