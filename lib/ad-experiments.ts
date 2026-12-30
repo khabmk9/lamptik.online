@@ -16,6 +16,7 @@
  *   NEXT_PUBLIC_AD_EXPERIMENT_TWITTER_INLINE=1
  *   NEXT_PUBLIC_AD_EXPERIMENT_TOOLS_CONTEXTUAL=1
  *   NEXT_PUBLIC_AD_EXPERIMENT_LEADERBOARD_RELIABILITY=1
+ *   NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT=1
  *
  * Production builds unset all of them, so the default is OFF. The legacy
  * single-id NEXT_PUBLIC_AD_EXPERIMENT variable is accepted only for exact
@@ -31,6 +32,7 @@ export const AD_EXPERIMENTS = [
   "twitter-inline",
   "tools-contextual",
   "leaderboard-reliability",
+  "layout",
 ] as const;
 
 export type AdExperiment = (typeof AD_EXPERIMENTS)[number];
@@ -49,10 +51,16 @@ const FLAGS: Record<ExperimentId, string | undefined> = {
   "tools-contextual": process.env.NEXT_PUBLIC_AD_EXPERIMENT_TOOLS_CONTEXTUAL,
   "leaderboard-reliability":
     process.env.NEXT_PUBLIC_AD_EXPERIMENT_LEADERBOARD_RELIABILITY,
+  layout: process.env.NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT,
 };
 
 function switchOn(raw: string | undefined): boolean {
   return ["1", "true", "on", "yes"].includes(raw?.trim().toLowerCase() ?? "");
+}
+
+/** Staging page gate: build switch must be on AND the request host must be local/private. */
+export function adLayoutStagingEnabled(): boolean {
+  return switchOn(process.env.NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT);
 }
 
 const legacy = process.env.NEXT_PUBLIC_AD_EXPERIMENT?.trim().toLowerCase();
