@@ -10,8 +10,8 @@ import { cn } from "@/lib/cn";
  * Placed directly under the downloader on every platform page and inside
  * `ResultPanel`, because the person who has just pasted a link is the person
  * with a channel to grow: the same visit can become a second pageview (Pages /
- * Session was 2.40) and the four tools get the internal links they need to be
- * crawled and ranked without waiting on the sitemap.
+ * Session was 2.40) and the seven tools get contextual internal links from
+ * the platform pages without waiting on the sitemap.
  *
  * Pure server component — no client JS, no state, no layout shift. Every label
  * ships at ≥12px (the site's type floor) and the grid is 2×2 on phones so the
@@ -22,6 +22,9 @@ const SHORT_LABELS: Record<string, { label: string; note: string }> = {
   "tiktok-safe-zone-checker": { label: "Safe zone checker", note: "9:16 overlays" },
   "video-thumbnail-downloader": { label: "Thumbnail grabber", note: "HD cover image" },
   "tiktok-caption-hashtag-extractor": { label: "Caption & tags", note: "Copy any caption" },
+  "subtitle-timing-editor": { label: "Subtitle timing", note: "Shift SRT / VTT" },
+  "audio-extractor": { label: "WAV extractor", note: "Audio from video" },
+  "video-frame-extractor": { label: "Frame extractor", note: "PNG from video" },
 };
 
 export function CreatorToolkitBar({ className }: { className?: string }) {

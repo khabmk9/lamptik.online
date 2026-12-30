@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { CreatorToolPage } from "@/components/seo/creator-tool-page";
 import { AudioExtractor } from "@/components/tools/audio-extractor";
@@ -35,7 +36,12 @@ export default function AudioExtractorPage() {
     <CreatorToolPage tool={tool}>
       <AudioExtractor />
       <p className="mt-4 text-sm text-[var(--text-2)]">
-        Use this only on media you own or have permission to edit. The WAV is created in your browser and is not stored by LampTik.
+        Use this only on media you own or have permission to edit. The WAV is created in your browser and is not stored by LampTik.{" "}
+        Working from a YouTube link? Save the video with the{" "}
+        <Link href="/youtube-downloader" className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+          YouTube downloader
+        </Link>{" "}
+        first, then open the saved file here.
       </p>
     </CreatorToolPage>
   );

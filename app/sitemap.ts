@@ -250,13 +250,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}/audio-extractor`,
-      lastModified: new Date("2026-12-22"),
+      lastModified: new Date("2026-12-30"),
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/video-frame-extractor`,
-      lastModified: new Date("2026-12-22"),
+      lastModified: new Date("2026-12-30"),
       changeFrequency: "monthly",
       priority: 0.8,
     },

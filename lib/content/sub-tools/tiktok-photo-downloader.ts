@@ -22,7 +22,6 @@ export const entry: SubTool = {
     "tiktok slideshow downloader",
     "tiktok slideshow downloader no watermark",
     "tiktok slideshow pictures",
-    "tiktok slideshow downloader hd",
     "tiktok photo slideshow download",
     "how to save tiktok photos",
     "download tiktok slideshow images",
@@ -109,6 +108,16 @@ export const entry: SubTool = {
       answer:
         "A ZIP would repack the images without changing them, but it also hides which slide is which until you unpack it. This page saves each slide as its own numbered file in post order, so you can pick only the pictures you want on a phone. Every file stays in the original JPG or WebP container TikTok served.",
     },
+    {
+      question: "What resolution are the saved TikTok slideshow photos?",
+      answer:
+        "Each slide is saved at the resolution TikTok serves for that image. The tool does not upscale, sharpen or re-encode it. If TikTok returns a smaller image for that post, the saved file has the same size.",
+    },
+    {
+      question: "Can I download all photos from a TikTok profile at once?",
+      answer:
+        "No. This page works from one public photo-post link and does not browse a profile or collect its posts. Open the slideshow you want, tap Share then Copy link, and paste that link here. Repeat for each post.",
+    },
   ],
   appName: "LAMP TIK TikTok Photo Downloader",
   features: [
@@ -118,7 +127,7 @@ export const entry: SubTool = {
     "Optional original-sound download for the post",
     "No watermark, no app, no account",
   ],
-  updatedAt: "2026-12-27",
+  updatedAt: "2026-12-30",
   related: [
     "tiktok-mp3-downloader",
     "vt-tiktok-com-downloader",

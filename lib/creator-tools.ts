@@ -502,8 +502,18 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
         answer:
           "No. The file is decoded with the browser's Web Audio API in the page. Nothing is sent to LampTik, no account is required, and the download is created in the tab.",
       },
+      {
+        question: "Can I extract audio from a YouTube link or a URL?",
+        answer:
+          "No. This extractor uses a video or audio file on your device. If you have permission to save a clip, download it first with the YouTube downloader, then open the saved file here. The decoding runs in the browser.",
+      },
+      {
+        question: "Can I extract audio from a video on iPhone?",
+        answer:
+          "Yes, when your browser can decode the file. Choose it from Photos or Files. The WAV saves as a download, which is usually in Files on iPhone; open it in Files or an editor that supports WAV. This page does not produce MP3.",
+      },
     ],
-    updatedAt: "2026-12-22",
+    updatedAt: "2026-12-30",
     related: [
       "video-frame-extractor",
       "subtitle-timing-editor",
@@ -571,15 +581,25 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       {
         question: "Does the frame keep the original resolution?",
         answer:
-          "Yes. The canvas is sized to the video's native width and height, so a 1080×1920 export produces a 1080×1920 PNG and a 4K source produces a 4K frame. The page only scales the preview on screen.",
+          "Yes. The canvas is sized to the video's native width and height, so a 1080×1920 export produces a 1080×1920 PNG, and a 1920×1080 source produces a 1920×1080 PNG. The page only scales the preview on screen.",
       },
       {
         question: "Is my video uploaded?",
         answer:
           "No. The video is loaded from a local object URL and drawn to a canvas in the page. Nothing is sent to a server, and no account is needed.",
       },
+      {
+        question: "Can I extract a frame from a YouTube video or a link?",
+        answer:
+          "This tool opens a local video file, not a URL. If you have permission to save the video, use the YouTube downloader first, then choose the saved MP4 or WebM here. For the cover image a platform already publishes, use the thumbnail downloader instead.",
+      },
+      {
+        question: "Why does my exported frame look blurred?",
+        answer:
+          "The PNG is saved at the video's native frame size, but a moving subject or fast camera pan can be motion-blurred in the source frame. Try a timestamp a few tenths of a second earlier or later. The tool does not sharpen or upscale the image.",
+      },
     ],
-    updatedAt: "2026-12-28",
+    updatedAt: "2026-12-30",
     related: [
       "audio-extractor",
       "video-thumbnail-downloader",

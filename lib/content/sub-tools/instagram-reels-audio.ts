@@ -10,17 +10,13 @@ export const entry: SubTool = {
     "Instagram Reel audio download",
     "download audio from Instagram Reel",
     "instagram reel audio extractor",
-    "insta post audio extractor",
-    "instagram reel audio downloader remove watermark",
-    "Instagram Reels audio",
-    "Instagram Reels audio finder",
     "instagram reel audio save",
-    "save instagram reel audio mp3 iphone",
     "Instagram Reels audio extraction",
     "download Reels audio copy paste",
     "Instagram original audio",
     "save Reel sound",
     "Instagram audio download no login",
+    "instagram reels audio not working",
   ],
   eyebrow: "Instagram Reels",
   h1Lead: "Instagram Reels",
@@ -41,6 +37,16 @@ export const entry: SubTool = {
     {
       title: "Choose WAV for editing or MP3 for a smaller file",
       body: "Open the WAV extractor and select the saved video. Preview the sound before saving. For MP3 instead, open the original MP4 in VLC on Windows and choose Media → Convert / Save → Add → Convert / Save → Audio - MP3. Choose a new .mp3 filename and select Start.",
+    },
+  ],
+  notes: [
+    {
+      title: "If the Reel is silent in Instagram first",
+      body: "Play the Reel in the Instagram app with sound on. If it is muted there, or shows that the audio is unavailable, downloading the post cannot restore the missing track. Choose a public Reel that plays sound before saving.",
+    },
+    {
+      title: "If the Reel plays sound but the saved MP4 is silent",
+      body: "Open the MP4 in VLC and check Audio → Audio Track. If no track is listed, try saving the public Reel again. If a track is listed, raise the volume or select the track manually. The extractor can only export audio that exists in the saved file.",
     },
   ],
   faqs: [
@@ -79,6 +85,16 @@ export const entry: SubTool = {
       answer:
         "Yes for public Reels. Instagram hides private accounts and age-restricted posts from anonymous requests, so those links fail with a clear message rather than a loop. You never enter an Instagram password on this site.",
     },
+    {
+      question: "Why is my Instagram Reel silent after downloading?",
+      answer:
+        "First play the Reel in Instagram and confirm it has sound. If the original plays, check the saved MP4 in VLC and open Audio → Audio Track. If there is no track, the public stream may be silent or unavailable; try saving it again. If the original Reel is silent or says the audio is unavailable, this tool cannot add sound that Instagram is not serving.",
+    },
+    {
+      question: "Can I extract audio from a Reel on iPhone?",
+      answer:
+        "Save the public Reel as MP4 first. On iPhone, open the saved video with the audio extractor in Safari. The WAV saves as a download, usually in Files, where you can open it in an editor that supports WAV. For MP3, use VLC on a desktop or another converter you trust.",
+    },
   ],
   appName: "LAMP TIK Instagram Reel Audio Downloader",
   features: [
@@ -86,9 +102,9 @@ export const entry: SubTool = {
     "Check the saved MP4 for sound before converting",
     "Works with public Reels, video posts and IGTV links",
     "No Instagram login and no app",
-    "Clear, offline route from the saved MP4 to MP3",
+    "Clear local route from the saved MP4 to MP3",
   ],
-  updatedAt: "2026-12-29",
+  updatedAt: "2026-12-30",
   related: ["instagram-reels-to-mp4", "tiktok-mp3-downloader", "youtube-mp3-320kbps"],
   guides: [
     { slug: "instagram-reels-audio-download", anchor: "Save the Reel, then make the MP3" },
