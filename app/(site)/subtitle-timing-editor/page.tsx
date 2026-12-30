@@ -9,7 +9,7 @@ export const dynamic = "force-static";
 
 const tool = {
   ...CREATOR_TOOL_MAP["subtitle-timing-editor"],
-  description: "Compare two lines to check for subtitle drift. Fix a constant delay, preview new timestamps and export SRT or WebVTT in your browser.",
+  description: "Compare two lines to check for subtitle drift, test with original practice files, fix a constant delay and export SRT or WebVTT in your browser.",
 };
 
 export const metadata: Metadata = {
@@ -69,6 +69,60 @@ export default function SubtitleTimingEditorPage() {
             </p>
           </details>
         </div>
+      </section>
+      <section className="mt-4 text-sm leading-relaxed text-[var(--text-2)]">
+        <h2 className="font-semibold text-[var(--text)]">Practice files</h2>
+        <p className="my-2">
+          Download an original practice file and load it with Load .srt or .vtt. Open Check for subtitle delay or drift, then use the speech start for the first and last lines below.
+        </p>
+        <ul className="my-3 list-disc space-y-2 pl-5">
+          <li>
+            <a className="font-medium text-[var(--accent-text)] underline" href="/practice/subtitle-fixed-delay.srt" download>
+              subtitle-fixed-delay.srt
+            </a>{" "}
+            (or the{" "}
+            <a className="font-medium text-[var(--accent-text)] underline" href="/practice/subtitle-fixed-delay.vtt" download>
+              WebVTT version
+            </a>
+            ). Every cue is 0.8 seconds late. Enter first speech 2.0, first subtitle 2.8, later speech 58.0 and later subtitle 58.8. The result should ask for a shift of −0.8 s.
+          </li>
+          <li>
+            <a className="font-medium text-[var(--accent-text)] underline" href="/practice/subtitle-growing-drift.srt" download>
+              subtitle-growing-drift.srt
+            </a>{" "}
+            (or the{" "}
+            <a className="font-medium text-[var(--accent-text)] underline" href="/practice/subtitle-growing-drift.vtt" download>
+              WebVTT version
+            </a>
+            ). The delay grows by 0.2 seconds per line. Enter first speech 2.0, first subtitle 2.8, later speech 58.0 and later subtitle 60.6. The result should show that one shift cannot align both lines.
+          </li>
+        </ul>
+        <details>
+          <summary className="cursor-pointer py-3 font-medium">Speech starts for both practice files</summary>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[420px] border-collapse text-left text-xs sm:text-sm">
+              <thead>
+                <tr className="border-b border-[var(--glass-border)]">
+                  <th scope="col" className="py-2 pr-3 font-semibold">Line</th>
+                  {Array.from({ length: 10 }, (_, index) => (
+                    <th key={index} scope="col" className="py-2 pr-3 text-right font-semibold">{index + 1}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row" className="py-2 pr-3 font-normal">Speech start (s)</th>
+                  {["2.0", "7.5", "12.25", "17.9", "24.0", "30.4", "37.1", "43.8", "50.5", "58.0"].map((time) => (
+                    <td key={time} className="py-2 pr-3 text-right tabular-nums">{time}</td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <p className="my-2">
+          These files are original test material written for LampTik. They contain no dialogue from a film, show or video.
+        </p>
       </section>
     </CreatorToolPage>
   );

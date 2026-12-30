@@ -432,7 +432,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "No. The file is read with the browser's local File API and the parsing, shifting and export happen in the page. Nothing is sent to LampTik's server, and no account is needed.",
       },
     ],
-    updatedAt: "2026-12-28",
+    updatedAt: "2026-12-30",
     related: [
       "tiktok-caption-hashtag-extractor",
       "video-frame-extractor",

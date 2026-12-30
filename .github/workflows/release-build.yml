@@ -28,6 +28,7 @@ on:
       - codex/lamptik-unified-production-recovery
       - codex/lamptik-transfer-consistency
       - engineering/lamptik-commercial-completion
+      - freebuff/organic-growth-dec30
 
 permissions:
   contents: read

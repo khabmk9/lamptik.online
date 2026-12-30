@@ -189,11 +189,49 @@ export default async function GuidePage({
                 {guide.slug === "why-tiktok-video-quality-drops-after-upload" && (
                   <>
                     <ExportBitrate />
+                    <section className="mt-4 rounded-2xl border border-[var(--glass-border)] p-4 text-sm leading-relaxed" aria-label="Synthetic export encoding check">
+                      <h2 className="font-semibold">Synthetic export check: H.264 and H.265 file size</h2>
+                      <p className="mt-2 text-[var(--text-2)]">
+                        On 30 December 2026 we encoded a 12-second synthetic 1920×1080, 30 fps test pattern with FFmpeg 6.1.1. Each file is video only, encoded at preset medium with yuv420p in an MP4 container, and compared with the lossless source. SSIM and PSNR are automatic similarity scores against that source; higher is closer.
+                      </p>
+                      <div className="mt-3 overflow-x-auto">
+                        <table className="w-full min-w-[520px] border-collapse text-left text-xs sm:text-sm">
+                          <thead>
+                            <tr className="border-b border-[var(--glass-border)]">
+                              <th scope="col" className="py-2 pr-3 font-semibold">Encoder setting</th>
+                              <th scope="col" className="py-2 pr-3 text-right font-semibold">File size</th>
+                              <th scope="col" className="py-2 pr-3 text-right font-semibold">Average bitrate</th>
+                              <th scope="col" className="py-2 pr-3 text-right font-semibold">SSIM</th>
+                              <th scope="col" className="py-2 text-right font-semibold">PSNR</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {([
+                              ["H.264 CRF 18", "14.06 MB", "9.38 Mbps", "0.9817", "29.01 dB"],
+                              ["H.264 CRF 23", "8.80 MB", "5.87 Mbps", "0.9801", "28.97 dB"],
+                              ["H.264 CRF 28", "3.86 MB", "2.57 Mbps", "0.9751", "28.88 dB"],
+                              ["H.265 CRF 28", "6.64 MB", "4.43 Mbps", "0.9780", "28.95 dB"],
+                            ] as const).map((row) => (
+                              <tr key={row[0]} className="border-b border-[var(--glass-border)] last:border-0">
+                                <th scope="row" className="py-2 pr-3 font-normal">{row[0]}</th>
+                                <td className="py-2 pr-3 text-right tabular-nums">{row[1]}</td>
+                                <td className="py-2 pr-3 text-right tabular-nums">{row[2]}</td>
+                                <td className="py-2 pr-3 text-right tabular-nums">{row[3]}</td>
+                                <td className="py-2 text-right tabular-nums">{row[4]}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p className="mt-2 text-[var(--text-2)]">
+                        H.264 CRF 28 produced a file about 27% the size of CRF 18. CRF is not a like-for-like quality scale across codecs, so compare size and frames with your own footage. This is a synthetic pattern, not camera footage: use the table to see how file size moves with the setting, not to predict the result for your clip. Export a 10-second section from your own video and compare the same frame at 100% zoom before you choose a final setting.
+                      </p>
+                    </section>
                     <aside className="my-5 space-y-3 text-sm leading-6" aria-label="Check the exported video">
                       <h2 className="font-semibold">Check the copy you actually uploaded</h2>
                       <p>Compare the same frame in the original and the saved file. On iPhone, <Link className="underline" href="/tiktok-video-download-iphone">open the MP4 from Files</Link> before judging the preview in Photos. If the file is missing, <Link className="underline" href="/download-videos-united-states">check the Safari or Windows download folder</Link>.</p>
                       <p>For a photo post, compare an individual image with the exported slideshow. <Link className="underline" href="/download-videos-australia">How to save individual TikTok slides</Link> explains which version to use.</p>
-                      <p>If the image looks sharp but captions lag, compare speech at the beginning and end. <Link className="underline" href="/subtitle-timing-editor">Check for subtitle delay or drift</Link> before encoding the video again.</p>
+                      <p>If the image looks sharp but captions lag, compare speech at the beginning and end. <Link className="underline" href="/subtitle-timing-editor">Check for subtitle delay or drift</Link> before encoding the video again. The editor also has <a className="underline" href="/practice/subtitle-fixed-delay.srt">original SRT practice files</a>.</p>
                     </aside>
                   </>
                 )}

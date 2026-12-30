@@ -1,0 +1,39 @@
+1
+00:00:02,800 --> 00:00:05,300
+The train leaves the station at nine.
+
+2
+00:00:08,300 --> 00:00:10,800
+Please bring the blue folder to the desk.
+
+3
+00:00:13,050 --> 00:00:15,550
+We recorded this example on a quiet street.
+
+4
+00:00:18,700 --> 00:00:21,200
+Check the first line against the spoken words.
+
+5
+00:00:24,800 --> 00:00:27,300
+A small pause can hide a small timing error.
+
+6
+00:00:31,200 --> 00:00:33,700
+Read the middle line before you change anything.
+
+7
+00:00:37,900 --> 00:00:40,400
+The last sentence helps you measure any drift.
+
+8
+00:00:44,600 --> 00:00:47,100
+Count the seconds from the start of the video.
+
+9
+00:00:51,300 --> 00:00:53,800
+If the gap grows, one shift will not fix it.
+
+10
+00:00:58,800 --> 00:01:01,300
+Save the file and replay it once more.

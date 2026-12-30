@@ -1,0 +1,41 @@
+WEBVTT
+
+1
+00:00:02.800 --> 00:00:05.300
+The train leaves the station at nine.
+
+2
+00:00:08.500 --> 00:00:11.000
+Please bring the blue folder to the desk.
+
+3
+00:00:13.450 --> 00:00:15.950
+We recorded this example on a quiet street.
+
+4
+00:00:19.300 --> 00:00:21.800
+Check the first line against the spoken words.
+
+5
+00:00:25.600 --> 00:00:28.100
+A small pause can hide a small timing error.
+
+6
+00:00:32.200 --> 00:00:34.700
+Read the middle line before you change anything.
+
+7
+00:00:39.100 --> 00:00:41.600
+The last sentence helps you measure any drift.
+
+8
+00:00:46.000 --> 00:00:48.500
+Count the seconds from the start of the video.
+
+9
+00:00:52.900 --> 00:00:55.400
+If the gap grows, one shift will not fix it.
+
+10
+00:01:00.600 --> 00:01:03.100
+Save the file and replay it once more.
