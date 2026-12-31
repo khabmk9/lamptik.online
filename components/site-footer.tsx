@@ -2,6 +2,7 @@
 import { PrivacySettings } from "@/components/consent-bar";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 
 import { Glyph } from "@/components/glyph";
@@ -175,14 +176,22 @@ const FOOTER_GROUPS: Array<{ id: FooterGroupId; label: string; links: FooterLink
  * English tool pages; the localized siblings are linked from the page body.
  */
 export function SiteFooter({ copy }: { copy?: FooterCopy }) {
-  const year = new Date().getFullYear();
+  // The year is set after mount: the server renders in UTC while a visitor
+  // can already be in the next year locally, which caused a hydration text
+  // mismatch (#418) for timezones ahead of UTC around New Year.
+  const [year, setYear] = useState<number | null>(null);
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
   /** Localized labels carry `{n}` so the count always matches the hub. */
   const withToolCount = (label: string) =>
     label.replace("{n}", String(TOOL_GROUP_SLUG_COUNT));
   const copyright = (
     copy?.copyright ??
     "© {year} LAMP TIK. Not affiliated with TikTok, ByteDance, Instagram, Facebook, or Meta."
-  ).replace("{year}", String(year));
+  )
+    .replace("{year}", year === null ? "" : String(year))
+    .replace(/\s{2,}/g, " ");
 
   return (
     <footer className="relative border-t border-[var(--line)] pt-12">
