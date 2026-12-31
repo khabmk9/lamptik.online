@@ -190,6 +190,40 @@ export const ADSTERRA_SOCIAL_BAR = {
     "https://www.highperformanceformat.com/aa5970551494e27bff8ab691d97650ea/invoke.js",
 } as const;
 
+/**
+ * The Adsterra Native Banner (zone 33122017) — contextual cards.
+ *
+ * Unlike the iframe display banners, the Native Banner ships as a script plus
+ * a container div (`container-<key>`). It paints contextual cards into that
+ * container and supports widget layouts 1:1, 1:2, 1:3, 1:4, 2:1, 2:2, 3:1
+ * and 4:1 (selected in the Adsterra GET CODE dialog; default 4:1). It can be
+ * placed anywhere in the page body. Consent-gated at runtime: the script is
+ * only injected after ads consent is granted.
+ *
+ * Zone 33122017 is Active in Adsterra. The default loader below is the
+ * official dashboard snippet host; override via NEXT_PUBLIC_ADSTERRA_NATIVE_SRC
+ * after verifying delivery. The container id is derived from the key.
+ */
+const defaultNativeKey = "0ad863ed76820bcd6aa0f486b39bd714";
+const nativeKey =
+  process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_KEY?.trim() || defaultNativeKey;
+
+export const ADSTERRA_NATIVE = {
+  key: nativeKey,
+  zone:
+    process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_ZONE?.trim() || "33122017",
+  src:
+    process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_SRC?.trim() ||
+    "https://bellnewyork.org/21/" + nativeKey,
+  containerId:
+    process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_CONTAINER?.trim() ||
+    "container-" + nativeKey,
+  widgetLayout:
+    process.env.NEXT_PUBLIC_ADSTERRA_NATIVE_LAYOUT?.trim() || "4:1",
+  width: 0,
+  height: 0,
+} as const;
+
 /** True when at least one Adsterra surface is configured. */
 export const adsConfigured = Boolean(
   smartlinkUrl || ADSTERRA_BANNER.key || ADSTERRA_SOCIAL_BAR.src,

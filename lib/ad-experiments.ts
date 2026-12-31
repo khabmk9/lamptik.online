@@ -33,6 +33,7 @@ export const AD_EXPERIMENTS = [
   "tools-contextual",
   "leaderboard-reliability",
   "layout",
+  "native-cards",
 ] as const;
 
 export type AdExperiment = (typeof AD_EXPERIMENTS)[number];
@@ -52,6 +53,7 @@ const FLAGS: Record<ExperimentId, string | undefined> = {
   "leaderboard-reliability":
     process.env.NEXT_PUBLIC_AD_EXPERIMENT_LEADERBOARD_RELIABILITY,
   layout: process.env.NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT,
+  "native-cards": process.env.NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS,
 };
 
 function switchOn(raw: string | undefined): boolean {
@@ -61,6 +63,10 @@ function switchOn(raw: string | undefined): boolean {
 /** Staging page gate: build switch must be on AND the request host must be local/private. */
 export function adLayoutStagingEnabled(): boolean {
   return switchOn(process.env.NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT);
+}
+
+export function adNativeCardsStagingEnabled(): boolean {
+  return switchOn(process.env.NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS);
 }
 
 const legacy = process.env.NEXT_PUBLIC_AD_EXPERIMENT?.trim().toLowerCase();

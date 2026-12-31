@@ -11,6 +11,8 @@ import {
   type AdExperiment,
 } from "@/lib/ad-experiments";
 import { smartlinkUrl } from "@/lib/monetization";
+import { NativeAdCard } from "@/components/ads/native-ad-card";
+import { useProductionAdPlacement } from "@/lib/ad-production";
 import { notePartnerClick } from "@/lib/smartlink";
 
 type ExperimentId = Exclude<AdExperiment, "off">;
@@ -73,8 +75,9 @@ export function ToolsContextualAdExperiment() {
 
 /** Experiment 4: dismissible mobile-only bar, hidden while tool/result is in view. */
 export function MobileStickyAdExperiment() {
-  const enabled = useStagingAdExperiment("mobile-sticky");
-  if (!enabled) return null;
+  const staging = useStagingAdExperiment("mobile-sticky");
+  const production = useProductionAdPlacement("non-obstructive-mobile");
+  if (!staging && !production) return null;
   return (
     <div className="sm:hidden" data-ad-experiment="mobile-sticky">
       <OptionalService purpose="ads">
@@ -162,8 +165,9 @@ export function SponsorSectionExperiment() {
  * on localhost it renders the house fallback because Adsterra returns no fill.
  */
 export function LayoutFooterAd() {
-  const enabled = useStagingAdExperiment("layout");
-  if (!enabled) return null;
+  const staging = useStagingAdExperiment("layout");
+  const production = useProductionAdPlacement("responsive-footer");
+  if (!staging && !production) return null;
   return (
     <div data-ad-experiment="layout-footer" className="mx-auto w-full max-w-6xl px-1 py-6 sm:px-4 lg:px-8">
       <VisualAdSlot variant="footer" />
@@ -176,8 +180,9 @@ export function LayoutFooterAd() {
  * the layout flag and the staging host.
  */
 export function LayoutSidebarAd() {
-  const enabled = useStagingAdExperiment("layout");
-  if (!enabled) return null;
+  const staging = useStagingAdExperiment("layout");
+  const production = useProductionAdPlacement("desktop-sidebar");
+  if (!staging && !production) return null;
   return (
     <aside
       data-ad-experiment="layout-sidebar"
@@ -189,4 +194,16 @@ export function LayoutSidebarAd() {
       </div>
     </aside>
   );
+}
+
+/**
+ * Contextual native cards (Adsterra Native Banner, zone 33122017).
+ * Production-gated by NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS,
+ * staging-gated by NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS + staging host.
+ */
+export function ContextualNativeCards({ className = "" }: { className?: string }) {
+  const staging = useStagingAdExperiment("native-cards");
+  const production = useProductionAdPlacement("contextual-native-cards");
+  if (!staging && !production) return null;
+  return <NativeAdCard className={className} />;
 }

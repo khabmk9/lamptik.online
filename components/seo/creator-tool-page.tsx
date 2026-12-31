@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd } from "@/components/ads/ad-experiment";
+import { SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd, ContextualNativeCards } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { Glyph } from "@/components/glyph";
 import type { ReactNode } from "react";
@@ -248,6 +248,7 @@ export function CreatorToolPage({
               </Link>
             </div>
           </section>
+            <ContextualNativeCards className="mt-6" />
             </div>
             <LayoutSidebarAd />
           </div>

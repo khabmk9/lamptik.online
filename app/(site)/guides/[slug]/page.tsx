@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Sparkles } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
-import { GuideContextualSponsor, SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd } from "@/components/ads/ad-experiment";
+import { GuideContextualSponsor, SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd, ContextualNativeCards } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteFooter } from "@/components/site-footer";
@@ -470,6 +470,7 @@ export default async function GuidePage({
               ) : null}
             </div>
           </article>
+            <ContextualNativeCards className="mt-6" />
             <LayoutSidebarAd />
           </div>
         </main>
