@@ -1,0 +1,170 @@
+name: Production ads release
+
+# Production-appropriate build with the four approved advertising placements
+# compiled ON: under-tool, responsive footer, desktop sidebar and contextual
+# native cards. Mobile sticky, Smartlink, experiments, popunders and redirects
+# stay OFF. This artifact is separate from the standard release (all switches
+# OFF) and the private preview artifact.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to build"
+        required: true
+        default: "freebuff/organic-growth-dec30"
+        type: string
+      expected_sha:
+        description: "Full 40-character commit SHA that HEAD must match (optional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  production-ads:
+    name: Verify, QA and package production ads release
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-8YQHV877RV
+      NEXT_PUBLIC_YOUTUBE_STATE: degraded
+      NEXT_PUBLIC_INSTAGRAM_STATE: available
+      NEXT_PUBLIC_TIKTOK_STATE: available
+      NEXT_PUBLIC_FACEBOOK_STATE: available
+      # Approved production placements — ON
+      NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_RESPONSIVE_FOOTER: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_DESKTOP_SIDEBAR: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS: "1"
+      # Explicitly OFF
+      NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE: ""
+      NEXT_PUBLIC_ADSTERRA_SMARTLINK: ""
+      NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT: ""
+      NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS: ""
+      NEXT_PUBLIC_AD_EXPERIMENT: ""
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          expected="${{ inputs.expected_sha }}"
+          if [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+            echo "::error::HEAD $actual does not match expected_sha $expected"
+            exit 1
+          fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "SOURCE_REVISION=$actual" >> "$GITHUB_ENV"
+          echo "Resolved source revision: $actual"
+
+      - name: Set up pinned Node runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install exact dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Typecheck, lint and build
+        run: |
+          npm run typecheck
+          npm run lint
+          npm run build
+
+      - name: Ad static checks and build-time switch assertions
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run check:ads
+          node scripts/check-ad-slots.cjs
+          node scripts/check-ad-experiments.cjs
+          node scripts/check-ad-fit.cjs
+          node scripts/check-production-ads-config.mjs
+
+      - name: Start built production ads server
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f .next/BUILD_ID
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3124 > /tmp/lamptik-prodads.log 2>&1 &
+          echo $! > /tmp/lamptik-prodads.pid
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3124/api/health >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/lamptik-prodads.log
+            echo "::error::production ads server did not start"
+            exit 1
+          fi
+
+      - name: Behavioural ad tests and placement marker verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'kill "$(cat /tmp/lamptik-prodads.pid)" 2>/dev/null || true' EXIT
+          AD_TEST_URL=http://127.0.0.1:3124 node scripts/check-native-ad-card.cjs
+
+      - name: Package production ads artifact with checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/package-release-artifact.mjs \
+            --out release-artifact \
+            --revision "$SOURCE_REVISION" \
+            --ref "${GITHUB_REF_NAME}" \
+            --flavor production-ads
+          (cd release-artifact && sha256sum -c SHA256SUMS)
+          grep -q '"artifactType": "production-advertising-release"' release-artifact/MANIFEST.json
+
+      - name: Verify artifact starts without test fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$(ls release-artifact/lamptik-production-ads-release-*.tar.gz)"
+          mkdir -p /tmp/lamptik-prodads-artifact
+          tar -xzf "$archive" -C /tmp/lamptik-prodads-artifact
+          release_dir="$(find /tmp/lamptik-prodads-artifact -mindepth 1 -maxdepth 1 -type d | head -1)"
+          test -f "$release_dir/.next/BUILD_ID"
+          test -f "$release_dir/REVISION"
+          test -f "$release_dir/MANIFEST.json"
+          if tar -tzf "$archive" | grep -E '(^|/)(\.env(\.|$)|\\.git(/|$)|\\.scratch(/|$)|node_modules(/|$))'; then
+            echo "::error::artifact contains excluded paths"
+            exit 1
+          fi
+          echo "Build ID: $(cat "$release_dir/.next/BUILD_ID")"
+
+      - name: Upload production ads artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamptik-production-ads-${{ github.sha }}
+          path: |
+            release-artifact/lamptik-production-ads-release-*.tar.gz
+            release-artifact/lamptik-production-ads-release-*.tar.gz.sha256
+            release-artifact/SHA256SUMS
+            release-artifact/REVISION
+            release-artifact/BUILD_ID
+            release-artifact/MANIFEST.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

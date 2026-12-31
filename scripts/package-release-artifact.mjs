@@ -28,24 +28,49 @@ const outDir = path.resolve(root, arg("out", "release-artifact"));
 const allowDirty = process.argv.includes("--allow-dirty");
 const flavor = arg("flavor", "production").trim().toLowerCase();
 if (!/^[a-z0-9-]+$/.test(flavor)) fail("--flavor must contain only lowercase letters, digits and hyphens");
-const production = flavor === "production";
-const enabledAdSwitches = [
+const APPROVED_PRODUCTION_ADS = [
   "NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL",
   "NEXT_PUBLIC_AD_PRODUCTION_RESPONSIVE_FOOTER",
   "NEXT_PUBLIC_AD_PRODUCTION_DESKTOP_SIDEBAR",
   "NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS",
+];
+if (!["production", "production-ads", "ad-preview"].includes(flavor)) {
+  fail("--flavor must be production, production-ads or ad-preview");
+}
+const production = flavor === "production";
+const productionAds = flavor === "production-ads";
+const switchIsOn = (name) =>
+  ["1", "true", "on", "yes"].includes((process.env[name] ?? "").trim().toLowerCase());
+const enabledAdSwitches = [
+  ...APPROVED_PRODUCTION_ADS,
   "NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE",
-].filter((name) =>
-  ["1", "true", "on", "yes"].includes((process.env[name] ?? "").trim().toLowerCase()),
-);
+].filter(switchIsOn);
 if (production && enabledAdSwitches.length > 0) {
   fail(
     `the standard production release requires all advertising switches OFF; found ON: ${enabledAdSwitches.join(", ")}`,
   );
 }
-if (!production && enabledAdSwitches.length === 0) {
+if (productionAds) {
+  const missing = APPROVED_PRODUCTION_ADS.filter((name) => !switchIsOn(name));
+  if (missing.length > 0) {
+    fail(`the production-ads release requires the four approved switches ON; missing: ${missing.join(", ")}`);
+  }
+  if (switchIsOn("NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE")) {
+    fail("NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE must stay OFF in the production-ads release");
+  }
+  if ((process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK ?? "").trim()) {
+    fail("NEXT_PUBLIC_ADSTERRA_SMARTLINK must stay empty (inactive Smartlink)");
+  }
+}
+if (flavor === "ad-preview" && enabledAdSwitches.length === 0) {
   fail(`the ${flavor} preview artifact requires at least one approved advertising switch ON`);
 }
+const artifactType = production
+  ? "standard-production-release"
+  : productionAds
+    ? "production-advertising-release"
+    : "advertising-preview-release";
+const adReleasePrefix = production ? "lamptik" : productionAds ? "lamptik-production-ads" : `lamptik-${flavor}`;
 
 let head;
 try {
@@ -70,7 +95,7 @@ const buildId = fs.readFileSync(buildIdPath, "utf8").trim();
 if (!buildId) fail(".next/BUILD_ID is empty");
 
 const short = head.slice(0, 12);
-const prefix = production ? "lamptik" : `lamptik-${flavor}`;
+const prefix = adReleasePrefix;
 const stageName = `${prefix}-${short}`;
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
@@ -145,7 +170,7 @@ const manifest = {
   ref: arg("ref", "unknown"),
   buildId,
   flavor,
-  artifactType: production ? "standard-production-release" : "advertising-preview-release",
+  artifactType,
   advertisingSwitchesOn: enabledAdSwitches,
   node: process.version,
   generatedAt: new Date().toISOString(),
@@ -158,11 +183,17 @@ const manifest = {
         "Standard production release: every advertising activation switch is OFF.",
         "Deployment is separate and requires explicit approval; this workflow never deploys.",
       ]
-    : [
-        "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
-        `Advertising preview release (${flavor}): approved switches ON: ${enabledAdSwitches.join(", ")}.`,
-        "Not a production release. Private preview only; this workflow never deploys.",
-      ],
+    : productionAds
+      ? [
+          "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
+          `Production advertising release: approved switches ON: ${enabledAdSwitches.join(", ")}.`,
+          "Mobile sticky, Smartlink, popunders, redirects and test fixtures are OFF.",
+        ]
+      : [
+          "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
+          `Advertising preview release (${flavor}): approved switches ON: ${enabledAdSwitches.join(", ")}.`,
+          "Not a production release. Private preview only; this workflow never deploys.",
+        ],
 };
 fs.writeFileSync(path.join(stage, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
