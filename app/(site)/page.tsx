@@ -229,7 +229,7 @@ export default function HomePage() {
 
           <nav aria-label="Creator resources" className="shell grid gap-x-8 border-t border-[var(--line)] py-6 md:grid-cols-3">
             {resources.map(([title, links]) => (
-              <details key={title}>
+              <details key={title} open={title === "Device and country guides"}>
                 <summary className="cursor-pointer py-4 font-semibold">{title}</summary>
                 {links.map(([href, label]) => (
                   <Link className="block py-2 text-sm text-[var(--text-2)] hover:underline" key={href} href={href}>{label}</Link>

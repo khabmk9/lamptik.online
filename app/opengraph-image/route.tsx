@@ -55,7 +55,9 @@ export function GET() {
               fontSize: 30,
             }}
           >
-            ⚡
+            <svg width="36" height="36" viewBox="0 0 64 64">
+              <path d="M36.5 8 16 36.5h11.6L27 56l21-30H36.2L36.5 8Z" fill="#fff" />
+            </svg>
           </div>
           <div
             style={{

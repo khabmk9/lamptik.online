@@ -103,7 +103,7 @@ export const entry: SubTool = {
     "Reels, YouTube and Facebook from the same site when available",
     "Free, no account, no app",
   ],
-  updatedAt: "2026-12-28",
+  updatedAt: "2027-01-01",
   related: ["vt-tiktok-com-downloader", "tiktok-photo-downloader", "tiktok-mp3-downloader", "instagram-reels-audio"],
   relatedHeading: "Choose a task",
   guides: [

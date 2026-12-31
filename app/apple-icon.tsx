@@ -32,7 +32,9 @@ export default function AppleIcon() {
             fontWeight: 700,
           }}
         >
-          ⚡
+          <svg width="104" height="104" viewBox="0 0 64 64">
+            <path d="M36.5 8 16 36.5h11.6L27 56l21-30H36.2L36.5 8Z" fill="#fff" />
+          </svg>
         </div>
       </div>
     ),

@@ -80,7 +80,7 @@ export const entry: SubTool = {
     "Available video and audio options",
     "Guidance for Safari, Chrome and Edge",
   ],
-  updatedAt: "2026-12-28",
+  updatedAt: "2027-01-01",
   related: ["tiktok-video-download-iphone", "tiktok-photo-downloader", "tiktok-video-for-capcut"],
   relatedHeading: "Choose a task",
   guides: [

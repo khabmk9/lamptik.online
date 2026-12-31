@@ -33,6 +33,8 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [state, setState] = useState<AdState>("idle");
+  const [evidence, setEvidence] = useState("idle");
+  const [inView, setInView] = useState(false);
 
   // ---- single consent handler ---------------------------------------------
   useEffect(() => {
@@ -46,6 +48,7 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
   useEffect(() => {
     if (!allowed) {
       setState("idle");
+      setEvidence("idle");
       return;
     }
     const container = containerRef.current;
@@ -58,7 +61,8 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     const creativeVisible = () => {
       // The loader also inserts empty, full-size wrappers and tracking pixels.
       // Keep their layout measurable while the outer container is collapsed.
-      const nodes = container.querySelectorAll("a[href], img, iframe");
+      // An iframe URL or load event cannot prove that its document painted an ad.
+      const nodes = container.querySelectorAll("a[href], img");
       return Array.from(nodes).some((node) => {
         const box = node.getBoundingClientRect();
         if (box.width < 40 || box.height < 20) return false;
@@ -68,10 +72,6 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
         }
         if (node instanceof HTMLImageElement) {
           return node.complete && node.naturalWidth > 1 && node.naturalHeight > 1;
-        }
-        if (node instanceof HTMLIFrameElement) {
-          const src = node.getAttribute("src")?.trim();
-          return !!src && /^https?:/i.test(node.src);
         }
         return Boolean((node as HTMLElement).innerText.trim());
       });
@@ -88,18 +88,26 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
       }
     };
 
+    let phase = "requested";
     const refresh = () => {
       if (cancelled) return;
       if (creativeVisible()) {
         if (timer !== undefined) window.clearTimeout(timer);
         timer = undefined;
         setState("filled");
+        phase = "confirmed";
+        setEvidence(phase);
       } else {
+        if (phase === "confirmed") phase = "removed";
+        setEvidence(container.querySelector("iframe") ? "unverified" : phase);
         setState((current) => current === "filled" ? "empty" : current);
       }
     };
 
-    if (document.getElementById(LOADER_ID)) return;
+    if (document.getElementById(LOADER_ID)) {
+      setEvidence("eligible");
+      return;
+    }
     const script = document.createElement("script");
     const cleanup = () => {
       cancelled = true;
@@ -117,11 +125,14 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
         timer = undefined;
         if (cancelled) return;
         // Keep the observer alive: a late creative can still fill the slot.
+        phase = "timeout";
+        refresh();
         setState((current) => (current === "filled" || current === "blocked" ? current : "empty"));
       }, CREATIVE_TIMEOUT_MS);
     };
 
     setState("loading");
+    setEvidence(phase);
     observer = new MutationObserver(refresh);
     observer.observe(container, { childList: true, subtree: true, attributes: true, characterData: true });
     container.addEventListener("load", refresh, true);
@@ -130,11 +141,15 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     script.setAttribute("data-cfasync", "false");
     script.src = ADSTERRA_NATIVE.src;
     script.id = LOADER_ID;
-    script.onload = refresh;
+    script.onload = () => {
+      if (phase === "requested") phase = "loader-loaded";
+      refresh();
+    };
     script.onerror = () => {
       if (cancelled) return;
       cleanup();
       setState("blocked");
+      setEvidence("blocked");
     };
     container.appendChild(script);
     armTimeout();
@@ -142,13 +157,28 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     return cleanup;
   }, [allowed]);
 
-  const filled = state === "filled";
+  const filled = allowed && state === "filled";
+  // Geometry is diagnostic only. Never emit a network impression or click.
+  useEffect(() => {
+    const node = containerRef.current;
+    if (!filled || !node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting && entry.intersectionRatio >= 0.5);
+    }, { threshold: [0, 0.5] });
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      setInView(false);
+    };
+  }, [filled]);
 
   return (
     <aside
       aria-label={filled ? "Sponsored" : "LampTik tools"}
       data-ad-placement="contextual-native-cards"
       data-ad-state={state}
+      data-ad-evidence={allowed ? evidence : "idle"}
+      data-ad-in-view={filled && inView}
       className={className}
     >
       {filled ? (

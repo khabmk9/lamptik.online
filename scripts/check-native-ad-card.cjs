@@ -413,6 +413,7 @@ async function run() {
       const { context, page, state, errors } = await openTool(browser, baseUrl, "empty");
       await acceptAll(page);
       const empty = await waitForCardState(page, "empty", 15000);
+      assert.equal(await page.locator(placement).getAttribute("data-ad-evidence"), "timeout");
       assert.equal(empty.hasCreative, false);
       assert.equal(empty.hasFallback, true, "fallback visible on empty inventory");
       assert.equal(empty.hasSponsoredLabel, false, "no sponsored label on empty inventory");
@@ -436,11 +437,12 @@ async function run() {
       await host.evaluate((el) => {
         const wrapper = document.createElement("div");
         wrapper.style.height = "250px";
-        wrapper.innerHTML = '<iframe src="about:blank"></iframe><a href="#fixture" style="display:block;height:60px;opacity:0">Fixture</a>';
+        wrapper.innerHTML = '<iframe sandbox src="https://blank.invalid/fixture" width="250" height="160"></iframe><a href="#fixture" style="display:block;height:60px;opacity:0">Fixture</a>';
         el.appendChild(wrapper);
       });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
       const blank = await cardState(page);
+      assert.equal(await page.locator(placement).getAttribute("data-ad-evidence"), "unverified");
       assert.equal(blank.hasFallback, true);
       assert.equal(blank.hasSponsoredLabel, false);
       assert.equal(blank.containerHeight, 0);
@@ -451,6 +453,7 @@ async function run() {
       await waitForCardState(page, "filled");
       await host.evaluate(el => el.querySelector("div").remove());
       const removed = await waitForCardState(page, "empty");
+      assert.equal(await page.locator(placement).getAttribute("data-ad-evidence"), "removed");
       assert.equal(removed.hasFallback, true);
       assert.equal(removed.containerHeight, 0);
       assert.equal(state.loaderRequests, 1);

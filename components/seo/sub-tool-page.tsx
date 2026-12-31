@@ -1,6 +1,7 @@
 import { notice, paused } from "@/lib/provider-status";
 import Link from "next/link";
 import { Glyph } from "@/components/glyph";
+import { ReelStorage } from "@/components/tools/reel-storage";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
@@ -197,6 +198,37 @@ export function SubToolPage({ tool }: { tool: SubTool }) {
               </div>
             </div>
 
+            {tool.slug === "download-videos-canada" && <ReelStorage />}
+            {tool.slug === "download-videos-united-kingdom" && (
+              <aside className="shell mt-6 space-y-2 text-sm leading-relaxed">
+                <h2 className="font-semibold">No sound on Instagram Reels?</h2>
+                <p>Play a second Reel with speech. If both are silent, raise media volume during playback and disconnect Bluetooth headphones. Listen again before saving another copy.</p>
+                <p>If only the saved MP4 is silent, play it outside your editor. If you can hear speech but the music is missing, the file already has audio. Converting it cannot restore that song. For your own edit, use your original recording or a licensed replacement.</p>
+                <Link className="underline" href="/guides/instagram-reels-audio-download">Check the audio track before extracting it</Link>
+              </aside>
+            )}
+            {tool.slug === "download-videos-germany" && (
+              <aside className="shell mt-6 space-y-2 text-sm leading-relaxed" lang="de">
+                <h2 className="font-semibold">Warum fehlt der Download?</h2>
+                <p>Öffne das einzelne Video im Browser. Steht dort „In deinem Land nicht verfügbar“, kann ein anderes Dateiformat die Sperre nicht aufheben. Ist das Video abspielbar, aber hier fehlt eine Datei, liegt möglicherweise keine freigegebene Archivkopie vor.</p>
+                <p>Bei eigenen Videos kannst du in YouTube Studio unter „Inhalte“ im Menü des Videos nach „Herunterladen“ suchen. Prüfe danach in der Downloadliste des Browsers, ob die Datei vollständig gespeichert wurde.</p>
+              </aside>
+            )}
+            {tool.slug === "download-videos-australia" && (
+              <aside className="shell mt-6 space-y-2 text-sm leading-relaxed">
+                <h2 className="font-semibold">Save a slideshow on mobile data</h2>
+                <p>For stills, open the full photo post and select the slides you need. Eight photos at 1.5 MB each use about 12 MB before previews. Saving a separate 20 MB video as well brings that example to 32 MB.</p>
+                <Link className="underline" href="/tiktok-photo-downloader">Save individual photos in slide order</Link>
+              </aside>
+            )}
+            {tool.slug === "download-videos-united-states" && (
+              <aside className="shell mt-6 space-y-2 text-sm leading-relaxed">
+                <h2 className="font-semibold">Which copy should you import?</h2>
+                <p>On Windows, press Ctrl+J in Chrome or Edge, find the latest completed MP4 and choose Show in folder. Compare its size and play the last second before importing it. This helps distinguish a finished export from an older copy with the same name.</p>
+                <p>On iPhone, open Files, then Browse and Downloads under iCloud Drive or On My iPhone. If the clip plays there, you can import it from Files directly in editors that support it.</p>
+                <Link className="underline" href="/tiktok-video-download-iphone">Move a saved MP4 to Photos on iPhone</Link>
+              </aside>
+            )}
             {answer && (
               <details className="shell mt-5 border-t border-[var(--line)]">
                 <summary className="cursor-pointer py-3 text-sm font-semibold">{answer.query}</summary>
