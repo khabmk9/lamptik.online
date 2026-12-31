@@ -102,8 +102,7 @@ export function DesktopLeaderboard() {
 
   if (!ADSTERRA_LEADERBOARD.key) return null;
   return (
-    <aside aria-label="Advertisement" className="hidden py-8 lg:block">
-      <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
+    <aside aria-label="Sponsored partner" className="hidden py-8 lg:block">
       <div ref={boxRef} data-ad-experiment={reliable ? "leaderboard-reliability" : undefined}>
         <VisualAdSlot key={attempt} variant="under-tool-desktop" />
       </div>
@@ -117,8 +116,7 @@ export function ContentBanner() {
   return (
     <>
       <DesktopLeaderboard />
-      <aside aria-label="Advertisement" className="py-8 lg:hidden">
-        <p className="mb-2 text-center text-xs text-[var(--text-3)]">Advertisement</p>
+      <aside aria-label="Sponsored partner" className="py-8 lg:hidden">
         <VisualAdSlot variant="in-content" />
       </aside>
     </>
@@ -290,18 +288,35 @@ export function VisualAdSlot({
       const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
       const visible = candidates.some((node) => {
         resize?.observe(node);
+        const box = node.getBoundingClientRect();
+        const style = doc.defaultView?.getComputedStyle(node);
+        const sizeOk = box.width >= 100 && box.height >= 50;
+        const styleOk =
+          style?.visibility !== "hidden" && style?.opacity !== "0";
         // Empty wrappers and blank child frames often survive a blocked loader.
+        // A non-empty iframe URL or a large box on its own is not proof of a
+        // rendered creative: require BOTH a real content signal AND
+        // substantial, visible dimensions before counting the slot as filled.
         if (node.tagName === "IFRAME") {
           const child = node as HTMLIFrameElement;
           const src = child.getAttribute("src")?.trim();
-          if ((!src || src === "about:blank") && !child.srcdoc &&
-              !child.contentDocument?.body?.childElementCount) return false;
+          const hasSrcdoc = Boolean(child.srcdoc && child.srcdoc.trim());
+          const hasChildren =
+            (child.contentDocument?.body?.childElementCount ?? 0) > 0;
+          const hasRealSrc = Boolean(src) && src !== "about:blank";
+          const contentOk = hasSrcdoc || hasChildren || hasRealSrc;
+          if (!contentOk || !sizeOk || !styleOk) return false;
+          return true;
         }
-        const box = node.getBoundingClientRect();
-        const style = doc.defaultView?.getComputedStyle(node);
-        return box.width >= 100 && box.height >= 50 &&
-          style?.visibility !== "hidden" && style?.opacity !== "0" &&
-          (node.tagName !== "IMG" || (node as HTMLImageElement).naturalWidth > 1);
+        if (node.tagName === "IMG") {
+          return (
+            sizeOk &&
+            styleOk &&
+            (node as HTMLImageElement).naturalWidth > 1
+          );
+        }
+        // video, canvas, object, embed
+        return sizeOk && styleOk;
       });
       frame.style.opacity = visible ? "1" : "0";
       frame.inert = !visible;

@@ -61,9 +61,12 @@
  * the submit button and the download buttons open this in a new tab. It is
  * a real, resolvable URL — no redirect chain, no fake download button.
  */
+// Smartlink promotional destinations are disabled in this branch: the
+// Adsterra Direct Smartlink redirect (ardance.org) proved unreliable, so
+// no sponsor tab or promotional anchor opens until a verified destination
+// is configured via NEXT_PUBLIC_ADSTERRA_SMARTLINK.
 export const smartlinkUrl =
-  process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK?.trim() ||
-  "https://ardance.org/4/4907be49cf63e01fe047fa8dd8184d74";
+  process.env.NEXT_PUBLIC_ADSTERRA_SMARTLINK?.trim() || "";
 
 /**
  * The display unit: Adsterra's 300×250 iframe banner, zone 31840967.
