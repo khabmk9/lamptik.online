@@ -343,7 +343,10 @@ export function VisualAdSlot({
       creativeRef.current = status;
       if (status === "confirmed") setStage("confirmed");
       else if (status === "unverified") setStage("unverified");
-      if (visible) settle("filled");
+      // Visual presentation (setFilled) follows `visible`, so an unverified
+      // cross-origin frame can still paint. Measurement (settle) follows
+      // confirmed delivery only: an unverified frame must never report a fill.
+      if (status === "confirmed") settle("filled");
     };
 
     // Group ad DOM changes into at most one layout read per frame.

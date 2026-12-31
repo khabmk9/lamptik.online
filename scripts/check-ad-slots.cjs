@@ -2,13 +2,13 @@ const ts=require("typescript"),fs=require("fs"),assert=require("node:assert/stri
 const src=fs.readFileSync("components/ads/visual-ad-slot.tsx","utf8")
 const part=src.slice(src.indexOf("    let observer: MutationObserver"),src.indexOf("      // StrictMode"))
 const code=ts.transpile("function mount(){const host={appendChild(x){if(!x.src)throw Error()}};"+part+"}}",{target:ts.ScriptTarget.ES2020})
-for(const scenario of ["pixel","late","normal","hidden","small","consent","teardown","blank","empty","unloaded","burst"]){
+for(const scenario of ["confirmed","late","normal","hidden","small","consent","teardown","blank","empty","unloaded","burst"]){
  const win=new EventTarget(),frame=new EventTarget(),doc=new EventTarget(),events=[]
  let size=300,opacity="1",consent="granted",filled=false,timer
  if(scenario==="hidden")opacity="0"
  if(scenario==="small"||scenario==="late"||scenario==="teardown")size=1
  if(scenario==="consent")consent="denied"
- let reads=0;doc.querySelectorAll=()=>{reads++;return scenario==="empty"?[]:[{getAttribute:()=>scenario==="blank"?"about:blank":"https://example.org/",tagName:["pixel","unloaded"].includes(scenario)?"IMG":"IFRAME",naturalWidth:scenario==="unloaded"?0:1,getBoundingClientRect:()=>({width:size,height:size})}]}
+ let reads=0;const confirmedSet=new Set(["confirmed","consent","burst"]);doc.querySelectorAll=()=>{reads++;return scenario==="empty"?[]:[{getAttribute:()=>scenario==="blank"?"about:blank":"https://example.org/",tagName:["confirmed","unloaded"].includes(scenario)?"IMG":"IFRAME",naturalWidth:scenario==="unloaded"?0:(scenario==="confirmed"?2:1),getBoundingClientRect:()=>({width:size,height:size}),srcdoc:confirmedSet.has(scenario)?"<p>x</p>":"",contentDocument:confirmedSet.has(scenario)?{body:{childElementCount:1}}:null}]}
  doc.defaultView={getComputedStyle:()=>({opacity})}
  frame.contentDocument=doc;frame.style={};let raf;win.requestAnimationFrame=f=>{raf=f;return 1};win.cancelAnimationFrame=()=>raf=null;const flush=()=>{raf?.();raf=null}
  win.setTimeout=f=>{timer=f;return 1};win.clearTimeout=()=>{timer=null}
@@ -23,7 +23,7 @@ for(const scenario of ["pixel","late","normal","hidden","small","consent","teard
  timer?.()
  if(scenario==="late"){size=300;doc.dispatchEvent(new Event("load"));flush();assert(filled)}
  win.dispatchEvent(new Event("consent"))
- assert.equal(frame.inert,!filled);assert.equal(frame.style.opacity,filled?"1":"0");assert.equal(events.length,1);assert.equal(events[0].outcome,["normal","consent","burst"].includes(scenario)?"filled":"timeout")
+ assert.equal(frame.inert,!filled);assert.equal(frame.style.opacity,filled?"1":"0");assert.equal(events.length,1);assert.equal(events[0].outcome,["confirmed","consent","burst"].includes(scenario)?"filled":"timeout")
  cleanup()
 }
 console.log("11 simulated slot scenarios passed")
