@@ -248,7 +248,9 @@ export function CreatorToolPage({
               </Link>
             </div>
           </section>
-            <ContextualNativeCards className="mt-6" />
+            <div className="shell">
+              <ContextualNativeCards className="mt-6" />
+            </div>
             </div>
             <LayoutSidebarAd />
           </div>
