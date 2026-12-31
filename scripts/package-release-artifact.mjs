@@ -26,6 +26,26 @@ function fail(message) {
 const root = process.cwd();
 const outDir = path.resolve(root, arg("out", "release-artifact"));
 const allowDirty = process.argv.includes("--allow-dirty");
+const flavor = arg("flavor", "production").trim().toLowerCase();
+if (!/^[a-z0-9-]+$/.test(flavor)) fail("--flavor must contain only lowercase letters, digits and hyphens");
+const production = flavor === "production";
+const enabledAdSwitches = [
+  "NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL",
+  "NEXT_PUBLIC_AD_PRODUCTION_RESPONSIVE_FOOTER",
+  "NEXT_PUBLIC_AD_PRODUCTION_DESKTOP_SIDEBAR",
+  "NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS",
+  "NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE",
+].filter((name) =>
+  ["1", "true", "on", "yes"].includes((process.env[name] ?? "").trim().toLowerCase()),
+);
+if (production && enabledAdSwitches.length > 0) {
+  fail(
+    `the standard production release requires all advertising switches OFF; found ON: ${enabledAdSwitches.join(", ")}`,
+  );
+}
+if (!production && enabledAdSwitches.length === 0) {
+  fail(`the ${flavor} preview artifact requires at least one approved advertising switch ON`);
+}
 
 let head;
 try {
@@ -50,7 +70,8 @@ const buildId = fs.readFileSync(buildIdPath, "utf8").trim();
 if (!buildId) fail(".next/BUILD_ID is empty");
 
 const short = head.slice(0, 12);
-const stageName = `lamptik-${short}`;
+const prefix = production ? "lamptik" : `lamptik-${flavor}`;
+const stageName = `${prefix}-${short}`;
 fs.rmSync(outDir, { recursive: true, force: true });
 fs.mkdirSync(outDir, { recursive: true });
 const stage = path.join(outDir, stageName);
@@ -115,6 +136,7 @@ const revisionText = [
   "",
 ].join("\n");
 fs.writeFileSync(path.join(stage, "REVISION"), revisionText);
+fs.writeFileSync(path.join(stage, "BUILD_ID"), `${buildId}\n`);
 const manifest = {
   service: "lamp-tik",
   packageName: pkg.name,
@@ -122,15 +144,25 @@ const manifest = {
   revision: head,
   ref: arg("ref", "unknown"),
   buildId,
+  flavor,
+  artifactType: production ? "standard-production-release" : "advertising-preview-release",
+  advertisingSwitchesOn: enabledAdSwitches,
   node: process.version,
   generatedAt: new Date().toISOString(),
-  files: copied.length + 2,
+  files: copied.length + 3,
   bytes: totalBytes,
   runtimePaths: [...includedDirs, ...includedFiles.filter((file) => fs.existsSync(path.join(root, file)))],
-  notes: [
-    "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
-    "Deployment is separate and requires explicit approval; this workflow never deploys.",
-  ],
+  notes: production
+    ? [
+        "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
+        "Standard production release: every advertising activation switch is OFF.",
+        "Deployment is separate and requires explicit approval; this workflow never deploys.",
+      ]
+    : [
+        "Runtime allowlist only: private reports, scratch evidence, environment files and credentials are excluded.",
+        `Advertising preview release (${flavor}): approved switches ON: ${enabledAdSwitches.join(", ")}.`,
+        "Not a production release. Private preview only; this workflow never deploys.",
+      ],
 };
 fs.writeFileSync(path.join(stage, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
@@ -141,7 +173,7 @@ const secretPatterns = [
   /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/,
   /AKIA[0-9A-Z]{16}/,
 ];
-for (const relative of [...copied, "REVISION", "MANIFEST.json"]) {
+for (const relative of [...copied, "REVISION", "MANIFEST.json", "BUILD_ID"]) {
   const content = fs.readFileSync(path.join(stage, relative));
   if (content.length > 5_000_000 || content.includes(0)) continue;
   const text = content.toString("utf8");
@@ -150,7 +182,7 @@ for (const relative of [...copied, "REVISION", "MANIFEST.json"]) {
   }
 }
 
-const archiveName = `lamptik-release-${short}.tar.gz`;
+const archiveName = `${prefix}-release-${short}.tar.gz`;
 const archivePath = path.join(outDir, archiveName);
 try {
   // Use relative paths from outDir: Windows GNU tar treats `E:\...` as a remote host.
@@ -167,14 +199,18 @@ const sums = [
   `${sha256(archivePath)}  ${archiveName}`,
   `${sha256(path.join(stage, "REVISION"))}  ${stageName}/REVISION`,
   `${sha256(path.join(stage, "MANIFEST.json"))}  ${stageName}/MANIFEST.json`,
+  `${sha256(path.join(stage, "BUILD_ID"))}  ${stageName}/BUILD_ID`,
 ];
 fs.writeFileSync(path.join(outDir, "SHA256SUMS"), `${sums.join("\n")}\n`);
 fs.writeFileSync(path.join(outDir, `${archiveName}.sha256`), `${sums[0].split("  ")[0]}  ${archiveName}\n`);
 fs.writeFileSync(path.join(outDir, "REVISION"), revisionText);
+fs.writeFileSync(path.join(outDir, "BUILD_ID"), `${buildId}\n`);
 fs.writeFileSync(path.join(outDir, "MANIFEST.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 
 console.log(`Artifact: ${archiveName}`);
+console.log(`Flavor: ${flavor} (${manifest.artifactType})`);
 console.log(`Revision: ${head}`);
 console.log(`Build ID: ${buildId}`);
-console.log(`Files: ${copied.length + 2} (${totalBytes} bytes before compression)`);
+console.log(`Advertising switches ON: ${enabledAdSwitches.join(", ") || "none"}`);
+console.log(`Files: ${copied.length + 3} (${totalBytes} bytes before compression)`);
 console.log(`SHA-256: ${sums[0].split("  ")[0]}`);

@@ -4,6 +4,9 @@ name: Private preview build
 # approved advertising placements (under-tool, responsive footer, desktop
 # sidebar, contextual native cards) and keeps mobile sticky, Smartlink,
 # popunder and redirects OFF. No deployment, no public exposure.
+#
+# Produces a separate advertising-preview artifact, distinct from the standard
+# production release artifact (which keeps every switch OFF).
 
 on:
   push:
@@ -27,7 +30,7 @@ permissions:
 
 jobs:
   private-preview:
-    name: Build private preview with approved ad flags
+    name: Build advertising preview with approved ad flags
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -45,6 +48,9 @@ jobs:
       # Explicitly OFF
       NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE: ""
       NEXT_PUBLIC_ADSTERRA_SMARTLINK: ""
+      NEXT_PUBLIC_AD_EXPERIMENT_LAYOUT: ""
+      NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS: ""
+      NEXT_PUBLIC_AD_EXPERIMENT: ""
     steps:
       - name: Check out exact source revision
         uses: actions/checkout@v4
@@ -77,6 +83,9 @@ jobs:
       - name: Install exact dependencies
         run: npm ci --no-audit --no-fund
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -86,17 +95,68 @@ jobs:
       - name: Build
         run: npm run build
 
-      - name: Ad checks
+      - name: Ad static checks
         run: |
           npm run check:ads
           node scripts/check-ad-slots.cjs
           node scripts/check-ad-experiments.cjs
           node scripts/check-ad-fit.cjs
 
-      - name: Verify build-time ad flags
+      - name: Start built preview server
         shell: bash
         run: |
           set -euo pipefail
-          # confirm the four approved flags are compiled in
-          grep -R -q 'NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL' .next 2>/dev/null || true
-          echo "Private preview build completed with approved flags ON."
+          test -f .next/BUILD_ID
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3123 > /tmp/lamptik-preview.log 2>&1 &
+          echo $! > /tmp/lamptik-preview.pid
+          ready=0
+          for _ in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3123/api/health >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != "1" ]; then
+            cat /tmp/lamptik-preview.log
+            echo "::error::preview server did not start"
+            exit 1
+          fi
+          echo "Build ID: $(cat .next/BUILD_ID)"
+
+      - name: Behavioural ad tests and placement marker verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'kill "$(cat /tmp/lamptik-preview.pid)" 2>/dev/null || true' EXIT
+          AD_TEST_URL=http://127.0.0.1:3123 node scripts/check-native-ad-card.cjs
+
+      - name: Package advertising preview artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/package-release-artifact.mjs \
+            --out preview-artifact \
+            --revision "$SOURCE_REVISION" \
+            --ref "${GITHUB_REF_NAME}" \
+            --flavor ad-preview
+          (cd preview-artifact && sha256sum -c SHA256SUMS)
+          test -s preview-artifact/BUILD_ID
+          test -s preview-artifact/REVISION
+          test -s preview-artifact/MANIFEST.json
+          grep -q '"artifactType": "advertising-preview-release"' preview-artifact/MANIFEST.json
+
+      - name: Upload advertising preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lamptik-ad-preview-${{ github.sha }}
+          path: |
+            preview-artifact/lamptik-ad-preview-release-*.tar.gz
+            preview-artifact/lamptik-ad-preview-release-*.tar.gz.sha256
+            preview-artifact/SHA256SUMS
+            preview-artifact/REVISION
+            preview-artifact/BUILD_ID
+            preview-artifact/MANIFEST.json
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

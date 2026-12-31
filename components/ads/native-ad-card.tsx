@@ -1,128 +1,190 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { allowAds, readConsent, CONSENT_EVENT } from "@/components/consent-mode";
-import { ADSTERRA_NATIVE } from "@/lib/monetization";
 import Link from "next/link";
+
+import { allowAds, CONSENT_EVENT } from "@/components/consent-mode";
+import { ADSTERRA_NATIVE } from "@/lib/monetization";
 
 /**
  * Adsterra Native Banner (zone 33122017) — contextual cards.
  *
- * Consent flow:
- *   - The script is injected ONLY after the visitor grants ads consent.
- *   - Listens for window.lamptik:consent so a third-party script is never
- *     loaded on initial render.
- *   - On consent withdrawal the script element is removed and the container
- *     is cleared, so no stale creative stays mounted.
+ * Consent flow (one consistent handler, advertising consent only):
+ *   - `allowAds()` is the only gate. Analytics permission is never required.
+ *   - The script is injected only after ads consent is granted.
+ *   - On consent withdrawal the script, timer, observer and container content
+ *     are removed immediately, without a page reload.
  *
- * Rendering invariants:
- *   - No overlay, no full-viewport layer, no redirect.
- *   - House fallback (LampTik tools) is always visible when the network
- *     script is blocked or has not yet painted.
- *   - The component always unmounts cleanly: script removed, refs cleared,
- *     event listeners removed.
+ * Rendering (genuine conditional states):
+ *   - "idle" / "loading" / "empty" / "blocked": compact first-party LampTik
+ *     tools card. No "Sponsored" label, no reserved min-height box.
+ *   - "filled": the network creative exists in the container; the first-party
+ *     fallback is hidden and an honest "Sponsored" label is shown.
+ *   - A late creative after the timeout still fills the slot. A blocked or
+ *     empty loader keeps the compact fallback and never retries in a loop.
+ *   - Unmount removes the loader script and clears injected content.
  */
+type AdState = "idle" | "loading" | "filled" | "empty" | "blocked";
+
+const CREATIVE_TIMEOUT_MS = 8000;
+const LOADER_ID = "adsterra-native-loader";
+
 export function NativeAdCard({ className = "" }: { className?: string }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const scriptRef = useRef<HTMLScriptElement | null>(null);
-  const injectedRef = useRef(false);
-  const warnedRef = useRef(false);
   const [allowed, setAllowed] = useState(false);
+  const [state, setState] = useState<AdState>("idle");
 
-  // ---- consent gate -------------------------------------------------------
+  // ---- single consent handler ---------------------------------------------
   useEffect(() => {
-    const check = () => setAllowed(allowAds() && readConsent() === "granted");
-    check();
-    window.addEventListener(CONSENT_EVENT, check);
-    return () => window.removeEventListener(CONSENT_EVENT, check);
+    const sync = () => setAllowed(allowAds());
+    sync();
+    window.addEventListener(CONSENT_EVENT, sync);
+    return () => window.removeEventListener(CONSENT_EVENT, sync);
   }, []);
 
-  // ---- script injection, idempotent, clean unmount ------------------------
+  // ---- script injection, observation, cleanup ------------------------------
   useEffect(() => {
     if (!allowed) {
-      cleanupScript();
+      setState("idle");
       return;
     }
-
-    // idempotent: only inject once
-    if (injectedRef.current) return;
-
     const container = containerRef.current;
     if (!container) return;
+
+    let cancelled = false;
+    let timer: number | undefined;
+    let observer: MutationObserver | null = null;
+
+    const creativeVisible = () => {
+      const nodes = Array.from(container.querySelectorAll("a, img, iframe, ins, div, span"));
+      return nodes.some((node) => {
+        const box = node.getBoundingClientRect();
+        return box.width >= 40 && box.height >= 20;
+      });
+    };
+
+    const stopWatching = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+    };
+
+    const markFilled = () => {
+      if (cancelled) return;
+      stopWatching();
+      setState("filled");
+    };
+
+    const cleanup = () => {
+      cancelled = true;
+      stopWatching();
+      const loader = document.getElementById(LOADER_ID);
+      if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
+      container.innerHTML = "";
+    };
+
+    // A creative may already be present after a re-grant with cached nodes.
+    if (creativeVisible()) {
+      markFilled();
+      return cleanup;
+    }
+
+    const startObserving = () => {
+      if (observer || typeof MutationObserver === "undefined") return;
+      observer = new MutationObserver(() => {
+        if (cancelled) return;
+        if (creativeVisible()) markFilled();
+      });
+      observer.observe(container, { childList: true, subtree: true, attributes: true });
+    };
+
+    const armTimeout = () => {
+      if (timer !== undefined || cancelled) return;
+      timer = window.setTimeout(() => {
+        timer = undefined;
+        if (cancelled) return;
+        // Keep the observer alive: a late creative can still fill the slot.
+        setState((current) => (current === "filled" || current === "blocked" ? current : "empty"));
+      }, CREATIVE_TIMEOUT_MS);
+    };
+
+    setState("loading");
+    startObserving();
+
+    const existing = document.getElementById(LOADER_ID) as HTMLScriptElement | null;
+    if (existing) {
+      // Never inject a second loader for the same document.
+      armTimeout();
+      return cleanup;
+    }
 
     const script = document.createElement("script");
     script.async = true;
     script.setAttribute("data-cfasync", "false");
     script.src = ADSTERRA_NATIVE.src;
-    script.id = "adsterra-native-loader";
-
+    script.id = LOADER_ID;
+    script.onload = () => {
+      if (cancelled) return;
+      armTimeout();
+    };
     script.onerror = () => {
-      cleanupScript();
-      if (!warnedRef.current) {
-        warnedRef.current = true;
-        console.warn("Adsterra native banner script failed to load");
-      }
+      if (cancelled) return;
+      stopWatching();
+      if (script.parentNode) script.parentNode.removeChild(script);
+      setState("blocked");
     };
-
     container.appendChild(script);
-    scriptRef.current = script;
-    injectedRef.current = true;
+    armTimeout();
 
-    // clean on unmount or re-consent
-    return () => {
-      cleanupScript();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return cleanup;
   }, [allowed]);
 
-  // ---- consent withdrawal cleanup -----------------------------------------
-  useEffect(() => {
-    const withdrawal = () => {
-      setAllowed(false);
-      cleanupScript();
-      injectedRef.current = false;
-    };
-    window.addEventListener(CONSENT_EVENT, withdrawal);
-    return () => window.removeEventListener(CONSENT_EVENT, withdrawal);
-  }, []);
-
-  function cleanupScript() {
-    const existing = document.getElementById("adsterra-native-loader");
-    if (existing && existing.parentNode) {
-      existing.parentNode.removeChild(existing);
-    }
-    scriptRef.current = null;
-    injectedRef.current = false;
-    // clear any injected creative so the house fallback stays visible
-    const container = containerRef.current;
-    if (container) {
-      container.innerHTML = "";
-    }
-  }
+  const filled = state === "filled";
 
   return (
     <aside
-      aria-label="Sponsored"
+      aria-label={filled ? "Sponsored" : "LampTik tools"}
       data-ad-placement="contextual-native-cards"
+      data-ad-state={state}
       className={className}
     >
-      <p className="micro text-xs uppercase tracking-wider text-[var(--text-3)]">
-        Sponsored · Ad
-      </p>
+      {filled ? (
+        <p className="micro mb-2 text-xs uppercase tracking-wider text-[var(--text-3)]">
+          Sponsored
+        </p>
+      ) : null}
       <div
         ref={containerRef}
         id={ADSTERRA_NATIVE.containerId}
-        className="mt-2 min-h-[120px]"
+        data-native-ad-container=""
       />
-      <p className="mt-2 text-xs text-[var(--text-3)]">
+      {!filled ? (
         <Link
           href="/tools"
-          className="underline-offset-2 hover:underline"
-          rel="sponsored nofollow"
+          data-native-ad-fallback=""
+          className="inline-flex items-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--field)] px-3 py-2 transition-colors hover:border-[var(--glass-border-hover)]"
         >
-          Free LampTik tools
+          <span
+            aria-hidden="true"
+            className="grid size-7 shrink-0 place-items-center rounded-lg bg-[var(--accent-soft)] text-xs font-semibold text-[var(--accent-text)]"
+          >
+            ↗
+          </span>
+          <span className="min-w-0">
+            <span className="block text-xs font-semibold text-[var(--text)]">
+              Free LampTik tools
+            </span>
+            <span className="block text-[11px] leading-tight text-[var(--text-3)]">
+              Audio, frames, subtitle timing and more
+            </span>
+          </span>
         </Link>
-      </p>
+      ) : null}
     </aside>
   );
 }
