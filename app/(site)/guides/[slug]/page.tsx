@@ -469,10 +469,10 @@ export default async function GuidePage({
                 </nav>
               ) : null}
             </div>
-          </article>
-            <div className="shell">
-              <ContextualNativeCards className="mt-6" />
+            <div className="mx-auto mt-6 max-w-3xl">
+              <ContextualNativeCards />
             </div>
+          </article>
             <LayoutSidebarAd />
           </div>
         </main>
