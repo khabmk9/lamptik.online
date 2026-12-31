@@ -28,7 +28,8 @@ jobs:
         run: |
           set -eu
           cd artifact
-          sha256sum -c SHA256SUMS
+          sha256sum -c *.tar.gz.sha256
+          sed -E 's@  lamptik-production-ads-[a-f0-9]+/@  @' SHA256SUMS | sha256sum -c -
           sha256sum *.tar.gz
           grep -Fx revision=0343fb8e0d6284da1cd8476309d2d6ac8b159221 REVISION
           cat BUILD_ID
@@ -36,7 +37,9 @@ jobs:
           tar -xzf *.tar.gz --strip-components=1 -C app
           cd app
           cmp REVISION ../REVISION
-          cmp .next/BUILD_ID ../BUILD_ID
+          cmp BUILD_ID ../BUILD_ID
+          cmp MANIFEST.json ../MANIFEST.json
+          test "$(cat .next/BUILD_ID)" = "$(cat ../BUILD_ID)"
           node ../../node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3568 &
           curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:3568/api/health >/dev/null
           cd ../..
