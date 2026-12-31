@@ -396,9 +396,9 @@ async function run() {
     {
       const { context, page, state, errors } = await openTool(browser, baseUrl, "delayed");
       await acceptAll(page);
-      const loading = await cardState(page);
-      assert.equal(loading.state, "loading", "loading state while creative is delayed");
+      const loading = await waitForCardState(page, "loading", 4000);
       assert.equal(loading.hasFallback, true, "fallback visible during delay");
+      assert.equal(loading.hasSponsoredLabel, false, "no sponsored label while delayed");
       const filled = await waitForCardState(page, "filled", 6000);
       assert.equal(filled.hasCreative, true, "late creative fills the slot");
       assert.equal(filled.hasFallback, false);
