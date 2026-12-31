@@ -48,6 +48,7 @@ import { notePartnerClick } from "@/lib/smartlink";
 export type VisualAdVariant =
   | "under-tool"
   | "under-tool-desktop"
+  | "footer"
   | "in-content"
   | "in-article"
   | "sticky-bottom"
@@ -65,7 +66,8 @@ export type VisualAdVariant =
  * is not a display slot and reserves nothing.
  */
 function formatFor(variant: VisualAdVariant): AdFormatId {
-  return variant === "under-tool-desktop" ? "leaderboard" : "rectangle";
+  if (variant === "under-tool-desktop") return "leaderboard";
+  return "rectangle";
 }
 
 /** Client-side staging gate, matching the ad-experiment hook. */
@@ -156,9 +158,11 @@ export function VisualAdSlot({
   const creativeRef = useRef<"none" | "confirmed" | "unverified">("none");
 
   // Measure the slot, not a billable impression inside the network frame.
+  // Only a confirmed creative counts as visible: an unverified cross-origin
+  // frame may paint, but it must never emit ad_slot_visible.
   useEffect(() => {
     const host = adHostRef.current;
-    if (!host || !filled || reported.current || !window.IntersectionObserver) return;
+    if (!host || creativeStatus !== "confirmed" || reported.current || !window.IntersectionObserver) return;
     let timer: number | undefined;
     let inView = false;
     const update = () => {
@@ -184,7 +188,7 @@ export function VisualAdSlot({
       document.removeEventListener("visibilitychange", update);
       window.removeEventListener(CONSENT_EVENT, update);
     };
-  }, [filled, format, variant]);
+  }, [creativeStatus, format, variant]);
 
   useEffect(() => {
     const host = adHostRef.current;

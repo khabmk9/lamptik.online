@@ -166,7 +166,7 @@ export function LayoutFooterAd() {
   if (!enabled) return null;
   return (
     <div data-ad-experiment="layout-footer" className="shell py-6">
-      <VisualAdSlot variant="under-tool-desktop" />
+      <VisualAdSlot variant="footer" />
     </div>
   );
 }

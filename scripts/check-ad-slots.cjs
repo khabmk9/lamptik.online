@@ -1,5 +1,6 @@
 const ts=require("typescript"),fs=require("fs"),assert=require("node:assert/strict")
 const src=fs.readFileSync("components/ads/visual-ad-slot.tsx","utf8")
+assert.match(src,/creativeStatus !== "confirmed"/)
 const part=src.slice(src.indexOf("    let observer: MutationObserver"),src.indexOf("      // StrictMode"))
 const code=ts.transpile("function mount(){const host={appendChild(x){if(!x.src)throw Error()}};"+part+"}}",{target:ts.ScriptTarget.ES2020})
 for(const scenario of ["confirmed","late","normal","hidden","small","consent","consent-withdrawal","teardown","blank","empty","unloaded","burst","visible-unverified","genuine-creative","delayed-confirmation"]){

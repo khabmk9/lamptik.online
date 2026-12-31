@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Sparkles } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
-import { GuideContextualSponsor, SponsorSectionExperiment, LayoutFooterAd } from "@/components/ads/ad-experiment";
+import { GuideContextualSponsor, SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteFooter } from "@/components/site-footer";
@@ -150,7 +150,8 @@ export default async function GuidePage({
         <SiteHeader />
 
         <main className="flex-1">
-          <article className="shell pb-16 pt-9 sm:pb-24 sm:pt-14">
+          <div className="flex items-start gap-6">
+            <article className="shell min-w-0 flex-1 pb-16 pt-9 sm:pb-24 sm:pt-14">
             <div className="mx-auto max-w-3xl">
               <nav
                 aria-label="Breadcrumb"
@@ -469,8 +470,9 @@ export default async function GuidePage({
               ) : null}
             </div>
           </article>
+            <LayoutSidebarAd />
+          </div>
         </main>
-
         {/* Reading a third of the guide for four seconds is the engagement
             signal this page has instead of a download click. */}
         <LayoutFooterAd />

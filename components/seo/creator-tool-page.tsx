@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SponsorSectionExperiment, LayoutFooterAd } from "@/components/ads/ad-experiment";
+import { SponsorSectionExperiment, LayoutFooterAd, LayoutSidebarAd } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { Glyph } from "@/components/glyph";
 import type { ReactNode } from "react";
@@ -83,6 +83,8 @@ export function CreatorToolPage({
         <SiteHeader />
 
         <main className="flex-1">
+          <div className="flex items-start gap-6">
+            <div className="min-w-0 flex-1">
           <section className="pb-10 pt-6 sm:pb-16 sm:pt-14 lg:pt-20">
             <div className="shell grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
               <div className="min-w-0 lg:col-span-5">
@@ -246,8 +248,10 @@ export function CreatorToolPage({
               </Link>
             </div>
           </section>
+            </div>
+            <LayoutSidebarAd />
+          </div>
         </main>
-
         <LayoutFooterAd />
         <SiteFooter />
       </div>
