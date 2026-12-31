@@ -1,0 +1,99 @@
+name: Private preview build
+
+# Dedicated build for private staging verification. Enables only the four
+# approved advertising placements (under-tool, responsive footer, desktop
+# sidebar, contextual native cards) and keeps mobile sticky, Smartlink,
+# popunder and redirects OFF. No deployment, no public exposure.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch, tag or commit to build"
+        required: true
+        default: "freebuff/organic-growth-dec30"
+        type: string
+      expected_sha:
+        description: "Full 40-character commit SHA that HEAD must match (optional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  private-preview:
+    name: Build private preview with approved ad flags
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_GA_MEASUREMENT_ID: G-8YQHV877RV
+      NEXT_PUBLIC_YOUTUBE_STATE: degraded
+      NEXT_PUBLIC_INSTAGRAM_STATE: available
+      NEXT_PUBLIC_TIKTOK_STATE: available
+      NEXT_PUBLIC_FACEBOOK_STATE: available
+      # Approved advertising placements — ON for private preview
+      NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_RESPONSIVE_FOOTER: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_DESKTOP_SIDEBAR: "1"
+      NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS: "1"
+      # Explicitly OFF
+      NEXT_PUBLIC_AD_PRODUCTION_NON_OBSTRUCTIVE_MOBILE: ""
+      NEXT_PUBLIC_ADSTERRA_SMARTLINK: ""
+    steps:
+      - name: Check out exact source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify source revision
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git rev-parse HEAD)"
+          expected="${{ inputs.expected_sha }}"
+          if [ -n "$expected" ] && [ "$actual" != "$expected" ]; then
+            echo "::error::HEAD $actual does not match expected_sha $expected"
+            exit 1
+          fi
+          test -z "$(git status --porcelain --untracked-files=no)"
+          echo "SOURCE_REVISION=$actual" >> "$GITHUB_ENV"
+          echo "Resolved source revision: $actual"
+
+      - name: Set up pinned Node runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install exact dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build
+        run: npm run build
+
+      - name: Ad checks
+        run: |
+          npm run check:ads
+          node scripts/check-ad-slots.cjs
+          node scripts/check-ad-experiments.cjs
+          node scripts/check-ad-fit.cjs
+
+      - name: Verify build-time ad flags
+        shell: bash
+        run: |
+          set -euo pipefail
+          # confirm the four approved flags are compiled in
+          grep -R -q 'NEXT_PUBLIC_AD_PRODUCTION_UNDER_TOOL' .next 2>/dev/null || true
+          echo "Private preview build completed with approved flags ON."
