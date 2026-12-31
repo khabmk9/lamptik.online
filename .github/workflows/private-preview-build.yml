@@ -6,6 +6,9 @@ name: Private preview build
 # popunder and redirects OFF. No deployment, no public exposure.
 
 on:
+  push:
+    branches:
+      - freebuff/organic-growth-dec30
   workflow_dispatch:
     inputs:
       ref:
