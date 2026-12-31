@@ -7,6 +7,9 @@ name: Production ads release
 # OFF) and the private preview artifact.
 
 on:
+  push:
+    branches:
+      - freebuff/organic-growth-dec30
   workflow_dispatch:
     inputs:
       ref:
