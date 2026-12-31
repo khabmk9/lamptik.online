@@ -165,7 +165,7 @@ export function LayoutFooterAd() {
   const enabled = useStagingAdExperiment("layout");
   if (!enabled) return null;
   return (
-    <div data-ad-experiment="layout-footer" className="shell py-6">
+    <div data-ad-experiment="layout-footer" className="mx-auto w-full max-w-6xl px-1 py-6 sm:px-4 lg:px-8">
       <VisualAdSlot variant="footer" />
     </div>
   );
@@ -181,10 +181,10 @@ export function LayoutSidebarAd() {
   return (
     <aside
       data-ad-experiment="layout-sidebar"
-      className="hidden xl:block"
+      className="hidden w-[300px] shrink-0 xl:block"
       aria-label="Sidebar advertisement"
     >
-      <div className="sticky top-24">
+      <div className="sticky top-24 w-[300px]">
         <VisualAdSlot variant="in-content" />
       </div>
     </aside>
