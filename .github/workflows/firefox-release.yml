@@ -1,0 +1,43 @@
+name: Firefox release QA
+on:
+  push:
+    branches: [codex/firefox-0343fb8]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps firefox
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '18366980377'
+          run-id: '53053592598'
+          github-token: ${{ github.token }}
+          path: artifact
+          merge-multiple: true
+      - name: Check exact production package and start privately
+        run: |
+          set -eu
+          cd artifact
+          sha256sum -c SHA256SUMS
+          sha256sum *.tar.gz
+          grep -Fx revision=0343fb8e0d6284da1cd8476309d2d6ac8b159221 REVISION
+          cat BUILD_ID
+          mkdir app
+          tar -xzf *.tar.gz --strip-components=1 -C app
+          cd app
+          cmp REVISION ../REVISION
+          cmp .next/BUILD_ID ../BUILD_ID
+          node ../../node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3568 &
+          curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:3568/api/health >/dev/null
+          cd ../..
+          node scripts/firefox-release.cjs
