@@ -56,10 +56,24 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     let observer: MutationObserver | null = null;
 
     const creativeVisible = () => {
-      const nodes = Array.from(container.querySelectorAll("a, img, iframe, ins, div, span"));
-      return nodes.some((node) => {
+      // The loader also inserts empty, full-size wrappers and tracking pixels.
+      // Keep their layout measurable while the outer container is collapsed.
+      const nodes = container.querySelectorAll("a[href], img, iframe");
+      return Array.from(nodes).some((node) => {
         const box = node.getBoundingClientRect();
-        return box.width >= 40 && box.height >= 20;
+        if (box.width < 40 || box.height < 20) return false;
+        for (let el: Element | null = node; el && el !== container; el = el.parentElement) {
+          const style = getComputedStyle(el);
+          if (style.visibility !== "visible" || Number(style.opacity) === 0) return false;
+        }
+        if (node instanceof HTMLImageElement) {
+          return node.complete && node.naturalWidth > 1 && node.naturalHeight > 1;
+        }
+        if (node instanceof HTMLIFrameElement) {
+          const src = node.getAttribute("src")?.trim();
+          return !!src && /^https?:/i.test(node.src);
+        }
+        return Boolean((node as HTMLElement).innerText.trim());
       });
     };
 
@@ -74,33 +88,27 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
       }
     };
 
-    const markFilled = () => {
+    const refresh = () => {
       if (cancelled) return;
-      stopWatching();
-      setState("filled");
+      if (creativeVisible()) {
+        if (timer !== undefined) window.clearTimeout(timer);
+        timer = undefined;
+        setState("filled");
+      } else {
+        setState((current) => current === "filled" ? "empty" : current);
+      }
     };
 
+    if (document.getElementById(LOADER_ID)) return;
+    const script = document.createElement("script");
     const cleanup = () => {
       cancelled = true;
       stopWatching();
-      const loader = document.getElementById(LOADER_ID);
-      if (loader && loader.parentNode) loader.parentNode.removeChild(loader);
-      container.innerHTML = "";
-    };
-
-    // A creative may already be present after a re-grant with cached nodes.
-    if (creativeVisible()) {
-      markFilled();
-      return cleanup;
-    }
-
-    const startObserving = () => {
-      if (observer || typeof MutationObserver === "undefined") return;
-      observer = new MutationObserver(() => {
-        if (cancelled) return;
-        if (creativeVisible()) markFilled();
-      });
-      observer.observe(container, { childList: true, subtree: true, attributes: true });
+      container.removeEventListener("load", refresh, true);
+      container.removeEventListener("error", refresh, true);
+      script.onload = script.onerror = null;
+      script.remove();
+      container.replaceChildren();
     };
 
     const armTimeout = () => {
@@ -114,28 +122,18 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     };
 
     setState("loading");
-    startObserving();
-
-    const existing = document.getElementById(LOADER_ID) as HTMLScriptElement | null;
-    if (existing) {
-      // Never inject a second loader for the same document.
-      armTimeout();
-      return cleanup;
-    }
-
-    const script = document.createElement("script");
+    observer = new MutationObserver(refresh);
+    observer.observe(container, { childList: true, subtree: true, attributes: true, characterData: true });
+    container.addEventListener("load", refresh, true);
+    container.addEventListener("error", refresh, true);
     script.async = true;
     script.setAttribute("data-cfasync", "false");
     script.src = ADSTERRA_NATIVE.src;
     script.id = LOADER_ID;
-    script.onload = () => {
-      if (cancelled) return;
-      armTimeout();
-    };
+    script.onload = refresh;
     script.onerror = () => {
       if (cancelled) return;
-      stopWatching();
-      if (script.parentNode) script.parentNode.removeChild(script);
+      cleanup();
       setState("blocked");
     };
     container.appendChild(script);
@@ -162,6 +160,8 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
         ref={containerRef}
         id={ADSTERRA_NATIVE.containerId}
         data-native-ad-container=""
+        inert={!filled}
+        style={filled ? undefined : { height: 0, overflow: "hidden", pointerEvents: "none" }}
       />
       {!filled ? (
         <Link

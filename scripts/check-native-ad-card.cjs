@@ -426,6 +426,39 @@ async function run() {
       record("empty creative");
     }
 
+    // A large wrapper, a blank iframe and a transparent link are not creatives.
+    for (const width of [320, 390, 1366]) {
+      const { context, page, state, errors } = await openTool(browser, baseUrl, "empty");
+      await page.setViewportSize({ width, height: 900 });
+      await setConsent(page, { analytics: false, ads: true });
+      await page.waitForSelector("#adsterra-native-loader", { state: "attached" });
+      const host = page.locator(placement).locator("[data-native-ad-container]");
+      await host.evaluate((el) => {
+        const wrapper = document.createElement("div");
+        wrapper.style.height = "250px";
+        wrapper.innerHTML = '<iframe src="about:blank"></iframe><a href="#fixture" style="display:block;height:60px;opacity:0">Fixture</a>';
+        el.appendChild(wrapper);
+      });
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true)))));
+      const blank = await cardState(page);
+      assert.equal(blank.hasFallback, true);
+      assert.equal(blank.hasSponsoredLabel, false);
+      assert.equal(blank.containerHeight, 0);
+      await host.evaluate(el => {
+        el.querySelector("iframe").remove();
+        el.querySelector("a").style.opacity = "1";
+      });
+      await waitForCardState(page, "filled");
+      await host.evaluate(el => el.querySelector("div").remove());
+      const removed = await waitForCardState(page, "empty");
+      assert.equal(removed.hasFallback, true);
+      assert.equal(removed.containerHeight, 0);
+      assert.equal(state.loaderRequests, 1);
+      assert.deepEqual(errors, []);
+      await context.close();
+      record(`blank, visible and removed creative at ${width}px`);
+    }
+
     // 10. Blocked loader: compact fallback, single attempt, no crash.
     {
       const { context, page, state, errors } = await openTool(browser, baseUrl, "blocked");

@@ -99,3 +99,16 @@ npm run verify         # typecheck + lint + build: run this before every commit
   a ten-second in-flow hold on the NEXT download after a hand-off — the
   hand-off itself is dispatched at 0 ms and the hold covers nothing.
 - Never commit `.env*`, `.next/` or `.scratch/`.
+
+## Browser verification for Freebuff and other coding agents
+
+For every visible fix, open the affected integrated pages yourself on the
+exact candidate build. Reproduce the reported issue first. Exercise each
+changed interaction at mobile and desktop widths, scroll the full page,
+review screenshots and check console errors. Fix regressions and rerun.
+For ads, intercept all third-party requests before navigation. Test empty,
+blocked, late, visible and removed creatives, consent changes and access
+to the primary tool. Never generate commercial test impressions or clicks.
+Report the revision, URLs, widths, observed results and missing evidence.
+Distinguish a private preview from production and a fixture from paid delivery.
+Do not ask the owner to relay prompts or run tests that you can run yourself.
