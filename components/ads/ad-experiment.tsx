@@ -155,3 +155,38 @@ export function SponsorSectionExperiment() {
     </OptionalService>
   );
 }
+
+/**
+ * Experiment 7 (layout): responsive footer leaderboard on real pages, gated by
+ * the layout flag and the staging host. Uses the real 728×90 leaderboard zone;
+ * on localhost it renders the house fallback because Adsterra returns no fill.
+ */
+export function LayoutFooterAd() {
+  const enabled = useStagingAdExperiment("layout");
+  if (!enabled) return null;
+  return (
+    <div data-ad-experiment="layout-footer" className="shell py-6">
+      <VisualAdSlot variant="under-tool-desktop" />
+    </div>
+  );
+}
+
+/**
+ * Experiment 8 (layout): desktop sidebar 300×250 on wide screens, gated by
+ * the layout flag and the staging host.
+ */
+export function LayoutSidebarAd() {
+  const enabled = useStagingAdExperiment("layout");
+  if (!enabled) return null;
+  return (
+    <aside
+      data-ad-experiment="layout-sidebar"
+      className="hidden xl:block"
+      aria-label="Sidebar advertisement"
+    >
+      <div className="sticky top-24">
+        <VisualAdSlot variant="in-content" />
+      </div>
+    </aside>
+  );
+}

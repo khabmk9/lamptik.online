@@ -5,6 +5,7 @@ import { Glyph } from "@/components/glyph";
 import { AmbientBackground } from "@/components/ambient-background";
 import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { ContentBanner } from "@/components/ads/visual-ad-slot";
+import { LayoutFooterAd } from "@/components/ads/ad-experiment";
 import { Downloader } from "@/components/downloader";
 import { InstagramPhotoDownloader } from "@/components/instagram-photo-downloader";
 import { PlatformBento } from "@/components/platform-bento";
@@ -262,6 +263,7 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
 
           <PlatformBento platform={platform} />
           <ContentBanner />
+          <LayoutFooterAd />
 
           {/* Cross-links: every other downloader in one click. */}
           <section className="py-8 border-t border-[var(--line)]">

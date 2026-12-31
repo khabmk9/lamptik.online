@@ -5,6 +5,7 @@ import Link from "next/link";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { ContentBanner } from "@/components/ads/visual-ad-slot";
+import { LayoutFooterAd } from "@/components/ads/ad-experiment";
 import { Downloader } from "@/components/downloader";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { SiteFooter } from "@/components/site-footer";
@@ -237,6 +238,7 @@ export default function HomePage() {
             ))}
           </nav>
           <ContentBanner />
+          <LayoutFooterAd />
         </main>
 
         <SiteFooter />

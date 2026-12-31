@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SponsorSectionExperiment } from "@/components/ads/ad-experiment";
+import { SponsorSectionExperiment, LayoutFooterAd } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { Glyph } from "@/components/glyph";
 import type { ReactNode } from "react";
@@ -248,6 +248,7 @@ export function CreatorToolPage({
           </section>
         </main>
 
+        <LayoutFooterAd />
         <SiteFooter />
       </div>
     </>

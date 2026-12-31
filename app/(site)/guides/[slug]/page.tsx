@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Sparkles } from "lucide-react";
 import { Glyph } from "@/components/glyph";
 
-import { GuideContextualSponsor, SponsorSectionExperiment } from "@/components/ads/ad-experiment";
+import { GuideContextualSponsor, SponsorSectionExperiment, LayoutFooterAd } from "@/components/ads/ad-experiment";
 import { VisualAdSlot } from "@/components/ads/visual-ad-slot";
 import { AmbientBackground } from "@/components/ambient-background";
 import { SiteFooter } from "@/components/site-footer";
@@ -473,6 +473,7 @@ export default async function GuidePage({
 
         {/* Reading a third of the guide for four seconds is the engagement
             signal this page has instead of a download click. */}
+        <LayoutFooterAd />
         <SiteFooter />
       </div>
     </>
