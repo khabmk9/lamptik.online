@@ -1,6 +1,6 @@
 const fs=require('fs'),ts=require('typescript'),assert=require('node:assert/strict')
 let src=fs.readFileSync('components/ads/visual-ad-slot.tsx','utf8')
-const a=src.indexOf('    const host = adHostRef.current;',src.indexOf('}, [filled, format, variant]);')), b=src.indexOf('  }, [format, variant]);',a)
+const a=src.indexOf('    const host = adHostRef.current;',src.indexOf('}, [creativeStatus, format, variant]);')), b=src.indexOf('  }, [format, variant]);',a)
 assert(a>0&&b>a)
 const code=ts.transpile('function measureSlot(){'+src.slice(a,b)+'}',{target:ts.ScriptTarget.ES2020})
 for(const [format,width] of [['rectangle',300],['leaderboard',728]]){
