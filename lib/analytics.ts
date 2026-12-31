@@ -118,7 +118,7 @@ export type AnalyticsEvent =
   | "resolve_error" | "result_view" | "format_selected" | "download_handoff"
   | "download_another" | "sample_started" | "sample_completed"
   | "creator_tool_opened" | "creator_tool_completed" | "sponsor_link_clicked"
-  | "ad_slot_requested" | "pwa_install" | "return_visit"
+  | "ad_slot_requested" | "ad_slot_eligible" | "pwa_install" | "return_visit"
   | "resolve_request"
   | "resolve_failure"
   | "resolve_success"

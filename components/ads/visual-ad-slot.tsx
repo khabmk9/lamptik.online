@@ -146,8 +146,14 @@ export function VisualAdSlot({
   const [guardVisible, setGuardVisible] = useState(true);
   /** True once Adsterra's creative exists in the reserved box. */
   const [filled, setFilled] = useState(false);
+  /** Whether the creative we found is a confirmed render or only an
+   *  unverified cross-origin frame. Never report the latter as a fill. */
+  const [creativeStatus, setCreativeStatus] = useState<"none" | "confirmed" | "unverified">("none");
+  /** Coarse lifecycle stage for diagnostics (eligible → requested → mounted → loaded → creative/timeout → visible). */
+  const [stage, setStage] = useState<"idle" | "eligible" | "requested" | "mounted" | "loaded" | "confirmed" | "unverified" | "timeout" | "visible">("idle");
   const adHostRef = useRef<HTMLDivElement | null>(null);
   const reported = useRef(false);
+  const creativeRef = useRef<"none" | "confirmed" | "unverified">("none");
 
   // Measure the slot, not a billable impression inside the network frame.
   useEffect(() => {
@@ -161,6 +167,7 @@ export function VisualAdSlot({
       timer = window.setTimeout(() => {
         if (document.hidden || readConsent() !== "granted") return;
         reported.current = true;
+        setStage("visible");
         trackEvent("ad_slot_visible", { placement: variant, format });
       }, 1000);
     };
@@ -204,6 +211,10 @@ export function VisualAdSlot({
     setExpired(false);
     reported.current = false;
     setFilled(false);
+    setCreativeStatus("none");
+    creativeRef.current = "none";
+    setStage("eligible");
+    if (readConsent() === "granted") trackEvent("ad_slot_eligible", { placement: variant, format });
 
     // Adsterra's loader reads `atOptions` from the window of the document it
     // runs in, then writes the creative into that same document. The
@@ -256,6 +267,7 @@ export function VisualAdSlot({
       sent = true;
       trackEvent("ad_slot_result", {
         zone_key: format, slot: variant, outcome, wait_ms: waitMs,
+        creative: creativeRef.current,
       });
     };
     const settle = (result: "filled" | "timeout") => {
@@ -276,7 +288,7 @@ export function VisualAdSlot({
         }
         return;
       }
-      if (result === "timeout") setExpired(true);
+      if (result === "timeout") { setExpired(true); setStage("timeout"); }
       outcome = result;
       waitMs = Math.round(performance.now() - started);
       if (result === "filled") window.clearTimeout(deadline);
@@ -286,17 +298,20 @@ export function VisualAdSlot({
       const doc = frame.contentDocument;
       if (!doc) return;
       const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
-      const visible = candidates.some((node) => {
+      // Distinguish a confirmed creative from an unverified cross-origin frame.
+      // A cross-origin iframe with a non-blank URL and visible dimensions is
+      // only evidence that something loaded — never proof that a creative
+      // rendered. Never report that case as a confirmed fill.
+      let hasConfirmed = false;
+      let hasUnverified = false;
+      for (const node of candidates) {
         resize?.observe(node);
         const box = node.getBoundingClientRect();
         const style = doc.defaultView?.getComputedStyle(node);
         const sizeOk = box.width >= 100 && box.height >= 50;
         const styleOk =
           style?.visibility !== "hidden" && style?.opacity !== "0";
-        // Empty wrappers and blank child frames often survive a blocked loader.
-        // A non-empty iframe URL or a large box on its own is not proof of a
-        // rendered creative: require BOTH a real content signal AND
-        // substantial, visible dimensions before counting the slot as filled.
+        if (!sizeOk || !styleOk) continue;
         if (node.tagName === "IFRAME") {
           const child = node as HTMLIFrameElement;
           const src = child.getAttribute("src")?.trim();
@@ -304,23 +319,30 @@ export function VisualAdSlot({
           const hasChildren =
             (child.contentDocument?.body?.childElementCount ?? 0) > 0;
           const hasRealSrc = Boolean(src) && src !== "about:blank";
-          const contentOk = hasSrcdoc || hasChildren || hasRealSrc;
-          if (!contentOk || !sizeOk || !styleOk) return false;
-          return true;
+          if (hasSrcdoc || hasChildren) {
+            hasConfirmed = true;
+          } else if (hasRealSrc) {
+            hasUnverified = true;
+          }
+          continue;
         }
         if (node.tagName === "IMG") {
-          return (
-            sizeOk &&
-            styleOk &&
-            (node as HTMLImageElement).naturalWidth > 1
-          );
+          if ((node as HTMLImageElement).naturalWidth > 1) hasConfirmed = true;
+          continue;
         }
         // video, canvas, object, embed
-        return sizeOk && styleOk;
-      });
+        hasConfirmed = true;
+      }
+      const status: "none" | "confirmed" | "unverified" =
+        hasConfirmed ? "confirmed" : hasUnverified ? "unverified" : "none";
+      const visible = status !== "none";
       frame.style.opacity = visible ? "1" : "0";
       frame.inert = !visible;
       setFilled(visible);
+      setCreativeStatus(status);
+      creativeRef.current = status;
+      if (status === "confirmed") setStage("confirmed");
+      else if (status === "unverified") setStage("unverified");
       if (visible) settle("filled");
     };
 
@@ -345,6 +367,7 @@ export function VisualAdSlot({
     }, { rootMargin: "300px" });
     near?.observe(host);
     const onLoad = () => {
+      setStage("loaded");
       startDeadline();
       const frameDoc = frame.contentDocument;
       if (!frameDoc) return;
@@ -364,7 +387,11 @@ export function VisualAdSlot({
       format === "leaderboard" ? "/ad-frame?unit=leaderboard" : "/ad-frame";
 
     host.appendChild(frame);
-    if (readConsent() === "granted") trackEvent("ad_slot_requested", { placement: variant, format });
+    setStage("mounted");
+    if (readConsent() === "granted") {
+      setStage("requested");
+      trackEvent("ad_slot_requested", { placement: variant, format });
+    }
 
     return () => {
       setFilled(false);
@@ -484,6 +511,8 @@ export function VisualAdSlot({
       data-ad-reserve={variant}
       data-ad-unit={variant}
       data-ad-state={filled ? "filled" : expired || fits === false ? "unfilled" : "pending"}
+      data-ad-creative={creativeStatus}
+      data-ad-stage={stage}
       data-ad-format={AD_FORMATS[format].label}
       style={
         {
