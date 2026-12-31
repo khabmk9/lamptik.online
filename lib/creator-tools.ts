@@ -442,7 +442,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
   {
     slug: "audio-extractor",
     name: "Video to WAV Audio Extractor",
-    title: "Video to WAV Audio Extractor — Save Owned Audio | LampTik",
+    title: "Video to WAV Audio Extractor | LampTik",
     description:
       "Extract the audio track from an owned video or audio file as uncompressed 16-bit WAV in your browser, with preview and duration details. No upload, no account.",
     h1Lead: "Pull the audio out.",

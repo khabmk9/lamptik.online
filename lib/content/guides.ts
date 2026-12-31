@@ -320,7 +320,7 @@ export const GUIDES: Guide[] = [
   {
     slug: "why-tiktok-video-quality-drops-after-upload",
     title: "Why TikTok Videos Look Blurry After Upload and How to Fix It",
-    metaTitle: "Why Is My TikTok Blurry? Export Fixes & Bitrate",
+    metaTitle: "Why Is My TikTok Blurry? Export Fixes",
     description:
       "Check why your TikTok looks blurry after upload. Calculate average bitrate from file size and duration, then compare 1080p settings for 30 and 60 fps.",
     updatedAt: "2026-12-30",
