@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SponsorPreview } from "@/components/ads/sponsor-preview";
 import { useEffect, useState } from "react";
 
 type AdMode = "filled" | "empty";
@@ -10,8 +11,7 @@ type SlotVariant =
   | "native"
   | "contextual"
   | "sidebar"
-  | "footer"
-  | "post-download";
+  | "footer";
 
 const CREATIVE_GRADIENT = {
   backgroundImage:
@@ -21,7 +21,7 @@ const CREATIVE_GRADIENT = {
 const FAQS = [
   {
     q: "Does a sponsored card block the download?",
-    a: "No. The file hand-off finishes first. A sponsored recommendation may appear below the completed result and never covers the download controls.",
+    a: "No. This preview uses a separate simulated completion. Its card closes after eight seconds, and you can dismiss it immediately.",
   },
   {
     q: "What happens when an ad is unavailable?",
@@ -60,7 +60,7 @@ function AdLabel({ note }: { note: string }) {
 function SimCreative({
   kind,
 }: {
-  kind: "leaderboard" | "rectangle" | "native-a" | "native-b" | "post";
+  kind: "leaderboard" | "rectangle" | "native-a" | "native-b";
 }) {
   if (kind === "leaderboard") {
     return (
@@ -163,25 +163,7 @@ function SimCreative({
     );
   }
 
-  return (
-    <div className="pointer-events-none flex items-center gap-3">
-      <span
-        aria-hidden="true"
-        className="grid size-10 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/10 text-sm font-semibold text-[var(--text)]"
-      >
-        S
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-[var(--text)]">Sample sponsor: stock music for edits</p>
-        <p className="text-xs leading-relaxed text-[var(--text-2)]">
-          Shown after the file hand-off. No link is active in staging.
-        </p>
-      </div>
-      <span className="hidden h-8 shrink-0 items-center rounded-lg border border-[var(--glass-border)] px-3 text-xs font-medium text-[var(--text)] sm:inline-flex">
-        View
-      </span>
-    </div>
-  );
+  return null;
 }
 
 function HouseFallback({ compact = false }: { compact?: boolean }) {
@@ -339,27 +321,7 @@ export function StagingAdSlot({
     );
   }
 
-  return (
-    <aside
-      aria-label="Sponsored recommendation"
-      data-staging-ad="post-download"
-      className={className}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-[var(--text-3)]">
-        <span className="font-semibold uppercase tracking-[0.12em]">Sponsored recommendation</span>
-        <span>{filled ? "shown after hand-off · never blocks the file" : "house fallback"}</span>
-      </div>
-      <div
-        className={
-          filled
-            ? "pointer-events-none mt-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg)] p-3"
-            : "mt-2"
-        }
-      >
-        {filled ? <SimCreative kind="post" /> : <HouseFallback compact />}
-      </div>
-    </aside>
-  );
+  return null;
 }
 
 function ToolPreview({
@@ -409,14 +371,11 @@ function ToolPreview({
             File handed off (simulated)
           </div>
           <p className="mt-1 text-xs leading-relaxed text-[var(--text-2)]">
-            The download action finishes first. This optional recommendation appears below it and never
-            replaces or covers the file controls.
+            A hand-off alone cannot confirm that a file was saved. Simulate completion separately below.
           </p>
-          <div className="mt-3">
-            <StagingAdSlot variant="post-download" mode={mode} />
-          </div>
         </div>
       )}
+      {mode === "filled" && <SponsorPreview handedOff={downloaded} />}
     </div>
   );
 }

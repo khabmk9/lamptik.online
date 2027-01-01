@@ -132,7 +132,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
     name: "9:16 Safe Zone Checker for TikTok, Reels & Shorts",
     title: "TikTok Safe Zone Checker & PNG Template | LampTik",
     description:
-      "Download a transparent 1080 × 1920 safe zone PNG for TikTok, Reels or Shorts. Toggle the guide bands or preview a frame to check caption placement.",
+      "Download a transparent 1080 × 1920 safe zone PNG for TikTok, Reels or Shorts. Choose left or right controls and check caption placement in CapCut.",
     h1Lead: "Check the safe zone",
     h1Accent: "for your 9:16 video.",
     eyebrow: "9:16 · 1080 × 1920",
@@ -141,7 +141,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
     features: [
       "Approximate 9:16 overlays for three platforms",
       "Local image preview — the file never leaves the browser",
-      "Toggle each danger zone independently",
+      "Move the action rail left or right and toggle each band",
       "Transparent PNG for your editing timeline",
     ],
     facts: [
@@ -161,7 +161,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
       },
       {
         title: "Keep text out of the red bands",
-        body: "On a 1080x1920 timeline, the TikTok bottom guide starts at y = 1536. If your caption ends at y = 1600, move it up 100 pixels to leave 36 pixels of space. Check again with the Reels overlay.",
+        body: "Measure from the top of a 1080 x 1920 frame. If the last line ends at 1600 px, moving it up 100 px clears the TikTok band by 36 px. The Reels band begins at 1459 px, so that same line still overlaps by 41 px. Move it up another 77 px for the same gap.",
       },
     ],
     faqs: [
@@ -171,7 +171,12 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
         // know what the numbers are, so the answer gives them the numbers.
         question: "Can I check the TikTok safe zone in CapCut before exporting?",
         answer:
-          "Select TikTok, turn on the bands you want and download the overlay PNG. Add it above your video in CapCut, fit it to the full 9:16 frame and extend it across the timeline. Move captions clear of the shaded areas. Hide the guide layer before exporting your video.",
+          "Select TikTok, turn on the bands you want and download the overlay PNG. Add it above your video in CapCut, fit it to the full 9:16 frame and extend it across the timeline. Scrub to the longest caption and check the first and last words as the text animates. Move the caption or split it into two lines. Hide the guide layer before exporting your video.",
+      },
+      {
+        question: "How do I check Arabic and English captions in the same edit?",
+        answer:
+          "Look at the like and share buttons in the app on your phone. Choose Left or Right to match them. This moves only the shaded rail, so Arabic text, numbers and logos stay readable. For a bilingual edit, check both sides. In the TikTok preset, the middle 648 pixels clear both rail positions.",
       },
       {
         question: "What is a safe zone in a 9:16 video?",
@@ -193,12 +198,12 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
         // TikTok redesigns its chrome, so a pinned pixel table would go stale.
         question: "Can I use this as a TikTok ad safe zone checker?",
         answer:
-          "Use it for a first pass. The guides approximate a regular post and do not include every ad format or call-to-action button. Preview the ad with its actual button and caption in the selected placement before launch.",
+          "The guides approximate regular posts. For Arabic in-feed ads in the UAE or Saudi Arabia, use TikTok’s Arabic RTL safe zone file. Choose the version with an anchor if your ad includes one. Preview the final caption and call to action in Ads Manager.",
       },
       {
         question: "What pixel sizes do the overlays use?",
         answer:
-          "The TikTok preset uses the top 10%, bottom 20% and a right-side action rail 20% wide. On a 1080x1920 timeline those bands are 192 pixels tall, 384 pixels tall and 216 pixels wide respectively.",
+          "The TikTok preset uses the top 10%, bottom 20% and an action rail 20% wide on the side you select. On a 1080x1920 timeline those bands are 192 pixels tall, 384 pixels tall and 216 pixels wide respectively.",
       },
     ],
     updatedAt: "2027-01-01",

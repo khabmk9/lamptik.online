@@ -8,7 +8,7 @@ import { ImageUp, Layers } from "lucide-react";
  * 9:16 safe-zone overlay.
  *
  * The bands come from the apps' own chrome measured on a 1080×1920 frame: the
- * right action rail, the bottom caption/music block and the top search bar.
+ * action rail on either side, the bottom caption/music block and the top search bar.
  * They are defined as percentages so the preview can be any size, and printed
  * in pixels so the numbers are usable in an editor.
  *
@@ -37,7 +37,7 @@ const PLATFORMS: readonly PlatformPreset[] = [
     id: "tiktok",
     label: "TikTok",
     zones: [
-      { id: "right", label: "Action rail", left: "80%", top: "28%", width: "20%", height: "32%", px: "216 × 614 px" },
+      { id: "rail", label: "Action rail", left: "80%", top: "28%", width: "20%", height: "32%", px: "216 × 614 px" },
       { id: "bottom", label: "Caption, music, nav", left: "0%", top: "80%", width: "100%", height: "20%", px: "1080 × 384 px" },
       { id: "top", label: "Search & tabs", left: "0%", top: "0%", width: "100%", height: "10%", px: "1080 × 192 px" },
     ],
@@ -46,7 +46,7 @@ const PLATFORMS: readonly PlatformPreset[] = [
     id: "reels",
     label: "Instagram Reels",
     zones: [
-      { id: "right", label: "Action rail", left: "78%", top: "24%", width: "22%", height: "36%", px: "238 × 691 px" },
+      { id: "rail", label: "Action rail", left: "78%", top: "24%", width: "22%", height: "36%", px: "238 × 691 px" },
       { id: "bottom", label: "Caption & audio", left: "0%", top: "76%", width: "100%", height: "24%", px: "1080 × 461 px" },
       { id: "top", label: "Top bar", left: "0%", top: "0%", width: "100%", height: "12%", px: "1080 × 230 px" },
     ],
@@ -55,7 +55,7 @@ const PLATFORMS: readonly PlatformPreset[] = [
     id: "shorts",
     label: "YouTube Shorts",
     zones: [
-      { id: "right", label: "Action rail", left: "80%", top: "30%", width: "20%", height: "30%", px: "216 × 576 px" },
+      { id: "rail", label: "Action rail", left: "80%", top: "30%", width: "20%", height: "30%", px: "216 × 576 px" },
       { id: "bottom", label: "Title & channel row", left: "0%", top: "82%", width: "100%", height: "18%", px: "1080 × 346 px" },
       { id: "top", label: "Search & camera", left: "0%", top: "0%", width: "100%", height: "10%", px: "1080 × 192 px" },
     ],
@@ -64,6 +64,7 @@ const PLATFORMS: readonly PlatformPreset[] = [
 
 export function SafeZoneChecker() {
   const [platformId, setPlatformId] = useState("tiktok");
+  const [railSide, setRailSide] = useState<"left" | "right">("right");
   const [hiddenZones, setHiddenZones] = useState<readonly string[]>([]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [source, setSource] = useState<string | null>(null);
@@ -101,7 +102,12 @@ export function SafeZoneChecker() {
     // tool, so the post-intent ad arm fires here (lib/ad-intent.ts).
   }
 
-  const visibleZones = preset.zones.filter((zone) => !hiddenZones.includes(zone.id));
+  // Position only the controls, leaving the still and its text untouched.
+  // Both the preview and the PNG consume the same bands.
+  const visibleZones = preset.zones
+    .filter((zone) => !hiddenZones.includes(zone.id))
+    .map((zone) => zone.id === "rail" && railSide === "left" ? { ...zone, left: "0%" } : zone);
+  const railShown = !hiddenZones.includes("rail");
 
   function saveGuide() {
     if (!visibleZones.length) return;
@@ -127,7 +133,8 @@ export function SafeZoneChecker() {
       context.strokeRect(x + 2, y + 2, width - 4, height - 4);
     }
     const link = document.createElement("a");
-    link.download = "lamptik-" + preset.id + "-safe-zone-1080x1920.png";
+    const suffix = railShown && railSide === "left" ? "-left" : "";
+    link.download = "lamptik-" + preset.id + "-safe-zone" + suffix + "-1080x1920.png";
     link.href = canvas.toDataURL("image/png");
     document.body.appendChild(link);
     link.click();
@@ -201,6 +208,32 @@ export function SafeZoneChecker() {
             />
           </div>
 
+          <div
+            role="group"
+            aria-label="Action rail side"
+            dir="ltr"
+            className="mt-3 flex flex-wrap items-center justify-between gap-1.5"
+          >
+            <span className="text-xs font-medium">Action rail side</span>
+            <div className="flex gap-1">
+              {(["left", "right"] as const).map((side) => (
+                <button
+                  key={side}
+                  type="button"
+                  aria-pressed={side === railSide}
+                  disabled={!railShown}
+                  onClick={() => setRailSide(side)}
+                  className={
+                    side === railSide
+                      ? "btn btn-primary min-h-11 px-3 text-xs disabled:opacity-50"
+                      : "btn btn-secondary min-h-11 px-3 text-xs disabled:opacity-50"
+                  }
+                >
+                  {side === "left" ? "Left" : "Right"}
+                </button>
+              ))}
+            </div>
+          </div>
           <ul className="mt-3 space-y-1.5">
             {preset.zones.map((zone) => {
               const shown = !hiddenZones.includes(zone.id);
@@ -241,7 +274,17 @@ export function SafeZoneChecker() {
             </p>
           ) : (
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-3)]">
-              These bands are estimates. Check your caption on the device you post from.
+              These bands are estimates. Match the controls on your phone.
+              {preset.id === "tiktok" && (
+                <> For Arabic ads, use{" "}
+                  <a
+                    className="underline underline-offset-2"
+                    href="https://ads.tiktok.com/resources/help/article/tiktok-auction-in-feed-ads?lang=en"
+                  >
+                    TikTok’s RTL templates
+                  </a>.
+                </>
+              )}
             </p>
           )}
         </div>
@@ -258,9 +301,9 @@ export function SafeZoneChecker() {
                 className="absolute inset-0 size-full object-cover"
               />
             ) : (
-              <div className="absolute inset-0 grid place-items-center px-3 text-center">
+              <div className="absolute inset-0 grid place-items-center px-[24%] text-center">
                 <p className="text-xs leading-relaxed text-[var(--text-3)]">
-                  Load a frame to see where each app hides your text.
+                  Load a frame to check your captions.
                 </p>
               </div>
             )}
