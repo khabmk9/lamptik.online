@@ -98,7 +98,7 @@ export const es: LandingCopy = {
     {
       question: "¿Cómo descargo el audio de un Reel de Instagram en MP3?",
       answer:
-        "Guarda el Reel en MP4 y comprueba que se oye. Si necesitas MP3, convierte el archivo con VLC en tu computadora. Para obtener WAV, abre el MP4 en Audio Extractor. Si el archivo no contiene una pista de audio, convertirlo no recuperará la música.",
+        "Instagram no publica el audio como archivo suelto: el sonido va dentro del MP4 del Reel. Copia el enlace, guarda el MP4 con el descargador de Reels y comprueba que se oye. Si necesitas MP3, convierte el archivo con VLC en tu computadora. Para obtener WAV, abre el MP4 en Audio Extractor. Si el archivo no contiene una pista de audio, convertirlo no recuperará la música.",
     },
     {
       question: "¿Tengo que instalar una app o registrarme?",

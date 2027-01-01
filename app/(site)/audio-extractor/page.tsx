@@ -41,7 +41,12 @@ export default function AudioExtractorPage() {
         <Link href="/youtube-downloader" className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
           YouTube downloader
         </Link>{" "}
-        first, then open the saved file here.
+        first, then open the saved file here. Working from a public Instagram Reel? Save the Reel with
+        its original sound on the{" "}
+        <Link href="/instagram-reels-audio" className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+          Instagram Reels audio page
+        </Link>{" "}
+        first, then extract the WAV from that MP4 here.
       </p>
     </CreatorToolPage>
   );

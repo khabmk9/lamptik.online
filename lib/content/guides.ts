@@ -77,7 +77,7 @@ export const GUIDES: Guide[] = [
     metaTitle: "Download TikTok Without Watermark (Any Device)",
     description:
       "Save any public TikTok as a clean MP4, on iPhone, Android or desktop: why watermarks exist, what a vt.tiktok.com link is, and where the file actually lands.",
-    updatedAt: "2026-11-12",
+    updatedAt: "2027-01-02",
     shortAnswer:
       "Copy the video's link from TikTok's share menu, paste it into LAMP TIK, and tap Download Without Watermark. The tool resolves the original MP4 that TikTok's CDN serves to its own app — the same file, minus the animated username overlay that the share menu adds. On iPhone it lands in Files, on Android in Downloads or Gallery.",
     sections: [
@@ -166,6 +166,11 @@ export const GUIDES: Guide[] = [
       ],
     },
     faqs: [
+      {
+        question: "Does a TikTok story saver work on TikTok Stories?",
+        answer:
+          "No. TikTok Stories are photo or video slides that expire after 24 hours and are never published as public media streams, so no downloader can fetch them by link. A site that asks for a TikTok password to view them is harvesting accounts. Use the app's own options for your own Story, and use a public post link for regular videos or carousel photos. The same limit applies to Stories on Instagram.",
+      },
       {
         question: "Why does a downloaded TikTok still have a watermark?",
         answer:

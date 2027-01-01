@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { CreatorToolPage } from "@/components/seo/creator-tool-page";
 import { SubtitleTimingEditor } from "@/components/tools/subtitle-timing-editor";
@@ -42,6 +43,17 @@ export default function SubtitleTimingEditorPage() {
         <p className="my-2">
           Reset any delay in your player. Subtract the subtitle start from the speech start for each line.
           If both need the same shift, preview it in the editor and replay the saved copy.
+        </p>
+        <p className="my-2">
+          Cutting your own Reel before syncing the SRT? Save the Reel with its original sound on the{" "}
+          <Link href="/instagram-reels-audio" className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+            Instagram Reels audio page
+          </Link>
+          , then shift the captions here by the amount you trimmed. The{" "}
+          <Link href="/guides/instagram-reels-audio-download" className="font-semibold text-[var(--accent-text)] underline underline-offset-4">
+            Reels audio guide
+          </Link>{" "}
+          walks through an 800 ms trim example.
         </p>
         <div className="divide-y divide-[var(--glass-border)]">
           <details lang="de">

@@ -10,7 +10,7 @@ import { cn } from "@/lib/cn";
  * Placed directly under the downloader on every platform page and inside
  * `ResultPanel`, because the person who has just pasted a link is the person
  * with a channel to grow: the same visit can become a second pageview (Pages /
- * Session was 2.40) and the seven tools get contextual internal links from
+ * Session was 2.40) and the creator tools get contextual internal links from
  * the platform pages without waiting on the sitemap.
  *
  * Pure server component — no client JS, no state, no layout shift. Every label
@@ -76,6 +76,25 @@ export function CreatorToolkitBar({ className }: { className?: string }) {
             </li>
           );
         })}
+        <li className="min-w-0">
+          <Link
+            href="/instagram-reels-audio"
+            className="group flex h-full items-start justify-between gap-1.5 rounded-xl border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-2 transition-colors duration-200 hover:border-[var(--glass-border-hover)]"
+          >
+            <span className="min-w-0">
+              <span className="block text-xs font-medium leading-snug tracking-tight text-[var(--text)]">
+                Reels audio
+              </span>
+              <span className="mt-0.5 hidden text-xs leading-snug text-[var(--text-3)] sm:block">
+                Original sound MP4
+              </span>
+            </span>
+            <Glyph
+              name="arrow-up-right"
+              className="mt-0.5 size-3 shrink-0 text-[var(--text-3)] transition-[transform,color] duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--accent-text)]"
+            />
+          </Link>
+        </li>
       </ul>
     </section>
   );
