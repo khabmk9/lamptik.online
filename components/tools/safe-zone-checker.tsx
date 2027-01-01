@@ -101,6 +101,39 @@ export function SafeZoneChecker() {
     // tool, so the post-intent ad arm fires here (lib/ad-intent.ts).
   }
 
+  const visibleZones = preset.zones.filter((zone) => !hiddenZones.includes(zone.id));
+
+  function saveGuide() {
+    if (!visibleZones.length) return;
+    // Start from an empty transparent canvas. Never copy the user's still.
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    const context = canvas.getContext("2d");
+    if (!context) {
+      setError("This browser could not create the PNG. Try another browser.");
+      return;
+    }
+    const pixels = (value: string, size: number) => Math.round(parseFloat(value) * size / 100);
+    context.fillStyle = "rgba(239,68,68,0.25)";
+    context.strokeStyle = "#fb7185";
+    context.lineWidth = 4;
+    for (const zone of visibleZones) {
+      const x = pixels(zone.left, canvas.width);
+      const y = pixels(zone.top, canvas.height);
+      const width = pixels(zone.width, canvas.width);
+      const height = pixels(zone.height, canvas.height);
+      context.fillRect(x, y, width, height);
+      context.strokeRect(x + 2, y + 2, width - 4, height - 4);
+    }
+    const link = document.createElement("a");
+    link.download = "lamptik-" + preset.id + "-safe-zone-1080x1920.png";
+    link.href = canvas.toDataURL("image/png");
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
   function toggleZone(id: string) {
     setHiddenZones((current) =>
       current.includes(id) ? current.filter((entry) => entry !== id) : [...current, id],
@@ -125,8 +158,8 @@ export function SafeZoneChecker() {
             }}
             className={
               entry.id === platformId
-                ? "btn btn-primary h-8 px-3 text-xs font-semibold"
-                : "btn btn-ghost h-8 px-3 text-xs"
+                ? "btn btn-primary min-h-10 px-3 text-xs font-semibold"
+                : "btn btn-ghost min-h-10 px-3 text-xs"
             }
           >
             {entry.label}
@@ -138,7 +171,7 @@ export function SafeZoneChecker() {
         <div>
           <label className="flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-[var(--glass-border)] bg-[var(--field)] px-3 text-sm text-[var(--text-2)] transition-colors hover:border-[var(--glass-border-hover)]">
             <ImageUp aria-hidden="true" className="size-4" />
-            {source ? "Replace frame" : "Load a frame (stays local)"}
+            {source ? "Replace frame" : "Load a frame"}
             <input
               type="file"
               accept="image/*"
@@ -177,7 +210,7 @@ export function SafeZoneChecker() {
                     type="button"
                     aria-pressed={shown}
                     onClick={() => toggleZone(zone.id)}
-                    className="flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-1.5 text-left"
+                    className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-2.5 py-1.5 text-left"
                   >
                     <span className="text-xs font-medium text-[var(--text)]">{zone.label}</span>
                     <span className="font-mono text-xs text-[var(--text-3)]">{zone.px}</span>
@@ -187,13 +220,28 @@ export function SafeZoneChecker() {
             })}
           </ul>
 
+          <button
+            type="button"
+            disabled={!visibleZones.length}
+            onClick={saveGuide}
+            aria-describedby="guide-hint"
+            className="btn btn-secondary mt-3 min-h-11 w-full px-2 text-sm disabled:opacity-50"
+          >
+            Download overlay PNG
+          </button>
+          <p id="guide-hint" aria-live="polite" className="mt-2 text-xs leading-relaxed text-[var(--text-2)]">
+            {visibleZones.length
+              ? "Transparent 1080 × 1920 guide with the selected bands only. Your image stays out of the PNG."
+              : "Turn on at least one band to download a guide."}
+          </p>
+
           {error ? (
             <p role="alert" className="mt-2 text-xs text-[var(--danger,#f87171)]">
               {error}
             </p>
           ) : (
             <p className="mt-2 text-xs leading-relaxed text-[var(--text-3)]">
-              Bands are covered by the app&apos;s own interface on a real phone.
+              These bands are estimates. Check your caption on the device you post from.
             </p>
           )}
         </div>
@@ -217,9 +265,7 @@ export function SafeZoneChecker() {
               </div>
             )}
 
-            {preset.zones
-              .filter((zone) => !hiddenZones.includes(zone.id))
-              .map((zone) => (
+            {visibleZones.map((zone) => (
                 <div
                   key={zone.id}
                   className="pointer-events-none absolute flex items-start justify-center border border-red-400/70 bg-red-500/25 p-1"

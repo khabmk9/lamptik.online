@@ -130,19 +130,19 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
   {
     slug: "tiktok-safe-zone-checker",
     name: "9:16 Safe Zone Checker for TikTok, Reels & Shorts",
-    title: "TikTok Safe Zone Checker - Reels & Shorts Overlays | LampTik",
+    title: "TikTok Safe Zone Checker & PNG Template | LampTik",
     description:
-      "Check a 9:16 still against TikTok, Reels and Shorts overlays. Spot captions and logos that could sit behind buttons before you export your video.",
+      "Download a transparent 1080 × 1920 safe zone PNG for TikTok, Reels or Shorts. Toggle the guide bands or preview a frame to check caption placement.",
     h1Lead: "Check the safe zone",
     h1Accent: "for your 9:16 video.",
     eyebrow: "9:16 · 1080 × 1920",
     lede:
-      "Choose a still with your longest caption. Switch between TikTok, Reels and Shorts to see where controls could hide the text. Check the final post in each app before publishing.",
+      "Choose TikTok, Reels or Shorts to download a transparent guide. You can also preview a still with your longest caption to see where controls might cover it.",
     features: [
       "Approximate 9:16 overlays for three platforms",
       "Local image preview — the file never leaves the browser",
       "Toggle each danger zone independently",
-      "Guide dimensions for a 1080x1920 timeline",
+      "Transparent PNG for your editing timeline",
     ],
     facts: [
       ["Frame", "1080 × 1920 (9:16)"],
@@ -171,7 +171,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
         // know what the numbers are, so the answer gives them the numbers.
         question: "Can I check the TikTok safe zone in CapCut before exporting?",
         answer:
-          "Export a still from your 9:16 CapCut timeline and select it here. Check both ends of a two-line caption against the TikTok bands. Move the text in CapCut, then check a second still where the caption wraps differently.",
+          "Select TikTok, turn on the bands you want and download the overlay PNG. Add it above your video in CapCut, fit it to the full 9:16 frame and extend it across the timeline. Move captions clear of the shaded areas. Hide the guide layer before exporting your video.",
       },
       {
         question: "What is a safe zone in a 9:16 video?",
@@ -201,7 +201,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "The TikTok preset uses the top 10%, bottom 20% and a right-side action rail 20% wide. On a 1080x1920 timeline those bands are 192 pixels tall, 384 pixels tall and 216 pixels wide respectively.",
       },
     ],
-    updatedAt: "2026-12-28",
+    updatedAt: "2027-01-01",
     related: [
       "tiktok-money-calculator",
       "tiktok-caption-hashtag-extractor",
