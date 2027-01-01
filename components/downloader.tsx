@@ -40,7 +40,7 @@ import dynamic from "next/dynamic";
 import { UrlField } from "@/components/url-field";
 import { cn } from "@/lib/cn";
 import { PLATFORMS, PLATFORM_SAMPLE_URLS, type Platform } from "@/lib/platforms";
-import { downloaderCopy, type DownloaderCopy } from "@/lib/i18n/ui";
+import { downloaderCopy, downloaderExtras, type DownloaderCopy } from "@/lib/i18n/ui";
 import type { LocaleCode } from "@/lib/i18n/types";
 import type { MediaPayload } from "@/lib/media";
 import { CONSENT_EVENT, readConsent } from "@/components/consent-mode";
@@ -270,8 +270,9 @@ function LoadingConsole({ elapsedMs, copy }: { elapsedMs: number; copy: Download
 const TikTokPhotos = dynamic(() => import("./photo-downloader").then(m => m.PhotoDownloader));
 const InstagramPhotos = dynamic(() => import("./instagram-photo-downloader").then(m => m.InstagramPhotoDownloader));
 
-function UrlPrefixTip() {
+function UrlPrefixTip({ locale }: { locale?: LocaleCode }) {
   const PREFIX = "https://www.lamptik.online/";
+  const x = downloaderExtras(locale);
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -288,11 +289,12 @@ function UrlPrefixTip() {
     <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-[var(--glass-border)] bg-[var(--field)] px-3 py-2 text-xs leading-relaxed text-[var(--text-2)]">
       <Zap aria-hidden="true" className="size-3.5 shrink-0 text-[var(--accent-text)]" />
       <span className="min-w-0 flex-1">
-        <span className="font-semibold text-[var(--text)]">Pro tip:</span> type{" "}
-        <code className="rounded bg-[var(--bg-sunken)] px-1 py-0.5 font-mono text-xs text-[var(--text)]">
+        <span className="font-semibold text-[var(--text)]">{x.proTipLabel}</span>{" "}
+        {x.proTipBefore}{" "}
+        <code dir="ltr" className="rounded bg-[var(--bg-sunken)] px-1 py-0.5 font-mono text-xs text-[var(--text)]">
           lamptik.online/
         </code>{" "}
-        before a supported public TikTok link to check available formats.
+        {x.proTipAfter}
       </span>
       <button
         type="button"
@@ -304,7 +306,7 @@ function UrlPrefixTip() {
         ) : (
           <Copy aria-hidden="true" className="size-3" />
         )}
-        {copied ? "Copied" : "Copy"}
+        {copied ? x.copied : x.copy}
       </button>
     </div>
   );
@@ -326,6 +328,7 @@ interface DownloaderProps {
 
 export function Downloader({ platform = "tiktok", initialUrl, locale }: DownloaderProps) {
   const baseCopy = downloaderCopy(locale);
+  const x = downloaderExtras(locale);
   // TikTok keeps the no-watermark wording; other platforms use an accurate,
   // platform-specific label (neutral localized wording on translated pages).
   const t = platform === "tiktok"
@@ -1177,7 +1180,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
               />
             </span>
             <span className="micro whitespace-nowrap">
-              {photos ? "Photos" : error ? "Check link" : isLoading ? t.resolving : status === "success" ? t.streamReady : idleStateLabel}
+              {photos ? x.photos : error ? x.checkLink : isLoading ? t.resolving : status === "success" ? t.streamReady : idleStateLabel}
             </span>
           </div>
           <span className="micro hidden shrink-0 whitespace-nowrap sm:block">
@@ -1199,7 +1202,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         {photos ? (
           <div>
             <button type="button" className="btn btn-secondary mb-2 min-h-11 px-4 text-sm" onClick={reset}>
-              Use another link
+              {x.useAnotherLink}
             </button>
             {photos.platform === "instagram"
               ? <InstagramPhotos initialUrl={photos.url} />
@@ -1230,7 +1233,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         />
 
         )}
-        {!photos && platform === "tiktok" && <UrlPrefixTip />}
+        {!photos && platform === "tiktok" && <UrlPrefixTip locale={locale} />}
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-[var(--text-2)] sm:text-sm">
           <span className="inline-flex min-w-0 items-center gap-1.5">
@@ -1323,15 +1326,15 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
       {/* Keyboard hint: desktop only — mobile users tap the Paste button. */}
       <p className="mt-3 hidden items-center gap-1.5 text-xs text-[var(--text-2)] sm:flex sm:text-sm">
         <Sparkles className="size-3.5 shrink-0 text-[var(--accent-text)]" />
-        Press
-        <kbd className="rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-2)]">
+        {x.press}{" "}
+        <kbd dir="ltr" className="rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-2)]">
           Enter
-        </kbd>
-        to fetch ·
-        <kbd className="rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-2)]">
+        </kbd>{" "}
+        {x.toFetch}{" "}
+        <kbd dir="ltr" className="rounded-lg border border-[var(--glass-border)] bg-[var(--field)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-2)]">
           Esc
-        </kbd>
-        to clear
+        </kbd>{" "}
+        {x.toClear}
       </p>
 
     </div>
@@ -1341,7 +1344,7 @@ export function Downloader({ platform = "tiktok", initialUrl, locale }: Download
         ad link must never be counted as one of them. In flow on every page that
         mounts the downloader (home, platform, locale, sub-tool). */}
     {status === "success" && video && media ? null : (
-      <VisualAdSlot variant="under-tool" className="mt-3" />
+      <VisualAdSlot variant="under-tool" className="mt-3" locale={locale} />
     )}
 
     </>

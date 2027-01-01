@@ -192,7 +192,7 @@ export function LocalizedLanding({
         data-platform-theme={theme.id}
         className="flex min-h-dvh flex-col"
       >
-        <SiteHeader />
+        <SiteHeader locale={copy.code} />
 
         <main className="flex-1">
           <section className="pb-12 pt-10 sm:pb-16 sm:pt-14 lg:pt-20">
@@ -240,7 +240,7 @@ export function LocalizedLanding({
                 </div>
               </div>
 
-              <div className="min-w-0 lg:col-span-7">
+              <div id="tool" className="min-w-0 scroll-mt-24 lg:col-span-7">
                 <div className="mb-2 flex items-baseline justify-between gap-3">
                   <p className="text-sm font-semibold tracking-tight">{copy.tool.heading}</p>
                   <p className="text-xs text-[var(--text-3)]">{copy.tool.note}</p>
@@ -399,7 +399,7 @@ export function LocalizedLanding({
                   <p className="text-lg font-semibold tracking-tight">{copy.cta.heading}</p>
                   <p className="pretty mt-1 text-sm leading-relaxed text-[var(--text-2)]">{copy.cta.body}</p>
                 </div>
-                <Link href="/#tool" className="btn btn-primary h-11 shrink-0 gap-2 px-5 text-sm font-semibold">
+                <Link href={`${pagePath}#tool`} className="btn btn-primary h-11 shrink-0 gap-2 px-5 text-sm font-semibold">
                   {copy.cta.button}
                   <Glyph name="arrow-up-right" className="size-4" />
                 </Link>

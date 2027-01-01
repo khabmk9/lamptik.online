@@ -26,7 +26,8 @@ import { siteUrl } from "@/lib/site";
  * exist in content, and `/es/nonsense` would return a soft 404 instead of a
  * real one.
  */
-export const dynamicParams = false;
+// Unknown tool slugs fall through to notFound() below. dynamicParams=false
+// made Next log NoFallbackError for every crawler probe of a bad path.
 
 export function generateStaticParams() {
   return PLATFORM_LOCALES.flatMap((lang) =>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Glyph } from "@/components/glyph";
+import type { LocaleCode } from "@/lib/i18n/types";
 import { allowAds, CONSENT_EVENT, readConsent } from "@/components/consent-mode";
 import { adExperimentEnabled, isStagingHost, type AdExperiment } from "@/lib/ad-experiments";
 import { trackEvent } from "@/lib/analytics";
@@ -128,12 +129,18 @@ export function ContentBanner() {
 export function VisualAdSlot({
   variant,
   className = "",
+  locale,
 }: {
   variant: VisualAdVariant;
   className?: string;
+  /** Localized fallback copy; only the Arabic landing passes this today. */
+  locale?: LocaleCode;
 }) {
 
   const format = formatFor(variant);
+  const fb = locale === "ar"
+    ? { sponsored: "شريك مُعلن", tools: "أدوات LampTik", title: "أدوات LampTik", body: "الصوت والصور وتوقيت الترجمة والمزيد" }
+    : { sponsored: "Sponsored partner", tools: "LampTik tools", title: "LampTik tools", body: "Audio, frames, subtitle timing and more" };
   /** True when the full creative fits inside the reserved box. */
   const [allowed, setAllowed] = useState(false);
   useEffect(() => {
@@ -557,7 +564,7 @@ export function VisualAdSlot({
       className={`ad-reserve relative mx-auto w-full overflow-hidden ring-1 ring-white/15 bg-white/[0.03] shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_0_35px_-20px_var(--glow-cyan)] ${
         format === "leaderboard" ? "hidden max-w-[728px] lg:block" : "max-w-[300px]"
       } ${className}`}
-      aria-label={filled ? "Sponsored partner" : "LampTik tools"}
+      aria-label={filled ? fb.sponsored : fb.tools}
     >
       {/* Adsterra's 300×250 creative mounts here. It stays
           `pointer-events-none` (and empty) until a creative exists, so the
@@ -580,9 +587,9 @@ export function VisualAdSlot({
             ↗
           </span>
           <span className="min-w-0">
-            <span className="block text-xs font-semibold text-[var(--text)]">LampTik tools</span>
+            <span className="block text-xs font-semibold text-[var(--text)]">{fb.title}</span>
             <span className="block text-[11px] leading-tight text-[var(--text-3)]">
-              Audio, frames, subtitle timing and more
+              {fb.body}
             </span>
           </span>
         </Link>

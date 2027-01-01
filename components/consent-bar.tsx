@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import {
@@ -35,7 +36,40 @@ import { stripClearance } from "@/lib/ad-strip";
  * guides and the 404 offered no Accept control at all — and the GTM container
  * (with the Clarity tag inside it) only starts after an Accept.
  */
+const CONSENT_COPY = {
+  en: {
+    region: "Privacy choices",
+    question: "Allow optional analytics and Adsterra ads? Tools work either way.",
+    privacy: "Privacy",
+    analytics: "Analytics",
+    ads: "Adsterra ads",
+    accept: "Accept all",
+    decline: "Decline",
+    save: "Save choices",
+    manage: "Manage",
+    settings: "Privacy settings",
+  },
+  ar: {
+    region: "خيارات الخصوصية",
+    question: "هل تسمح بتحليلات اختيارية وإعلانات Adsterra؟ تعمل الأدوات في كل الأحوال.",
+    privacy: "الخصوصية",
+    analytics: "التحليلات",
+    ads: "إعلانات Adsterra",
+    accept: "قبول الكل",
+    decline: "رفض",
+    save: "حفظ الاختيارات",
+    manage: "إدارة",
+    settings: "إعدادات الخصوصية",
+  },
+} as const;
+
+function isArabicPath(pathname: string | null): boolean {
+  return pathname === "/ar" || Boolean(pathname?.startsWith("/ar/"));
+}
+
 export function ConsentBar() {
+  const pathname = usePathname();
+  const t = isArabicPath(pathname) ? CONSENT_COPY.ar : CONSENT_COPY.en;
   const [hidden, setHidden] = useState(false);
   /** Pixels to lift the bar by, so it never sits under a bottom ad strip. */
   const [lift, setLift] = useState(0);
@@ -131,7 +165,7 @@ export function ConsentBar() {
       <div
         data-lamptik-strip-ignore=""
         role="region"
-        aria-label="Privacy choices"
+        aria-label={t.region}
         className="consent-bar fixed inset-x-3 bottom-3 z-50 mx-auto max-w-sm sm:inset-x-auto sm:bottom-5 sm:right-5"
         style={
           lift ? { bottom: `calc(${lift}px + env(safe-area-inset-bottom))` } : undefined
@@ -139,13 +173,13 @@ export function ConsentBar() {
       >
         <div className="panel p-2.5 sm:p-3.5">
           <p className="text-xs leading-relaxed text-[var(--text-2)]">
-            Allow optional analytics and Adsterra ads? Tools work either way.{" "}
-            <Link href="/privacy" className="underline">Privacy</Link>
+            {t.question}{" "}
+            <Link href="/privacy" className="underline">{t.privacy}</Link>
           </p>
           {custom && (
             <div className="flex flex-wrap gap-x-4 text-sm">
-              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={analytics} onChange={e=>setAnalytics(e.target.checked)} /> Analytics</label>
-              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={ads} onChange={e=>setAds(e.target.checked)} /> Adsterra ads</label>
+              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={analytics} onChange={e=>setAnalytics(e.target.checked)} /> {t.analytics}</label>
+              <label className="flex min-h-10 items-center gap-2"><input type="checkbox" checked={ads} onChange={e=>setAds(e.target.checked)} /> {t.ads}</label>
             </div>
           )}
           <div className="mt-2 flex gap-2">
@@ -154,17 +188,17 @@ export function ConsentBar() {
               onClick={() => decide("granted")}
               className="btn btn-secondary min-h-10 flex-1 px-3 text-xs font-semibold sm:h-8 sm:text-sm"
             >
-              Accept all
+              {t.accept}
             </button>
             <button
               type="button"
               onClick={() => decide("denied")}
               className="btn btn-secondary min-h-10 flex-1 px-3 text-xs sm:h-8 sm:text-sm"
             >
-              Decline
+              {t.decline}
             </button>
             <button type="button" className="btn btn-ghost min-h-10 px-2 text-xs" onClick={() => custom ? decide(analytics ? "granted" : "denied", ads ? "granted" : "denied") : setCustom(true)}>
-              {custom ? "Save choices" : "Manage"}
+              {custom ? t.save : t.manage}
             </button>
           </div>
         </div>
@@ -174,7 +208,9 @@ export function ConsentBar() {
 }
 
 export function PrivacySettings() {
-  return <button type="button" className="min-h-10 underline" onClick={()=>window.dispatchEvent(new Event("lamptik:settings"))}>Privacy settings</button>;
+  const pathname = usePathname();
+  const label = isArabicPath(pathname) ? CONSENT_COPY.ar.settings : CONSENT_COPY.en.settings;
+  return <button type="button" className="min-h-10 underline" onClick={()=>window.dispatchEvent(new Event("lamptik:settings"))}>{label}</button>;
 }
 
 export function OptionalService({ purpose, children }: {

@@ -9,11 +9,19 @@ import { cn } from "@/lib/cn";
  * only saturated solid shape in the header, which is what makes it read as a
  * logo instead of a button.
  */
-export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
+export function Logo({
+  className,
+  href = "/",
+  homeLabel = "LAMP TIK — home",
+}: {
+  className?: string;
+  href?: string;
+  homeLabel?: string;
+}) {
   return (
     <Link
       href={href}
-      aria-label="LAMP TIK — home"
+      aria-label={homeLabel}
       className={cn("group inline-flex shrink-0 items-center gap-2.5", className)}
     >
       <span

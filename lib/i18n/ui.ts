@@ -412,3 +412,56 @@ export function downloaderCopy(locale?: string | null): DownloaderCopy {
   if (!locale) return ENGLISH_DOWNLOADER_COPY;
   return DOWNLOADER_COPY[locale as LocaleCode] ?? ENGLISH_DOWNLOADER_COPY;
 }
+
+/**
+ * Secondary downloader microcopy (prefix tip, keyboard hint, status labels).
+ * English is the fallback; Arabic is translated for the RTL landing pages.
+ */
+export interface DownloaderExtras {
+  proTipLabel: string;
+  proTipBefore: string;
+  proTipAfter: string;
+  copy: string;
+  copied: string;
+  press: string;
+  toFetch: string;
+  toClear: string;
+  photos: string;
+  checkLink: string;
+  useAnotherLink: string;
+}
+
+const ENGLISH_EXTRAS: DownloaderExtras = {
+  proTipLabel: "Pro tip:",
+  proTipBefore: "type",
+  proTipAfter: "before a supported public TikTok link to check available formats.",
+  copy: "Copy",
+  copied: "Copied",
+  press: "Press",
+  toFetch: "to fetch ·",
+  toClear: "to clear",
+  photos: "Photos",
+  checkLink: "Check link",
+  useAnotherLink: "Use another link",
+};
+
+const DOWNLOADER_EXTRAS: Partial<Record<LocaleCode, DownloaderExtras>> = {
+  ar: {
+    proTipLabel: "نصيحة:",
+    proTipBefore: "أضف",
+    proTipAfter: "قبل رابط TikTok عام مدعوم لعرض الصيغ المتاحة.",
+    copy: "نسخ",
+    copied: "تم النسخ",
+    press: "اضغط",
+    toFetch: "لجلب الفيديو ·",
+    toClear: "لتفريغ الحقل",
+    photos: "الصور",
+    checkLink: "تحقق من الرابط",
+    useAnotherLink: "استخدم رابطًا آخر",
+  },
+};
+
+export function downloaderExtras(locale?: string | null): DownloaderExtras {
+  if (!locale) return ENGLISH_EXTRAS;
+  return DOWNLOADER_EXTRAS[locale as LocaleCode] ?? ENGLISH_EXTRAS;
+}

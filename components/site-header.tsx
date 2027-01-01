@@ -10,6 +10,7 @@ import { PlatformIcon } from "@/components/platform-icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 import type { Platform } from "@/lib/platforms";
+import type { LocaleCode } from "@/lib/i18n/types";
 
 /**
  * One click to every surface: TikTok / Instagram Reels / Facebook / YouTube,
@@ -44,18 +45,48 @@ const NAV = [
   { href: "/guides", label: "Guides", short: "Guides", platform: null },
 ] as const;
 
-function isCurrent(pathname: string, href: string): boolean {
-  if (href === "/") return pathname === "/";
+type NavEntry = {
+  href: string;
+  label: string;
+  short: string;
+  platform: Platform | null;
+};
+
+/** Arabic header labels and in-locale destinations. Other locales keep English chrome. */
+const NAV_AR: readonly NavEntry[] = [
+  { href: "/ar", label: "تيك توك", short: "تيك توك", platform: "tiktok" },
+  { href: "/ar/instagram-reels-downloader", label: "إنستغرام", short: "ريلز", platform: "instagram" },
+  { href: "/ar/facebook-video-downloader", label: "فيسبوك", short: "فيسبوك", platform: "facebook" },
+  { href: "/ar/youtube-downloader", label: "يوتيوب", short: "يوتيوب", platform: "youtube" },
+  { href: "/guides", label: "أدلة", short: "أدلة", platform: null },
+];
+
+const STATUS_AR: Record<string, string> = {
+  Limited: "محدود",
+  Maintenance: "صيانة",
+  Paused: "متوقف",
+};
+
+function isCurrent(pathname: string, href: string, rootHref = "/"): boolean {
+  if (href === rootHref) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function SiteHeader() {
+export function SiteHeader({ locale }: { locale?: LocaleCode }) {
   const pathname = usePathname();
+  const arabic = locale === "ar";
+  const nav: readonly NavEntry[] = arabic ? NAV_AR : NAV;
+  const rootHref = arabic ? "/ar" : "/";
   /** The tool the visitor is on, for GA4's `platform_switch` event. The
    *  delegated listener in `components/google-analytics.tsx` reads the
    *  `data-platform` / `data-platform-from` attributes rendered below. */
   const activePlatform =
-    NAV.find((item) => item.platform && isCurrent(pathname, item.href))?.platform ?? null;
+    nav.find((item) => item.platform && isCurrent(pathname, item.href, rootHref))?.platform ?? null;
+  const statusText = (platform: Platform) => {
+    const label = modeLabel(platform);
+    if (!label) return "";
+    return arabic ? (STATUS_AR[label] ?? label) : label;
+  };
 
   return (
     <header
@@ -76,11 +107,14 @@ export function SiteHeader() {
             className="pointer-events-none absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-[var(--accent)]/60 to-transparent opacity-70"
           />
           <div className="flex h-[54px] items-center justify-between gap-2 pl-3 pr-2 sm:h-14 sm:pl-4 sm:pr-2.5">
-            <Logo />
+            <Logo
+              href={arabic ? "/ar" : "/"}
+              homeLabel={arabic ? "LAMP TIK — الرئيسية" : undefined}
+            />
 
-            <nav aria-label="Primary" className="hidden items-center gap-0.5 lg:flex">
-              {NAV.map((item) => {
-                const active = isCurrent(pathname, item.href);
+            <nav aria-label={arabic ? "التنقل الرئيسي" : "Primary"} className="hidden items-center gap-0.5 lg:flex">
+              {nav.map((item) => {
+                const active = isCurrent(pathname, item.href, rootHref);
                 return (
                   <Link
                     key={item.href}
@@ -106,7 +140,7 @@ export function SiteHeader() {
                         )}
                       />
                     ) : null}
-                    <span className="whitespace-nowrap">{item.label}{item.platform && modeLabel(item.platform) && <span className="ml-1 text-xs">({modeLabel(item.platform)})</span>}</span>
+                    <span className="whitespace-nowrap">{item.label}{item.platform && statusText(item.platform) && <span className="ml-1 text-xs">({statusText(item.platform)})</span>}</span>
                     {/* Neon hairline that sweeps in from the left — transform only. */}
                     <span
                       aria-hidden="true"
@@ -145,8 +179,8 @@ export function SiteHeader() {
                 <span aria-hidden="true" className="text-[13px] leading-none">
                   📲
                 </span>
-                <span className="hidden whitespace-nowrap sm:inline">App &amp; Extension</span>
-                <span className="whitespace-nowrap sm:hidden">App</span>
+                <span className="hidden whitespace-nowrap sm:inline">{arabic ? "التطبيق والإضافة" : "App & Extension"}</span>
+                <span className="whitespace-nowrap sm:hidden">{arabic ? "التطبيق" : "App"}</span>
               </Link>
               <ThemeToggle />
             </div>
@@ -155,11 +189,11 @@ export function SiteHeader() {
           {/* Mobile: platform switchers as one swipeable row — every
               destination stays a single tap away. */}
           <nav
-            aria-label="Downloader platforms"
+            aria-label={arabic ? "منصات التنزيل" : "Downloader platforms"}
             className="nav-strip border-t border-[var(--glass-border)] lg:hidden"
           >
-            {NAV.map((item) => {
-              const active = isCurrent(pathname, item.href);
+            {nav.map((item) => {
+              const active = isCurrent(pathname, item.href, rootHref);
               return (
                 <Link
                   key={item.href}
@@ -180,7 +214,7 @@ export function SiteHeader() {
                       : "text-[var(--text-2)]",
                   )}
                 >
-                  {item.short}{item.platform && modeLabel(item.platform) && <span className="ml-1 text-xs">({modeLabel(item.platform)})</span>}
+                  {item.short}{item.platform && statusText(item.platform) && <span className="ml-1 text-xs">({statusText(item.platform)})</span>}
                 </Link>
               );
             })}

@@ -13,7 +13,8 @@ import { LANDING_LANGUAGES, siteUrl } from "@/lib/site";
  * a real 404 instead of a soft-404 English page, which is what an open
  * `[lang]` route would otherwise ship to Google.
  */
-export const dynamicParams = false;
+// Unknown locales fall through to notFound() below. dynamicParams=false made
+// Next log an error stack for every crawler probe of an unknown path.
 
 export function generateStaticParams() {
   return LOCALE_CODES.map((lang) => ({ lang }));
