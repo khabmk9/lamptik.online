@@ -206,7 +206,7 @@ export const CREATOR_TOOLS: readonly CreatorTool[] = [
           "The TikTok preset uses the top 10%, bottom 20% and an action rail 20% wide on the side you select. On a 1080x1920 timeline those bands are 192 pixels tall, 384 pixels tall and 216 pixels wide respectively.",
       },
     ],
-    updatedAt: "2027-01-01",
+    updatedAt: "2027-01-02",
     related: [
       "tiktok-money-calculator",
       "tiktok-caption-hashtag-extractor",

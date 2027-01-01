@@ -201,9 +201,9 @@ export function LayoutSidebarAd() {
  * Production-gated by NEXT_PUBLIC_AD_PRODUCTION_CONTEXTUAL_NATIVE_CARDS,
  * staging-gated by NEXT_PUBLIC_AD_EXPERIMENT_NATIVE_CARDS + staging host.
  */
-export function ContextualNativeCards({ className = "" }: { className?: string }) {
+export function ContextualNativeCards({ className = "", engaged = false }: { className?: string; engaged?: boolean }) {
   const staging = useStagingAdExperiment("native-cards");
   const production = useProductionAdPlacement("contextual-native-cards");
   if (!staging && !production) return null;
-  return <NativeAdCard className={className} />;
+  return <NativeAdCard className={className} engaged={engaged} />;
 }

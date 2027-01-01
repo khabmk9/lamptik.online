@@ -49,6 +49,7 @@ export function CreatorToolPage({
   children: ReactNode;
 }) {
   const pageUrl = `${siteUrl}/${tool.slug}`;
+  const engagedNative = tool.slug === "tiktok-safe-zone-checker";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -145,6 +146,7 @@ export function CreatorToolPage({
                   </div>
                 ))}
               </dl>
+              {engagedNative ? <ContextualNativeCards engaged className="mt-6" /> : null}
             </div>
           </section>
 
@@ -249,7 +251,7 @@ export function CreatorToolPage({
             </div>
           </section>
             <div className="shell">
-              <ContextualNativeCards className="mt-6" />
+              {!engagedNative ? <ContextualNativeCards className="mt-6" /> : null}
             </div>
             </div>
             <LayoutSidebarAd />

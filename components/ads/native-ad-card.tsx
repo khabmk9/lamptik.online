@@ -29,24 +29,95 @@ type AdState = "idle" | "loading" | "filled" | "empty" | "blocked";
 const CREATIVE_TIMEOUT_MS = 8000;
 const LOADER_ID = "adsterra-native-loader";
 
-export function NativeAdCard({ className = "" }: { className?: string }) {
+const SESSION_KEY = "lamptik:native-engagement:v1";
+
+// Qualify the existing inline placement before requesting its original tag.
+// Do not preload, refresh or transplant a creative. The page can accumulate
+// activity while editing, but the placement itself must be on screen to load.
+function useEngagement(engaged: boolean, allowed: boolean) {
+  const slot = useRef<HTMLElement>(null);
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!engaged || !allowed || !slot.current || !window.IntersectionObserver) {
+      setArmed(false);
+      return;
+    }
+    try {
+      if (sessionStorage.getItem(SESSION_KEY)) return;
+    } catch { return; }
+    let activeUntil = 0;
+    let previous = performance.now();
+    let remaining = 18_000;
+    let visible = false;
+    function pause() { activeUntil = 0; }
+    function tick() {
+      const now = performance.now();
+      if (!document.hidden && document.hasFocus()) {
+        remaining -= Math.max(0, Math.min(activeUntil, now) - previous);
+        if (remaining <= 0 && visible && allowAds() && !document.getElementById(LOADER_ID)) {
+          stop();
+          try {
+            if (sessionStorage.getItem(SESSION_KEY)) return;
+            sessionStorage.setItem(SESSION_KEY, "requested");
+            setArmed(true);
+          } catch { /* No reliable session cap, no request. */ }
+        }
+      }
+      previous = now;
+    }
+    function engage(event: Event) {
+      if (!event.isTrusted || document.hidden || !document.hasFocus()) return;
+      if (event.target instanceof Element && event.target.closest("input, textarea, [contenteditable=true]")) return;
+      if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.ctrlKey || event.altKey)) return;
+      tick();
+      activeUntil = previous + 4_000;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+    }, { threshold: [0, 0.5] });
+    observer.observe(slot.current);
+    const events = ["pointerdown", "wheel", "touchmove", "keydown"];
+    for (const type of events) window.addEventListener(type, engage, { passive: true });
+    document.addEventListener("visibilitychange", pause);
+    window.addEventListener("blur", pause);
+    const timer = window.setInterval(tick, 250);
+    function stop() {
+      observer.disconnect();
+      window.clearInterval(timer);
+      for (const type of events) window.removeEventListener(type, engage);
+      document.removeEventListener("visibilitychange", pause);
+      window.removeEventListener("blur", pause);
+    }
+    return stop;
+  }, [engaged, allowed]);
+  return { slot, armed };
+}
+
+export function NativeAdCard({ className = "", engaged = false }: { className?: string; engaged?: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [state, setState] = useState<AdState>("idle");
   const [evidence, setEvidence] = useState("idle");
   const [inView, setInView] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const { slot, armed } = useEngagement(engaged, allowed);
+  const eligible = allowed && !dismissed && (!engaged || armed);
 
   // ---- single consent handler ---------------------------------------------
   useEffect(() => {
     const sync = () => setAllowed(allowAds());
     sync();
     window.addEventListener(CONSENT_EVENT, sync);
-    return () => window.removeEventListener(CONSENT_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(CONSENT_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
   }, []);
 
   // ---- script injection, observation, cleanup ------------------------------
   useEffect(() => {
-    if (!allowed) {
+    if (!eligible || !allowAds()) {
       setState("idle");
       setEvidence("idle");
       return;
@@ -155,9 +226,9 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
     armTimeout();
 
     return cleanup;
-  }, [allowed]);
+  }, [eligible]);
 
-  const filled = allowed && state === "filled";
+  const filled = eligible && state === "filled";
   // Geometry is diagnostic only. Never emit a network impression or click.
   useEffect(() => {
     const node = containerRef.current;
@@ -174,6 +245,7 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
 
   return (
     <aside
+      ref={slot}
       aria-label={filled ? "Sponsored" : "LampTik tools"}
       data-ad-placement="contextual-native-cards"
       data-ad-state={state}
@@ -182,9 +254,22 @@ export function NativeAdCard({ className = "" }: { className?: string }) {
       className={className}
     >
       {filled ? (
-        <p className="micro mb-2 text-xs uppercase tracking-wider text-[var(--text-3)]">
+        <div className="micro mb-2 flex items-center justify-between text-xs uppercase tracking-wider text-[var(--text-3)]">
           Sponsored
-        </p>
+          {engaged ? (
+            <button
+              type="button"
+              aria-label="Dismiss sponsored cards"
+              className="min-h-11 rounded-lg px-3 text-xs normal-case text-[var(--text)] hover:bg-[var(--field)]"
+              onClick={() => {
+                setDismissed(true);
+                try { sessionStorage.setItem(SESSION_KEY, "dismissed"); } catch { /* capped at request */ }
+              }}
+            >
+              Dismiss
+            </button>
+          ) : null}
+        </div>
       ) : null}
       <div
         ref={containerRef}
