@@ -14,7 +14,7 @@ export const es: LandingCopy = {
   dir: "ltr",
   title: "Descargar videos de TikTok sin marca de agua | LampTik",
   description:
-    "Descarga videos de TikTok sin marca de agua en MP4 o MP3, gratis y sin instalar apps. Pega el enlace y guarda el archivo original desde el navegador.",
+    "Pega un enlace público de TikTok y guarda el video en MP4 sin instalar apps. Aprende a encontrar el archivo en iPhone o Android y a guardar fotos del carrusel.",
   keywords: [
     "descargar videos de tiktok sin marca de agua",
     "tiktok sin marca",
@@ -32,7 +32,7 @@ export const es: LandingCopy = {
   h1Lead: "Descarga videos de TikTok",
   h1Accent: "sin marca de agua, en MP4.",
   lede:
-    "Pega el enlace y guarda el archivo original en MP4 o MP3. También funciona con Reels de Instagram, videos de Facebook y YouTube.",
+    "Pega el enlace de una publicación pública que tengas permiso de guardar. Los formatos disponibles dependen de la publicación.",
   chips: ["TikTok, Reels, Facebook y YouTube", "MP4 y MP3", "Sin cuenta ni app"],
   tool: {
     heading: "Pega el enlace y descarga",
@@ -58,9 +58,9 @@ export const es: LandingCopy = {
         "El cuadro lee el enlace del portapapeles con un solo toque. La plataforma se detecta sola, así que no tienes que elegir nada antes de pegar.",
     },
     {
-      title: "Elige MP4 o MP3 y guarda",
+      title: "Elige el formato y guarda el archivo",
       body:
-        "Pulsa Descargar MP4 para el video completo o Descargar MP3 para el audio original. El archivo se guarda con su título real en tu galería o carpeta de Descargas.",
+        "Elige MP4 para guardar el video. Si aparece MP3 y solo necesitas el sonido, elige esa opción. Abre el archivo en Descargas para comprobar el resultado.",
     },
   ],
   faqHeading: "Preguntas frecuentes",
@@ -68,17 +68,17 @@ export const es: LandingCopy = {
     {
       question: "¿Cómo descargo un video de TikTok sin marca de agua?",
       answer:
-        "Copia el enlace del video en TikTok, pégalo arriba y pulsa Descargar MP4. Solicitamos la versión original que TikTok guarda en su CDN en lugar de la copia con el logotipo que genera el menú Compartir, así que el archivo llega limpio y sin recortes.",
+        "En TikTok, toca Compartir → Copiar enlace. Pega el enlace arriba y elige MP4. Si está disponible la versión sin la marca que añade TikTok al compartir, podrás guardarla. Los logotipos que el creador incluyó en el video se conservan.",
     },
     {
       question: "¿Puedo descargar un TikTok que me llegó por Telegram o WhatsApp?",
       answer:
-        "Sí, siempre que el mensaje incluya el enlace del video (algo como tiktok.com/@usuario/video/… o vt.tiktok.com). Ese enlace es lo único que hace falta: cópialo del chat, pégalo arriba y el archivo se resuelve igual que cualquier otro. Lo que no se puede descargar es un video reenviado como archivo, porque al reenviarlo se pierde la dirección original y no queda nada público que pedir.",
+        "Si recibiste un enlace de TikTok, cópialo desde el chat y pégalo arriba. Si solo ves un video adjunto, abre el menú del mensaje para guardarlo en el teléfono. Para usar LampTik necesitas el enlace de la publicación original.",
     },
     {
-      question: "¿El video sale en MP4 de verdad?",
+      question: "¿Cómo compruebo si el TikTok sin marca de agua está en HD?",
       answer:
-        "Se entrega el MP4 que TikTok sirve para ese video: medido en tres publicaciones (2019, 2022 y 2025), el archivo llega a 576×1024. No se reescala ni se recodifica, así que lo que no está en ese archivo no aparece de repente: subir el número en la copia sería inventar píxeles. Por eso dos videos distintos pueden dar archivos de distinto tamaño.",
+        "Abre los detalles del MP4 en tu teléfono y busca la resolución. En un video vertical, 720 × 1280 corresponde a HD y 1080 × 1920 a Full HD. Si ves 576 × 1024, el archivo tiene menos resolución. Quitar una marca de agua no añade detalle. LampTik guarda la versión disponible sin ampliarla.",
     },
     {
       question: "¿Se guardan mis enlaces o mis videos?",
@@ -86,24 +86,24 @@ export const es: LandingCopy = {
         "No. El enlace se procesa en memoria para resolver el archivo y se descarta; no creamos historial, no guardamos copias del video y no necesitamos ninguna cuenta. La descarga va del CDN directamente a tu dispositivo.",
     },
     {
-      question: "¿Funciona en iPhone y en Android desde el navegador?",
+      question: "¿Dónde encuentro el video descargado en iPhone o Android?",
       answer:
-        "Sí. Funciona en Safari en iPhone y iPad, en Chrome en Android y en cualquier navegador de escritorio. En iPhone el archivo se guarda en la app Archivos; desde ahí puedes moverlo a Fotos.",
+        "En iPhone, abre Archivos → Explorar → Descargas. Si no lo ves, revisa iCloud Drive y En mi iPhone. Abre el MP4 y toca Compartir → Guardar video para pasarlo a Fotos. En Android, abre Chrome → ⋮ → Descargas y toca el archivo.",
     },
     {
-      question: "¿Puedo bajar videos de TikTok online gratis, sin app y sin marca de agua?",
+      question: "¿Cómo puedo descargar imágenes de TikTok si la publicación tiene música?",
       answer:
-        "Sí. Todo ocurre en el navegador: pegas el enlace, eliges la calidad y el archivo se guarda en tu dispositivo sin instalar nada y sin crear cuenta. La versión que se descarga es la original de TikTok, sin el logotipo que añade el menú Compartir, y en el mismo paso puedes quedarte solo con el audio en MP3.",
+        "Si puedes deslizar el dedo para cambiar de foto, es un carrusel. Copia el enlace de la publicación, ábrelo en TikTok Photo Downloader y elige la imagen que quieres guardar. La música se reproduce en TikTok y no forma parte de la foto descargada.",
     },
     {
       question: "¿Cómo descargo el audio de un Reel de Instagram en MP3?",
       answer:
-        "Copia el enlace del Reel y pégalo en el descargador de Reels: además del MP4 completo ofrece la pista de audio. Si solo quieres el sonido, abre la versión de audio y guarda el MP3, que sale del mismo archivo que sirve Instagram y no de una grabación de pantalla.",
+        "Guarda el Reel en MP4 y comprueba que se oye. Si necesitas MP3, convierte el archivo con VLC en tu computadora. Para obtener WAV, abre el MP4 en Audio Extractor. Si el archivo no contiene una pista de audio, convertirlo no recuperará la música.",
     },
     {
       question: "¿Tengo que instalar una app o registrarme?",
       answer:
-        "No. Todo ocurre en el navegador y no hay registro, límite de descargas, versión de pago ni app que instalar.",
+        "No necesitas instalar una app ni crear una cuenta para descargar desde el navegador.",
     },
   ],
   cta: {
