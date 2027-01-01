@@ -58,6 +58,7 @@ export const TOOL_BRIDGES: Partial<Record<LocaleCode, BridgeCopy>> = {
         lang: "en",
       },
       { href: "/es/twitter-video-downloader", label: "Descargar videos de X / Twitter" },
+      { href: "/es/youtube-downloader", label: "Descargar videos de YouTube en MP4 o MP3" },
     ],
   },
 

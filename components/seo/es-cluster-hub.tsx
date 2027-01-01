@@ -4,9 +4,8 @@ import { Glyph } from "@/components/glyph";
 /**
  * The Spanish cluster, as a section on `/es`.
  *
- * `/es` used to be a TikTok landing with one bridge strip: the three Spanish
- * tool pages existed, but the only link to the X page was a label in a row of
- * seven, and the Reels-audio page was reachable only from that same row. A
+ * `/es` used to be a TikTok landing with one bridge strip: the Spanish tool
+ * pages existed, but the only links to them sat in a row of seven labels. A
  * cluster Google can read has a hub that names each member, says what it does,
  * and points at it with the wording that member is written for.
  *
@@ -15,11 +14,14 @@ import { Glyph } from "@/components/glyph";
  *
  *   facebook  → "sin marca de agua"  (the query the page carries in its H1)
  *   twitter   → "en MP4"             (the format query)
- *   reels     → "audio … en MP3"     (the audio-extraction query)
+ *   reels     → "Reels de Instagram" (the video download query)
+ *   audio     → "audio … en MP3"     (the audio-extraction query)
+ *   youtube   → "MP4 o MP3"          (the format query)
  *
  * The bodies are factual on purpose: the Reels card says Instagram publishes no
  * standalone audio track, because a hub that promises a one-click MP3 would be
- * sending readers to a page that refuses to promise it.
+ * sending readers to a page that refuses to promise it. The YouTube card names
+ * the measured limits instead of promising HD.
  */
 const CLUSTER: ReadonlyArray<{ href: string; anchor: string; body: string }> = [
   {
@@ -33,9 +35,19 @@ const CLUSTER: ReadonlyArray<{ href: string; anchor: string; body: string }> = [
     body: "El video o el GIF de cualquier publicación de x.com o twitter.com, en su resolución original, eligiendo entre las calidades que publicó X.",
   },
   {
+    href: "/es/instagram-reels-downloader",
+    anchor: "Descargar Reels de Instagram en HD",
+    body: "El MP4 que sirve Instagram con su audio sincronizado, en la calidad que publicó el autor. Acepta enlaces /reel/, /reels/, /p/ y /tv/.",
+  },
+  {
     href: "/es/instagram-reels-audio",
     anchor: "Descargar audio de Reels de Instagram en MP3",
     body: "Guarda el Reel con su sonido original y extrae el MP3 en tu propio dispositivo: Instagram no publica pistas de audio sueltas.",
+  },
+  {
+    href: "/es/youtube-downloader",
+    anchor: "Descargar videos de YouTube en MP4 o MP3",
+    body: "Comprueba la versión MP4 disponible o guarda el audio en MP3, sin instalar nada. Solo se ofrecen los formatos que el servidor devuelve de verdad.",
   },
 ];
 
@@ -45,18 +57,18 @@ export function EsClusterHub() {
       <div className="shell">
         <p className="eyebrow">
           <span aria-hidden="true" className="eyebrow-dot" />
-          Las tres descargas en español
+          Las cinco descargas en español
         </p>
         <h2 className="balance mt-4 max-w-3xl text-3xl font-semibold leading-tight tracking-headline">
-          Facebook, X y el audio de Reels, cada uno con su propia página.
+          Facebook, X, Reels y YouTube, cada uno con su propia página.
         </h2>
         <p className="pretty mt-4 max-w-2xl text-sm leading-relaxed text-[var(--text-2)]">
-          Esta es la página de TikTok en español; las otras tres redes tienen su
-          propio descargador, escrito para lo que cada una publica de verdad. Elige
-          la que necesites:
+          Esta es la página de TikTok en español; las otras redes y el audio de
+          Reels tienen su propio descargador, escrito para lo que cada una
+          publica de verdad. Elige la que necesites:
         </p>
 
-        <ul className="mt-8 grid gap-3.5 sm:grid-cols-3">
+        <ul className="mt-8 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
           {CLUSTER.map((tool) => (
             <li key={tool.href} className="min-w-0">
               <Link href={tool.href} className="bento-card group flex h-full flex-col">

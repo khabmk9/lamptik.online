@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Glyph } from "@/components/glyph";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { TwitterDownloader } from "@/components/twitter-downloader";
+import { FOOTER_COPY } from "@/lib/i18n/footer-copy";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -19,11 +21,10 @@ import { siteUrl } from "@/lib/site";
  * `Downloader`. Adding a Spanish page for it must not force eleven other
  * locales to ship copy they do not have, so this route carries its own.
  *
- * `dynamicParams = false` with a single static param keeps `/fr/…`, `/de/…`
- * and the rest at a real 404 instead of a soft one.
+ * Only `es` is a valid locale. Unknown locales fall through to notFound()
+ * below instead of rendering the Spanish page under another lang code.
+ * dynamicParams=false made Next log an error stack for every crawler probe.
  */
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return [{ lang: "es" }];
 }
@@ -140,7 +141,13 @@ export const metadata: Metadata = {
   other: { "content-language": "es" },
 };
 
-export default function TwitterVideoDownloaderEsPage() {
+export default async function TwitterVideoDownloaderEsPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (lang !== "es") notFound();
   const pageUrl = `${siteUrl}${PATH}`;
 
   const jsonLd = {
@@ -320,7 +327,7 @@ export default function TwitterVideoDownloaderEsPage() {
           </section>
         </main>
 
-        <SiteFooter />
+        <SiteFooter copy={FOOTER_COPY.es} />
       </div>
     </>
   );

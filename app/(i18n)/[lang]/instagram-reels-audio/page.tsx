@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
-import { Glyph } from "@/components/glyph";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Glyph } from "@/components/glyph";
 
 import { AmbientBackground } from "@/components/ambient-background";
 import { Downloader } from "@/components/downloader";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { FOOTER_COPY } from "@/lib/i18n/footer-copy";
 import { siteUrl } from "@/lib/site";
 
 /**
@@ -23,11 +25,10 @@ import { siteUrl } from "@/lib/site";
  * stream, so the page saves the Reel with its audio intact and names the two
  * real routes to a reusable sound. It never promises a one-click MP3.
  *
- * Same resolver as the English page (`Downloader platform="instagram"`), and
- * `dynamicParams = false` so every other locale 404s for real.
+ * Same resolver as the English page (`Downloader platform="instagram"`).
+ * Only `es` is a valid locale; unknown locales fall through to notFound()
+ * instead of rendering the Spanish page under another lang code.
  */
-export const dynamicParams = false;
-
 export function generateStaticParams() {
   return [{ lang: "es" }];
 }
@@ -132,7 +133,13 @@ export const metadata: Metadata = {
   other: { "content-language": "es" },
 };
 
-export default function InstagramReelsAudioEsPage() {
+export default async function InstagramReelsAudioEsPage({
+  params,
+}: {
+  params: Promise<{ lang: string }>;
+}) {
+  const { lang } = await params;
+  if (lang !== "es") notFound();
   const pageUrl = `${siteUrl}${PATH}`;
 
   const jsonLd = {
@@ -233,7 +240,7 @@ export default function InstagramReelsAudioEsPage() {
                 </div>
 
                 <div className="min-w-0">
-                  <Downloader platform="instagram" />
+                  <Downloader platform="instagram" locale="es" />
                 </div>
               </div>
 
@@ -314,7 +321,7 @@ export default function InstagramReelsAudioEsPage() {
           </section>
         </main>
 
-        <SiteFooter />
+        <SiteFooter copy={FOOTER_COPY.es} />
       </div>
     </>
   );

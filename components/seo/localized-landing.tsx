@@ -366,33 +366,47 @@ export function LocalizedLanding({
                 </Link>
               </div>
 
-              {/* Twitter / X completes the five networks, but it has no
-                  translated page: the destination is English and the anchor
-                  says so. A translated label here would promise a page that
-                  does not exist — the same reason the footer keeps English
-                  labels for single-language routes. */}
-              <p className="mt-4 text-sm text-[var(--text-2)]">
-                <Link
-                  href="/twitter-video-downloader"
-                  hrefLang="en"
-                  lang="en"
-                  className="text-[var(--accent-text)] underline-offset-4 hover:underline"
-                >
-                  Twitter / X video downloader — MP4 in X&apos;s own resolutions (English)
-                </Link>
-                <span className="mx-2 text-[var(--text-3)]">·</span>
-                {/* The English Facebook page has no translated twin on these
-                    locales — they mount /<lang>/facebook-video-downloader — so
-                    the destination is English and the anchor says so. */}
-                <Link
-                  href="/facebook-video-downloader"
-                  hrefLang="en"
-                  lang="en"
-                  className="text-[var(--accent-text)] underline-offset-4 hover:underline"
-                >
-                  Facebook video downloader — Watch and fb.watch in HD (English)
-                </Link>
-              </p>
+              {copy.code === "es" ? (
+                pagePath === "/es" ? null : (
+                  <p className="mt-4 text-sm text-[var(--text-2)]">
+                    <Link
+                      href="/es/twitter-video-downloader"
+                      className="text-[var(--accent-text)] underline-offset-4 hover:underline"
+                    >
+                      Descargar videos de Twitter (X) en MP4
+                    </Link>
+                    <span className="mx-2 text-[var(--text-3)]">·</span>
+                    <Link
+                      href="/es/instagram-reels-audio"
+                      className="text-[var(--accent-text)] underline-offset-4 hover:underline"
+                    >
+                      Extraer el audio de un Reel de Instagram
+                    </Link>
+                  </p>
+                )
+              ) : (
+                /* Other locales do not carry a translated X page, so the
+                   destination stays English and the anchor says so. */
+                <p className="mt-4 text-sm text-[var(--text-2)]">
+                  <Link
+                    href="/twitter-video-downloader"
+                    hrefLang="en"
+                    lang="en"
+                    className="text-[var(--accent-text)] underline-offset-4 hover:underline"
+                  >
+                    Twitter / X video downloader — MP4 in X&apos;s own resolutions (English)
+                  </Link>
+                  <span className="mx-2 text-[var(--text-3)]">·</span>
+                  <Link
+                    href="/facebook-video-downloader"
+                    hrefLang="en"
+                    lang="en"
+                    className="text-[var(--accent-text)] underline-offset-4 hover:underline"
+                  >
+                    Facebook video downloader — Watch and fb.watch in HD (English)
+                  </Link>
+                </p>
+              )}
 
               <div className="panel mt-8 flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
