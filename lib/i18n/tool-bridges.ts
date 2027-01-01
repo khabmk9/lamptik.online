@@ -44,7 +44,7 @@ export const TOOL_BRIDGES: Partial<Record<LocaleCode, BridgeCopy>> = {
       { href: "/tiktok-money-calculator", label: "Calculadora de ingresos de TikTok", lang: "en" },
       {
         href: "/tiktok-safe-zone-checker",
-        label: "Comprobar la zona segura 1080 × 1920",
+        label: "Plantilla PNG de zona segura para TikTok",
         lang: "en",
       },
       {
@@ -70,7 +70,7 @@ export const TOOL_BRIDGES: Partial<Record<LocaleCode, BridgeCopy>> = {
       },
       { href: "/instagram-reels-audio", label: "Reels-Audio als MP3 speichern", lang: "en" },
       { href: "/tiktok-money-calculator", label: "TikTok-Einkommensrechner", lang: "en" },
-      { href: "/tiktok-safe-zone-checker", label: "Safe-Zone 1080 × 1920 prüfen", lang: "en" },
+      { href: "/tiktok-safe-zone-checker", label: "PNG-Vorlage für die TikTok-Safe-Zone", lang: "en" },
       { href: "/video-thumbnail-downloader", label: "Video-Thumbnail herunterladen", lang: "en" },
       {
         href: "/tiktok-caption-hashtag-extractor",
@@ -92,7 +92,7 @@ export const TOOL_BRIDGES: Partial<Record<LocaleCode, BridgeCopy>> = {
       { href: "/tiktok-money-calculator", label: "Calculateur de revenus TikTok", lang: "en" },
       {
         href: "/tiktok-safe-zone-checker",
-        label: "Vérifier la zone sûre 1080 × 1920",
+        label: "Gabarit PNG des zones de sécurité pour Reels",
         lang: "en",
       },
       {
@@ -115,7 +115,7 @@ export const TOOL_BRIDGES: Partial<Record<LocaleCode, BridgeCopy>> = {
       { href: "/ar/facebook-video-downloader", label: "تنزيل فيديوهات فيسبوك بجودة HD" },
       { href: "/instagram-reels-audio", label: "تنزيل صوت الريل بصيغة MP3", lang: "en" },
       { href: "/tiktok-money-calculator", label: "حاسبة أرباح تيك توك", lang: "en" },
-      { href: "/tiktok-safe-zone-checker", label: "فحص المنطقة الآمنة 1080 × 1920", lang: "en" },
+      { href: "/tiktok-safe-zone-checker", label: "قالب PNG للمنطقة الآمنة في تيك توك", lang: "en" },
       { href: "/video-thumbnail-downloader", label: "تنزيل الصورة المصغرة للفيديو", lang: "en" },
       { href: "/tiktok-caption-hashtag-extractor", label: "استخراج الوصف والهاشتاقات", lang: "en" },
       { href: "/twitter-video-downloader", label: "تنزيل فيديوهات إكس / تويتر", lang: "en" },

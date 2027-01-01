@@ -13,9 +13,8 @@ import type { BridgeLink } from "@/lib/i18n/tool-bridges";
  * bytes into the indexed pages instead.
  *
  * It is in flow and wraps, so it can never cover the Download CTA and cannot
- * overflow at 390px. `lang` is set on every link that leaves the page's
- * language: the creator tools are English-only, and marking them otherwise
- * would promise a translation that does not exist.
+ * overflow at 390px. Labels use the surrounding page's language.
+ * hrefLang describes the destination, which can be in another language.
  */
 export function ToolBridge({ heading, links }: { heading: string; links: BridgeLink[] }) {
   if (links.length === 0) return null;
@@ -28,7 +27,6 @@ export function ToolBridge({ heading, links }: { heading: string; links: BridgeL
           <li key={link.href} className="min-w-0">
             <Link
               href={link.href}
-              lang={link.lang}
               hrefLang={link.lang}
               className="inline-flex items-center gap-1 text-sm text-[var(--accent-text)] underline-offset-4 hover:underline"
             >

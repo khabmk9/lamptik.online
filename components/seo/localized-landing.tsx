@@ -79,6 +79,19 @@ export function LocalizedLanding({
   // never links to itself, so a platform landing only shows the siblings.
   const bridge = TOOL_BRIDGES[copy.code];
   const bridgeLinks = (bridge?.links ?? []).filter((link) => link.href !== pagePath);
+  if (copy.code === "de" && platform === "youtube") {
+    bridgeLinks.unshift({
+      href: "/download-videos-germany",
+      label: "Verfügbare YouTube-Formate in Deutschland prüfen (Englisch)",
+      lang: "en",
+    });
+  } else if (copy.code === "fr" && platform === "facebook") {
+    bridgeLinks.unshift({
+      href: "/download-videos-canada",
+      label: "Comparer la taille des Reels en HD et en SD au Canada (en anglais)",
+      lang: "en",
+    });
+  }
   const theme = PLATFORMS[platform];
 
   const jsonLd = {

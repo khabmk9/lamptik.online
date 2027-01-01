@@ -144,6 +144,7 @@ export const dynamic = "force-static";
  * above the fold, where a crawler meets it on the same pass.
  */
 const CRAWL_BRIDGE = [
+  { href: "/download-videos-germany", label: "Check YouTube format availability in Germany" },
   { href: "/facebook-video-downloader", label: "Facebook video downloader (HD, fb.watch)" },
   { href: "/twitter-video-downloader", label: "X / Twitter video downloader (MP4)" },
 ];
@@ -251,7 +252,7 @@ export default function YouTubeDownloaderPage() {
             </div>
 
             <div className="shell mt-8">
-              <ToolBridge heading="Other downloaders on this site" links={CRAWL_BRIDGE} />
+              <ToolBridge heading="Related guides and tools" links={CRAWL_BRIDGE} />
             </div>
 
             <div className="shell mt-10 sm:mt-12">

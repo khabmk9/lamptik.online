@@ -104,7 +104,7 @@ export function DesktopLeaderboard() {
 
   if (!ADSTERRA_LEADERBOARD.key) return null;
   return (
-    <aside aria-label="Sponsored partner" className="hidden py-8 lg:block">
+    <aside className="hidden py-8 lg:block">
       <div ref={boxRef} data-ad-experiment={reliable ? "leaderboard-reliability" : undefined}>
         <VisualAdSlot key={attempt} variant="under-tool-desktop" />
       </div>
@@ -118,7 +118,7 @@ export function ContentBanner() {
   return (
     <>
       <DesktopLeaderboard />
-      <aside aria-label="Sponsored partner" className="py-8 lg:hidden">
+      <aside className="py-8 lg:hidden">
         <VisualAdSlot variant="in-content" />
       </aside>
     </>
@@ -256,7 +256,6 @@ export function VisualAdSlot({
 
     let resize: ResizeObserver | undefined;
     let paint: number | undefined;
-    let observedDocument: Document | null = null;
     let deadline: number | undefined;
     let started = 0;
     let outcome: "filled" | "timeout" | undefined;
@@ -298,48 +297,83 @@ export function VisualAdSlot({
       if (result === "filled") window.clearTimeout(deadline);
       report();
     };
+    const childDocs = new Set<Document>();
+    const mediaEvents = ["load", "error", "loadeddata", "emptied"];
+    const stopObserving = () => {
+      observer?.disconnect();
+      resize?.disconnect();
+      for (const doc of childDocs) {
+        for (const event of mediaEvents) doc.removeEventListener(event, scheduleCheck, true);
+      }
+      childDocs.clear();
+    };
+    const watch = (doc: Document) => {
+      if (childDocs.has(doc)) return;
+      childDocs.add(doc);
+      observer?.observe(doc, { childList: true, subtree: true, attributes: true, characterData: true });
+      for (const event of mediaEvents) doc.addEventListener(event, scheduleCheck, true);
+    };
+    const rendered = (node: Element, doc: Document, minWidth = 100, minHeight = 50) => {
+      const box = node.getBoundingClientRect();
+      const view = doc.defaultView;
+      if (box.width < minWidth || box.height < minHeight || box.right <= 0 || box.bottom <= 0) return false;
+      if (view && (box.left >= view.innerWidth || box.top >= view.innerHeight)) return false;
+      for (let el: Element | null = node; el; el = el.parentElement) {
+        const style = view?.getComputedStyle(el);
+        if (style?.visibility === "hidden" || style?.opacity === "0" || style?.display === "none") return false;
+      }
+      return true;
+    };
     const lookForCreative = () => {
       const doc = frame.contentDocument;
-      if (!doc) return;
-      const candidates = Array.from(doc.querySelectorAll("iframe, img, video, canvas, object, embed"));
       // Distinguish a confirmed creative from an unverified cross-origin frame.
       // A cross-origin iframe with a non-blank URL and visible dimensions is
       // only evidence that something loaded — never proof that a creative
       // rendered. Never report that case as a confirmed fill.
       let hasConfirmed = false;
       let hasUnverified = false;
-      for (const node of candidates) {
-        resize?.observe(node);
-        const box = node.getBoundingClientRect();
-        const style = doc.defaultView?.getComputedStyle(node);
-        const sizeOk = box.width >= 100 && box.height >= 50;
-        const styleOk =
-          style?.visibility !== "hidden" && style?.opacity !== "0";
-        if (!sizeOk || !styleOk) continue;
-        if (node.tagName === "IFRAME") {
-          const child = node as HTMLIFrameElement;
-          const src = child.getAttribute("src")?.trim();
-          const hasSrcdoc = Boolean(child.srcdoc && child.srcdoc.trim());
-          const hasChildren =
-            (child.contentDocument?.body?.childElementCount ?? 0) > 0;
-          const hasRealSrc = Boolean(src) && src !== "about:blank";
-          if (hasSrcdoc || hasChildren) {
-            hasConfirmed = true;
-          } else if (hasRealSrc) {
+      const inspect = (root: Document, depth: number) => {
+        for (const node of root.querySelectorAll("iframe, img, video, object, embed")) {
+          resize?.observe(node);
+          if (!rendered(node, root)) continue;
+          if (node.tagName === "IFRAME") {
+            const child = node as HTMLIFrameElement;
+            const nested = child.contentDocument;
+            if (nested) {
+              // A loader script or a full-size empty wrapper is not an ad.
+              const body = nested.body;
+              const text = body?.innerText ?? child.srcdoc;
+              if (body && text.trim() && (!nested.documentElement || rendered(body, nested, 40, 12))) {
+                hasConfirmed = true;
+              }
+              if (depth < 3 && nested.documentElement) {
+                watch(nested);
+                inspect(nested, depth + 1);
+              }
+            } else if (/^(https?:)?\/\//i.test(child.src || child.getAttribute("src")?.trim() || "")) {
+              hasUnverified = true;
+            }
+          } else if (node.tagName === "IMG") {
+            const image = node as HTMLImageElement;
+            if (image.complete === false || image.naturalHeight <= 1) continue;
+            if (image.naturalWidth > 1) hasConfirmed = true;
+          } else if (node.tagName === "VIDEO") {
+            const video = node as HTMLVideoElement;
+            if (video.readyState >= 2 && video.videoWidth > 1 && video.videoHeight > 1) hasConfirmed = true;
+          } else if (node.getAttribute("data") || node.getAttribute("src")) {
             hasUnverified = true;
           }
-          continue;
         }
-        if (node.tagName === "IMG") {
-          if ((node as HTMLImageElement).naturalWidth > 1) hasConfirmed = true;
-          continue;
-        }
-        // video, canvas, object, embed
-        hasConfirmed = true;
-      }
+      };
+      if (doc) inspect(doc, 0);
       const status: "none" | "confirmed" | "unverified" =
         hasConfirmed ? "confirmed" : hasUnverified ? "unverified" : "none";
       const visible = status !== "none";
+      if (!visible && creativeRef.current !== "none") {
+        // A confirmed fill cancelled the timeout. Collapse if it disappears.
+        setExpired(true);
+        setStage("loaded");
+      }
       frame.style.opacity = visible ? "1" : "0";
       frame.inert = !visible;
       setFilled(visible);
@@ -376,16 +410,10 @@ export function VisualAdSlot({
     const onLoad = () => {
       setStage("loaded");
       startDeadline();
-      const frameDoc = frame.contentDocument;
-      if (!frameDoc) return;
-      observer?.disconnect();
-      resize?.disconnect();
-      observedDocument?.removeEventListener("load", scheduleCheck, true);
-      observedDocument = frameDoc;
+      stopObserving();
       if (window.ResizeObserver) resize = new ResizeObserver(scheduleCheck);
       observer = new MutationObserver(scheduleCheck);
-      observer.observe(frameDoc, { childList: true, subtree: true, attributes: true });
-      frameDoc.addEventListener("load", scheduleCheck, true);
+      if (frame.contentDocument) watch(frame.contentDocument);
       lookForCreative();
     };
     window.addEventListener(CONSENT_EVENT, report);
@@ -405,11 +433,9 @@ export function VisualAdSlot({
       near?.disconnect();
       window.removeEventListener(CONSENT_EVENT, report);
       window.clearTimeout(deadline);
-      resize?.disconnect();
-      observedDocument?.removeEventListener("load", scheduleCheck, true);
+      stopObserving();
       if (paint !== undefined) window.cancelAnimationFrame(paint);
       frame.removeEventListener("load", onLoad);
-      observer?.disconnect();
       // StrictMode's dev double-mount must not leave two creatives in one
       // box; production mounts once. Removing the frame tears the loader's
       // own document and timers down with it.
@@ -515,6 +541,7 @@ export function VisualAdSlot({
   return (
     <div
       data-ad-slot={variant}
+      role="group"
       data-ad-reserve={variant}
       data-ad-unit={variant}
       data-ad-state={filled ? "filled" : expired || fits === false ? "unfilled" : "pending"}

@@ -137,6 +137,12 @@ const CRAWL_BRIDGE: BridgeLink[] = [
 export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtube"> }) {
   const content = PAGE_CONTENT[platform];
   const canonical = CANONICALS[platform];
+  const links = CRAWL_BRIDGE.filter((link) => link.href !== canonical);
+  if (platform === "facebook") {
+    links.unshift({ href: "/download-videos-canada", label: "Compare HD and SD storage for Reels (Canada)" });
+  } else if (platform === "instagram") {
+    links.unshift({ href: "/download-videos-united-kingdom", label: "Check a saved Reel for missing sound (UK)" });
+  }
   const others = PLATFORM_LIST.filter((id) => id !== platform);
   const seo = TOOL_SEO[platform];
   const pageUrl = `${siteUrl}${canonical}`;
@@ -240,8 +246,8 @@ export function PlatformPage({ platform }: { platform: Exclude<Platform, "youtub
 
             <div className="shell mt-8">
               <ToolBridge
-                heading="Other downloaders on this site"
-                links={CRAWL_BRIDGE.filter((link) => link.href !== canonical)}
+                heading="Related guides and tools"
+                links={links}
               />
             </div>
 

@@ -1,4 +1,5 @@
 import { coreRevisions } from "@/lib/core-revisions";
+import { CREATOR_TOOL_MAP } from "@/lib/creator-tools";
 import type { MetadataRoute } from "next";
 
 import { GUIDE_LIST } from "@/lib/content/guides";
@@ -10,7 +11,7 @@ import {
   platformLanguageAlternates,
 } from "@/lib/i18n/platform-landings";
 import { LOCALE_CODES } from "@/lib/i18n/types";
-import { LANDING_LANGUAGES, siteUrl } from "@/lib/site";
+import { LANDING_LANGUAGES, pageAlternates, siteUrl } from "@/lib/site";
 
 /**
  * XML sitemap. Only routes that actually exist are listed — a sitemap full of
@@ -98,6 +99,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   );
 
   const landingLanguages = absoluteLanguages(LANDING_LANGUAGES);
+  const reelsAudioLanguages = absoluteLanguages(
+    pageAlternates("/instagram-reels-audio", { es: "/es/instagram-reels-audio" }).languages,
+  );
 
   const tools: MetadataRoute.Sitemap = [
     {
@@ -168,13 +172,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date("2026-11-12"),
       changeFrequency: "weekly",
       priority: 0.9,
-      alternates: {
-        languages: absoluteLanguages({
-          en: "/instagram-reels-audio",
-          es: "/es/instagram-reels-audio",
-          "x-default": "/instagram-reels-audio",
-        }),
-      },
+      alternates: { languages: reelsAudioLanguages },
     },
   ];
 
@@ -202,6 +200,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
    */
   const subTools: MetadataRoute.Sitemap = SUB_TOOLS.map((tool) => ({
     url: `${siteUrl}/${tool.slug}`,
+    ...(tool.slug === "instagram-reels-audio" && { alternates: { languages: reelsAudioLanguages } }),
     lastModified: tool.updatedAt ? new Date(tool.updatedAt) : revised(REVISED.subTools),
     changeFrequency: "weekly" as const,
     priority: 0.9,
@@ -226,7 +225,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}/tiktok-safe-zone-checker`,
-      lastModified: new Date("2026-11-09"),
+      lastModified: revised(CREATOR_TOOL_MAP["tiktok-safe-zone-checker"].updatedAt),
       changeFrequency: "monthly",
       priority: 0.85,
     },

@@ -67,7 +67,7 @@ const resources = [
     ["/audio-extractor", "Extract WAV audio"],
     ["/subtitle-timing-editor", "Fix subtitle timing"],
     ["/video-frame-extractor", "Save a frame as PNG"],
-    ["/tiktok-safe-zone-checker", "Check vertical video margins"],
+    ["/tiktok-safe-zone-checker", "TikTok, Reels and Shorts safe zone PNG"],
     ["/video-thumbnail-downloader", "Save a thumbnail"],
     ["/tiktok-caption-hashtag-extractor", "Copy captions and hashtags"],
     ["/tools#studio", "Estimate video file size"],
