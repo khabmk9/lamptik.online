@@ -4,6 +4,7 @@ import Link from "next/link";
 
 
 import { AmbientBackground } from "@/components/ambient-background";
+import { HomeReadingCard } from "@/components/ads/native-ad-card";
 import { ContentBanner } from "@/components/ads/visual-ad-slot";
 import { Downloader } from "@/components/downloader";
 import { Breadcrumb } from "@/components/seo/breadcrumb";
@@ -217,6 +218,7 @@ export default function HomePage() {
             )}
           </nav>
 
+          <HomeReadingCard />
           <aside className="shell pb-7">
             <Link href="/guides/why-tiktok-video-quality-drops-after-upload" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--glass-border)] p-4 text-sm">
               <strong>TikTok looks blurry after upload?</strong>
