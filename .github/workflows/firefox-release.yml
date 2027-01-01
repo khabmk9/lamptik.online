@@ -1,0 +1,46 @@
+name: Firefox release QA
+on:
+  push:
+    branches: [codex/firefox-01168b6]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  firefox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.24.0
+      - run: npm ci --no-audit --no-fund && npx playwright install --with-deps firefox chromium webkit
+      - uses: actions/download-artifact@v4
+        with:
+          artifact-ids: '18409996764'
+          run-id: '53159332514'
+          github-token: ${{ github.token }}
+          path: artifact
+          merge-multiple: true
+      - name: Check exact production package and start privately
+        run: |
+          set -eu
+          cd artifact
+          sha256sum -c *.tar.gz.sha256
+          sed -E 's@  lamptik-production-ads-[a-f0-9]+/@  @' SHA256SUMS | sha256sum -c -
+          sha256sum *.tar.gz
+          grep -Fx revision=01168b6a0e31bfee4fc8ea52254597f805321701 REVISION
+          cat BUILD_ID
+          mkdir app
+          tar -xzf *.tar.gz --strip-components=1 -C app
+          cd app
+          cmp REVISION ../REVISION
+          cmp BUILD_ID ../BUILD_ID
+          cmp MANIFEST.json ../MANIFEST.json
+          test "$(cat .next/BUILD_ID)" = "$(cat ../BUILD_ID)"
+          node ../../node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3568 &
+          curl -fsS --retry 12 --retry-connrefused http://127.0.0.1:3568/api/health >/dev/null
+          cd ../..
+          node scripts/firefox-release.cjs
