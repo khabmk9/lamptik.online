@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useProductionAdPlacement } from "@/lib/ad-production";
 import Link from "next/link";
 
 import { allowAds, CONSENT_EVENT } from "@/components/consent-mode";
@@ -93,7 +94,60 @@ function useEngagement(engaged: boolean, allowed: boolean) {
   return { slot, armed };
 }
 
-export function NativeAdCard({ className = "", engaged = false }: { className?: string; engaged?: boolean }) {
+// One inline request after a continuous reading pause. No refresh or overlay.
+function useReadingPause(enabled: boolean, slot: React.RefObject<HTMLElement | null>) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    const node = slot.current;
+    if (!enabled || !node || !window.IntersectionObserver) return;
+    try { if (sessionStorage.getItem(SESSION_KEY)) return; } catch { return; }
+    let visible = false;
+    let stopped = false;
+    let timer: number | undefined;
+    const canShow = () => !stopped && visible && !document.hidden && document.hasFocus()
+      && !document.activeElement?.closest("input, textarea, [contenteditable=true]")
+      && !document.querySelector('dialog[open], [aria-modal="true"]')
+      && !document.getElementById(LOADER_ID) && allowAds();
+    function reset() {
+      window.clearTimeout(timer);
+      if (!canShow()) return;
+      timer = window.setTimeout(() => {
+        if (!canShow()) return;
+        try {
+          if (sessionStorage.getItem(SESSION_KEY)) return;
+          sessionStorage.setItem(SESSION_KEY, "requested");
+        } catch { return; }
+        stop();
+        setReady(true);
+      }, 10_000);
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
+      reset();
+    }, { threshold: [0, 0.5] });
+    const events = ["pointerdown", "pointermove", "keydown", "scroll", "touchmove", "focus", "blur", "focusin", "focusout"];
+    function stop() {
+      stopped = true;
+      window.clearTimeout(timer);
+      observer.disconnect();
+      for (const name of events) window.removeEventListener(name, reset, true);
+      document.removeEventListener("visibilitychange", reset);
+    }
+    observer.observe(node);
+    for (const name of events) window.addEventListener(name, reset, { capture: true, passive: true });
+    document.addEventListener("visibilitychange", reset);
+    return stop;
+  }, [enabled, slot]);
+  return ready;
+}
+
+export function HomeReadingCard() {
+  const enabled = useProductionAdPlacement("contextual-native-cards");
+  return enabled ? <NativeAdCard readingPause className="shell" /> : null;
+}
+
+export function NativeAdCard({ className = "", engaged = false, readingPause = false }: { className?: string; engaged?: boolean; readingPause?: boolean }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [allowed, setAllowed] = useState(false);
   const [state, setState] = useState<AdState>("idle");
@@ -101,7 +155,8 @@ export function NativeAdCard({ className = "", engaged = false }: { className?: 
   const [inView, setInView] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const { slot, armed } = useEngagement(engaged, allowed);
-  const eligible = allowed && !dismissed && (!engaged || armed);
+  const paused = useReadingPause(readingPause && allowed && !dismissed, slot);
+  const eligible = allowed && !dismissed && (readingPause ? paused : !engaged || armed);
 
   // ---- single consent handler ---------------------------------------------
   useEffect(() => {
@@ -246,6 +301,9 @@ export function NativeAdCard({ className = "", engaged = false }: { className?: 
   return (
     <aside
       ref={slot}
+      aria-hidden={readingPause && !filled ? true : undefined}
+      data-reading-pause={readingPause || undefined}
+      style={readingPause && !filled ? { height: 1, overflow: "hidden" } : undefined}
       aria-label={filled ? "Sponsored" : "LampTik tools"}
       data-ad-placement="contextual-native-cards"
       data-ad-state={state}
@@ -256,7 +314,7 @@ export function NativeAdCard({ className = "", engaged = false }: { className?: 
       {filled ? (
         <div className="micro mb-2 flex items-center justify-between text-xs uppercase tracking-wider text-[var(--text-3)]">
           Sponsored
-          {engaged ? (
+          {engaged || readingPause ? (
             <button
               type="button"
               aria-label="Dismiss sponsored cards"
@@ -278,7 +336,7 @@ export function NativeAdCard({ className = "", engaged = false }: { className?: 
         inert={!filled}
         style={filled ? undefined : { height: 0, overflow: "hidden", pointerEvents: "none" }}
       />
-      {!filled ? (
+      {!filled && !readingPause ? (
         <Link
           href="/tools"
           data-native-ad-fallback=""

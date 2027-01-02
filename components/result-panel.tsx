@@ -14,6 +14,7 @@ import { CreatorToolkitBar } from "@/components/creator-toolkit-bar";
 import { PlatformIcon } from "@/components/platform-icons";
 import { cn } from "@/lib/cn";
 import { PLATFORMS } from "@/lib/platforms";
+import { PostVideoCard } from "@/components/ads/post-video-card";
 import { ResultAdExperiment } from "@/components/ads/ad-experiment";
 import { smartlinkUrl } from "@/lib/monetization";
 
@@ -62,6 +63,7 @@ interface ResultPanelProps {
  * line stays in flow without disabling other formats.
  */
 interface DownloadStarted {
+  videoRequest: boolean;
   attemptId: number;
   kind: string;
   /** Raw upstream CDN URL (the proxy's `u` param) for the never-stuck fallback link. */
@@ -354,6 +356,7 @@ export function ResultPanel({
         browser: browserCategory(navigator.userAgent),
       });
     setStarted({
+      videoRequest: !sample && meta.format === "mp4",
       attemptId: Date.now(),
       kind,
       fallbackUrl: fallbackUrl ?? rawUpstreamOf(href),
@@ -400,6 +403,7 @@ export function ResultPanel({
         browser: browserCategory(navigator.userAgent),
       });
     setStarted({
+      videoRequest: !sample && meta.format === "mp4",
       attemptId: Date.now(),
       kind,
       fallbackUrl: directUrl,
@@ -706,7 +710,7 @@ export function ResultPanel({
           ) : null}
 
           {/* The unfilled banner already offers the same sponsor link. */}
-          <ResultAdExperiment className="peer/result mt-1" />
+          {!started?.videoRequest && <ResultAdExperiment className="peer/result mt-1" />}
 
           {sponsorUrl ? (
             <a
@@ -756,6 +760,7 @@ export function ResultPanel({
             <RefreshCw className="size-3.5 transition-transform duration-300 group-hover:rotate-180" />
             {t.another}
           </button>
+          {started?.videoRequest && !handoffError && <PostVideoCard key={started.attemptId} />}
       </div>
 
       {media.videoHd && (
